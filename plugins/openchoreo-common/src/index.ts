@@ -252,6 +252,47 @@ export {
   type EndpointFollowStep,
   type FollowingEndpoint,
 } from './utils/endpointFollow';
+export {
+  backendMatchProblems,
+  describeMatch,
+  effectiveBackends,
+  backendLabel,
+  heededOverrides,
+  inMatchOrder,
+  isMirror,
+  keptOverrides,
+  prunedOverrides,
+  sameTarget,
+  labelOf,
+  matchProblem,
+  moreSpecific,
+  overridesFor,
+  ownMatches,
+  sameMatch,
+  sameRatio,
+  splitOf,
+  splitPercents,
+  splitProblem,
+  trafficOf,
+  uniqueBackendName,
+} from './utils/endpointTraffic';
+export type {
+  BackendTraffic,
+  DeployEndpointReleaseRequest,
+  EndpointBackendMatch,
+  EndpointCookieMatch,
+  EndpointHeaderMatch,
+  EndpointSplit,
+  EndpointTrafficBackend,
+  EndpointTrafficEnvironment,
+  EndpointTrafficInfo,
+  EndpointTrafficOverride,
+  EndpointTrafficResult,
+  RemoveEndpointBackendRequest,
+  SaveEndpointBackendRequest,
+  SetEndpointSplitRequest,
+  SetEnvironmentSplitRequest,
+} from './types/endpoint-traffic-types';
 
 // Feature flags types
 export type { OpenChoreoFeatures, FeatureName } from './types/features';
