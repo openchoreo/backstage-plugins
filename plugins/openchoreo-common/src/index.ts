@@ -257,6 +257,7 @@ export {
   describeMatch,
   effectiveBackends,
   backendLabel,
+  flowLabel,
   heededOverrides,
   inMatchOrder,
   isMirror,
