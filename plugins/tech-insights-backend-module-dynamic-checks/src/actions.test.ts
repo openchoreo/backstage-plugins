@@ -22,10 +22,8 @@ const toolCheck = {
   rule: { conditions },
 };
 
-// create-check / update-check input: the check plus metadata, here with
-// every metadata field left unset.
-const keepMetadata = { category: '', rank: 0, solution: '' };
-const toolSave = { ...toolCheck, metadata: keepMetadata };
+// create-check / update-check input: the check, with no metadata given.
+const toolSave = toolCheck;
 
 // The same check as the module stores and evaluates it.
 const draftCheck = {
@@ -275,14 +273,19 @@ describe('registerCheckActions', () => {
     );
   });
 
-  it('list-fact-schemas treats an empty ids array as "all"', async () => {
+  it('list-fact-schemas treats no ids or an empty array as "all"', async () => {
     const { invoke, store } = setup();
     store.getLatestSchemas.mockResolvedValue([{ id: 'a' }]);
 
+    await invoke('list-fact-schemas', {});
     await invoke('list-fact-schemas', { ids: [] });
     await invoke('list-fact-schemas', { ids: ['a'] });
 
-    expect(store.getLatestSchemas.mock.calls).toEqual([[undefined], [['a']]]);
+    expect(store.getLatestSchemas.mock.calls).toEqual([
+      [undefined],
+      [undefined],
+      [['a']],
+    ]);
   });
 
   it('get-entity-facts normalises the entity ref and returns fact values', async () => {
@@ -369,6 +372,30 @@ describe('registerCheckActions', () => {
           entityRef: 'component:default/order-api',
         }),
       );
+    });
+
+    it("tests an edit with the saved check's entity filter", async () => {
+      const { invoke, registry } = setup();
+      const filter = { kind: ['System'] };
+      registry.get.mockResolvedValue({
+        ...savedCheck,
+        filter,
+      } as typeof savedCheck);
+      dryRunCheckMock.mockResolvedValue({
+        status: 'not-applicable' as const,
+        entityRef: 'component:default/order-api',
+        reasons: [],
+        collectedAt: {},
+      });
+
+      await invoke('dry-run-check', { ...input, id: 'c1' });
+      await invoke('dry-run-check', input);
+
+      expect(dryRunCheckMock.mock.calls[0][0].check).toEqual({
+        ...draftCheck,
+        filter,
+      });
+      expect(dryRunCheckMock.mock.calls[1][0].check).toEqual(draftCheck);
     });
 
     it('returns a check that cannot be evaluated as an invalid result', async () => {
@@ -532,11 +559,7 @@ describe('registerCheckActions', () => {
     const { invoke, registry } = setup();
 
     await expect(
-      invoke(
-        'create-check',
-        { ...toolSave, metadata: { ...keepMetadata, rank } },
-        user,
-      ),
+      invoke('create-check', { ...toolSave, metadata: { rank } }, user),
     ).rejects.toThrow();
     expect(registry.register).not.toHaveBeenCalled();
   });
@@ -655,11 +678,7 @@ describe('registerCheckActions', () => {
         'update-check',
         {
           ...input,
-          metadata: {
-            category: '',
-            rank: 3,
-            solution: 'Make the repo private.',
-          },
+          metadata: { rank: 3, solution: 'Make the repo private.' },
         },
         user,
       );
@@ -670,6 +689,24 @@ describe('registerCheckActions', () => {
         solution: 'Make the repo private.',
       });
       expect(registry.update.mock.calls[0][1].links).toEqual(savedCheck.links);
+    });
+
+    it('removes an empty field and keeps a description left out', async () => {
+      const { invoke, registry } = setup();
+      const { description: _left, ...withoutDescription } = input;
+
+      await invoke(
+        'update-check',
+        {
+          ...withoutDescription,
+          metadata: { category: '', rank: 0, solution: '' },
+        },
+        user,
+      );
+
+      const updated = registry.update.mock.calls[0][1];
+      expect(updated.description).toBe(savedCheck.description);
+      expect(updated).not.toHaveProperty('metadata');
     });
 
     it('refuses a rule with problems, even for a draft', async () => {

@@ -54,8 +54,9 @@ const checkInputSchema = (z: Zod) =>
       .describe('Short check name, e.g. "Repo not archived"'),
     description: z
       .string()
+      .optional()
       .describe(
-        'What the check verifies; use an empty string if there is none',
+        'What the check verifies. Left out, a new check has none and update-check keeps the saved one',
       ),
     factIds: z
       .array(z.string())
@@ -77,48 +78,57 @@ const checkInputSchema = (z: Zod) =>
 
 type CheckToolInput = {
   name: string;
-  description: string;
+  description?: string;
   factIds: string[];
   rule: { conditions: Record<string, unknown> };
 };
 
 // The check-editor form's category, maturity tier and "How to pass", which
-// live in the check's metadata. "Not given" is an empty string or a rank of 0.
+// live in the check's metadata. A field left out is kept; an empty one is
+// removed.
 const metadataSchema = (z: Zod) =>
   z
     .object({
       category: z
         .string()
-        .describe(
-          'Category, e.g. "Security"; an empty string keeps the saved one',
-        ),
+        .optional()
+        .describe('Category, e.g. "Security"; an empty string removes it'),
       rank: z
         .number()
         .int()
         .min(0)
         .max(3)
-        .describe(
-          'Maturity tier: 1 Bronze, 2 Silver, 3 Gold; 0 keeps the saved one',
-        ),
+        .optional()
+        .describe('Maturity tier: 1 Bronze, 2 Silver, 3 Gold; 0 removes it'),
       solution: z
         .string()
+        .optional()
         .describe(
-          'How to pass: how to fix a failing check; an empty string keeps the saved one',
+          'How to pass: how to fix a failing check; an empty string removes it',
         ),
     })
-    .describe("The check's category, maturity tier and How to pass text");
+    .optional()
+    .describe(
+      "The check's category, maturity tier and How to pass text; a field left out is kept",
+    );
 
-type MetadataInput = { category: string; rank: number; solution: string };
+type MetadataInput = { category?: string; rank?: number; solution?: string };
 
-/** ``saved`` with the given metadata fields set; empty fields keep it. */
+/** ``saved`` with the given metadata fields set: an empty one is removed. */
 function withMetadata(
   saved: Record<string, unknown> | undefined,
-  input: MetadataInput,
+  input: MetadataInput = {},
 ): Record<string, unknown> | undefined {
-  const metadata = { ...saved };
-  if (input.category.trim()) metadata.category = input.category.trim();
-  if (input.rank > 0) metadata.rank = input.rank;
-  if (input.solution.trim()) metadata.solution = input.solution.trim();
+  const metadata: Record<string, unknown> = { ...saved };
+  const given: [string, string | number | undefined][] = [
+    ['category', input.category?.trim()],
+    ['rank', input.rank],
+    ['solution', input.solution?.trim()],
+  ];
+  for (const [key, value] of given) {
+    if (value === '' || value === 0) delete metadata[key];
+    else if (value !== undefined) metadata[key] = value;
+  }
   return Object.keys(metadata).length > 0 ? metadata : undefined;
 }
 
@@ -142,7 +152,7 @@ function toDraftCheck(input: CheckToolInput): DraftCheck {
   return {
     type: 'json-rules-engine',
     name: input.name,
-    description: input.description,
+    description: input.description ?? '',
     factIds: input.factIds,
     rule: { conditions: checkConditions(input.rule.conditions) },
   };
@@ -313,8 +323,9 @@ export function registerCheckActions(options: CheckActionsOptions) {
         z.object({
           ids: z
             .array(z.string())
+            .optional()
             .describe(
-              'Fact retriever ids to limit the result to; an empty array returns all',
+              'Fact retriever ids to limit the result to; left out or empty: all',
             ),
         }),
       output: z => z.object({ schemas: z.array(z.record(z.unknown())) }),
@@ -325,7 +336,7 @@ export function registerCheckActions(options: CheckActionsOptions) {
         requireUser: false,
       });
       const schemas = await requireEvaluation().store.getLatestSchemas(
-        input.ids.length ? input.ids : undefined,
+        input.ids?.length ? input.ids : undefined,
       );
       return {
         output: { schemas: schemas as unknown as Record<string, unknown>[] },
@@ -376,12 +387,18 @@ export function registerCheckActions(options: CheckActionsOptions) {
     name: 'dry-run-check',
     title: 'Dry-run check',
     description:
-      'Runs a check that is not saved yet against one entity, using the facts already stored for it, and returns ' +
+      'Runs a check that is not saved yet against one entity, using the facts already stored for it (pass id for an ' +
+      'edit of a saved check, so its entity filter applies), and returns ' +
       'its status (passed, failed, not-applicable or invalid), the reasons, and the conditions with the value each ' +
       'fact had. Nothing is saved. A rule that cannot be evaluated comes back as status invalid.',
     schema: {
       input: z =>
         z.object({
+          id: checkIdSchema(z)
+            .optional()
+            .describe(
+              'The saved check this rule is an edit of (from list-checks): the dry run then uses its entity filter, so an entity it skips is not-applicable',
+            ),
           entityRef: entityRefSchema(z),
           check: checkInputSchema(z),
         }),
@@ -412,12 +429,16 @@ export function registerCheckActions(options: CheckActionsOptions) {
       await requireAccess(credentials, dynamicCheckManagePermission, {
         requireUser: false,
       });
+      // An edit is tested with the saved check's filter, as it will run.
+      const filter = input.id
+        ? (await getExisting(input.id)).filter
+        : undefined;
       const result = await dryRunForCaller({
         catalog,
         credentials,
         evaluation: requireEvaluation(),
         entity: input.entityRef,
-        check: toDraftCheck(input.check),
+        check: { ...toDraftCheck(input.check), ...(filter && { filter }) },
       });
       return { output: result };
     },
@@ -546,8 +567,8 @@ export function registerCheckActions(options: CheckActionsOptions) {
     name: 'update-check',
     title: 'Update check',
     description:
-      'Replaces the name, description, fact retrievers and rule of an existing check, and sets the category, tier and ' +
-      'How to pass text that are given; every other field (entity filter, links, other metadata) is kept. The rule ' +
+      'Replaces the name, fact retrievers and rule of an existing check, and sets the description, category, tier and ' +
+      'How to pass text that are given (an empty one removes it); every other field (entity filter, links, other metadata) is kept. The rule ' +
       'must be valid. A published check changes for every entity at once. Requires a signed-in user who may manage checks.',
     schema: {
       input: z =>
@@ -574,10 +595,13 @@ export function registerCheckActions(options: CheckActionsOptions) {
       const updated: TechInsightJsonRuleCheck = {
         ...existing,
         ...draft,
-        ...(metadata && { metadata }),
+        description: input.description ?? existing.description,
         id: input.id,
         rule: { ...existing.rule, conditions: draft.rule.conditions },
       };
+      // Every field of it removed: the check has no metadata left.
+      if (metadata) updated.metadata = metadata;
+      else delete updated.metadata;
       // Stricter than the REST route, which saves drafts with problems while
       // a person is still editing.
       await requireEvaluable(requireEvaluation(), updated);
