@@ -19,6 +19,8 @@ import DeleteOutlineIcon from '@material-ui/icons/DeleteOutline';
 import AndroidOutlinedIcon from '@material-ui/icons/AndroidOutlined';
 import ExpandMoreIcon from '@material-ui/icons/ExpandMore';
 import ExpandLessIcon from '@material-ui/icons/ExpandLess';
+import FullscreenIcon from '@material-ui/icons/Fullscreen';
+import FullscreenExitIcon from '@material-ui/icons/FullscreenExit';
 import { useApi } from '@backstage/core-plugin-api';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -179,6 +181,9 @@ export const AssistantChatDrawer = ({
   };
 
   const [timeline, setTimeline] = useState<ChatItem[]>([]);
+  // Half screen or the normal width; kept while the drawer is closed, like
+  // the chat itself.
+  const [halfScreen, setHalfScreen] = useState(false);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState<string>('');
   const [toolStatus, setToolStatus] = useState<string | null>(null);
@@ -493,7 +498,11 @@ export const AssistantChatDrawer = ({
       anchor="right"
       open={open}
       onClose={onClose}
-      PaperProps={{ className: classes.drawerPaper }}
+      PaperProps={{
+        className: halfScreen
+          ? `${classes.drawerPaper} ${classes.drawerHalf}`
+          : classes.drawerPaper,
+      }}
     >
       <Box className={classes.header}>
         <Typography variant="subtitle1" className={classes.headerTitle}>
@@ -520,6 +529,23 @@ export const AssistantChatDrawer = ({
                 <DeleteOutlineIcon fontSize="small" />
               </IconButton>
             </span>
+          </Tooltip>
+          <Tooltip
+            title={halfScreen ? 'Restore normal size' : 'Expand to half screen'}
+          >
+            <IconButton
+              size="small"
+              onClick={() => setHalfScreen(half => !half)}
+              aria-label={
+                halfScreen ? 'Restore normal size' : 'Expand to half screen'
+              }
+            >
+              {halfScreen ? (
+                <FullscreenExitIcon fontSize="small" />
+              ) : (
+                <FullscreenIcon fontSize="small" />
+              )}
+            </IconButton>
           </Tooltip>
           <IconButton
             size="small"

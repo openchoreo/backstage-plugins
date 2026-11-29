@@ -9,6 +9,12 @@ export const useStyles = makeStyles(theme => ({
     display: 'flex',
     flexDirection: 'column',
   },
+  // Half screen, from the header's resize button; never narrower than normal.
+  drawerHalf: {
+    width: '50vw',
+    minWidth: `min(${DRAWER_WIDTH}px, 90vw)`,
+    maxWidth: '100vw',
+  },
   header: {
     display: 'flex',
     alignItems: 'center',

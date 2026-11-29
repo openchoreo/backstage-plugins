@@ -476,3 +476,59 @@ describe('AssistantChatDrawer scope plumbing', () => {
     });
   });
 });
+
+describe('AssistantChatDrawer resize', () => {
+  // The drawer's paper, the element the size classes go on.
+  const paper = () =>
+    screen
+      .getByRole('button', { name: 'Close assistant' })
+      .closest('.MuiDrawer-paper') as HTMLElement;
+  const resize = (name: string) =>
+    fireEvent.click(screen.getByRole('button', { name }));
+
+  it('switches between normal and half screen, with no full screen', () => {
+    render(<AssistantChatDrawer {...baseProps} />);
+    expect(paper().className).not.toMatch(/drawerHalf/);
+
+    resize('Expand to half screen');
+    expect(paper().className).toMatch(/drawerHalf/);
+    expect(
+      screen.queryByRole('button', { name: /full screen/i }),
+    ).not.toBeInTheDocument();
+
+    resize('Restore normal size');
+    expect(paper().className).not.toMatch(/drawerHalf/);
+    expect(
+      screen.getByRole('button', { name: 'Expand to half screen' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the size when the drawer is closed and opened again', () => {
+    const { rerender } = render(<AssistantChatDrawer {...baseProps} />);
+    resize('Expand to half screen');
+
+    rerender(<AssistantChatDrawer {...baseProps} open={false} />);
+    rerender(<AssistantChatDrawer {...baseProps} />);
+
+    expect(paper().className).toMatch(/drawerHalf/);
+    expect(
+      screen.getByRole('button', { name: 'Restore normal size' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the chat when resized', async () => {
+    render(<AssistantChatDrawer {...baseProps} />);
+    sendMessage('list things');
+    await fireStreamEvent({
+      type: 'done',
+      message: 'OK here is a list.',
+    } as StreamEvent);
+    await finishStream();
+
+    resize('Expand to half screen');
+    resize('Restore normal size');
+
+    expect(screen.getByText('list things')).toBeInTheDocument();
+    expect(screen.getByText('OK here is a list.')).toBeInTheDocument();
+  });
+});
