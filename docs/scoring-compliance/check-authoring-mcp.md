@@ -25,12 +25,17 @@ errors and entity access: `create-check`, `update-check` and `publish-check`
 refuse a rule that can't be evaluated, and `dry-run-check` returns the same
 result as `POST /dynamic-checks/dry-run`, with a rule that can't be evaluated
 as status `invalid`. `create-check` takes an optional id, so a repeated create
-is refused instead of saving a second check.
+is refused instead of saving a second check. `validate-check` and
+`dry-run-check` take an optional check id, so an edit is validated and tested
+with the saved check's entity filter. A check's description and metadata
+fields are optional: left out, `update-check` keeps them, and an empty one
+removes it.
 
 ## Configuration
 
 `packages/backend/src/index.ts` loads `@backstage/plugin-mcp-actions-backend`
-with Scorecards, and `app-config.yaml` serves the tech-insights actions:
+with Scorecards, and `app-config.yaml` and `app-config.production.yaml` (the
+config the image runs with) serve the tech-insights actions:
 
 ```yaml
 backend:
@@ -48,7 +53,8 @@ mcpActions:
 ```
 
 The server is served at `/api/mcp-actions/v1/check-authoring`. The Portal
-Assistant points `BACKSTAGE_MCP_URL` at it. Every call runs as the signed-in
+Assistant points `BACKSTAGE_MCP_URL` at it; the OpenChoreo Helm chart sets it
+to the in-cluster Backstage Service when Scorecards is enabled. Every call runs as the signed-in
 user (openchoreo/openchoreo#5502); there is no static token.
 
 `backend.actions.filter` is not set: the MCP server and the scaffolder read
