@@ -486,15 +486,31 @@ describe('AssistantChatDrawer resize', () => {
   const resize = (name: string) =>
     fireEvent.click(screen.getByRole('button', { name }));
 
-  it('switches between normal and half screen, with no full screen', () => {
+  // jsdom has no matchMedia: answer min-width queries for a set viewport width.
+  const originalMatchMedia = window.matchMedia;
+  const setViewportWidth = (width: number) => {
+    window.matchMedia = jest.fn().mockImplementation((query: string) => ({
+      matches: width >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0),
+      media: query,
+      onchange: null,
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+      dispatchEvent: jest.fn(),
+    }));
+  };
+  beforeEach(() => setViewportWidth(1280));
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it('switches between normal and half screen', () => {
     render(<AssistantChatDrawer {...baseProps} />);
     expect(paper().className).not.toMatch(/drawerHalf/);
 
     resize('Expand to half screen');
     expect(paper().className).toMatch(/drawerHalf/);
-    expect(
-      screen.queryByRole('button', { name: /full screen/i }),
-    ).not.toBeInTheDocument();
 
     resize('Restore normal size');
     expect(paper().className).not.toMatch(/drawerHalf/);
@@ -530,5 +546,20 @@ describe('AssistantChatDrawer resize', () => {
 
     expect(screen.getByText('list things')).toBeInTheDocument();
     expect(screen.getByText('OK here is a list.')).toBeInTheDocument();
+  });
+
+  it('hides the button when half the screen is no wider than normal', () => {
+    setViewportWidth(881);
+    const { unmount } = render(<AssistantChatDrawer {...baseProps} />);
+    expect(
+      screen.getByRole('button', { name: 'Expand to half screen' }),
+    ).toBeInTheDocument();
+    unmount();
+
+    setViewportWidth(880);
+    render(<AssistantChatDrawer {...baseProps} />);
+    expect(
+      screen.queryByRole('button', { name: 'Expand to half screen' }),
+    ).not.toBeInTheDocument();
   });
 });

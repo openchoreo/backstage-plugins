@@ -1,6 +1,6 @@
 import { makeStyles } from '@material-ui/core/styles';
 
-const DRAWER_WIDTH = 440;
+export const DRAWER_WIDTH = 440;
 
 export const useStyles = makeStyles(theme => ({
   drawerPaper: {

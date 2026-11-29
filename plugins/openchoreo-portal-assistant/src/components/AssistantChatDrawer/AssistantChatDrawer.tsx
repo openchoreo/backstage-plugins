@@ -11,6 +11,7 @@ import {
   TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
 } from '@material-ui/core';
 import CloseIcon from '@material-ui/icons/Close';
 import SendIcon from '@material-ui/icons/Send';
@@ -32,7 +33,7 @@ import {
   type StreamEvent,
 } from '../../api/PortalAssistantApi';
 import type { PinnedContext } from '../AssistantContext/AssistantDrawerContext';
-import { useStyles } from './styles';
+import { DRAWER_WIDTH, useStyles } from './styles';
 import { splitForCollapse, splitForStreaming } from './splitForCollapse';
 
 /**
@@ -184,6 +185,9 @@ export const AssistantChatDrawer = ({
   // Half screen or the normal width; kept while the drawer is closed, like
   // the chat itself.
   const [halfScreen, setHalfScreen] = useState(false);
+  // Half the screen is wider than the normal width only above twice that
+  // width; below it the button would change nothing, so it's hidden.
+  const canHalfScreen = useMediaQuery(`(min-width: ${DRAWER_WIDTH * 2 + 1}px)`);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState<string>('');
   const [toolStatus, setToolStatus] = useState<string | null>(null);
@@ -530,23 +534,27 @@ export const AssistantChatDrawer = ({
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip
-            title={halfScreen ? 'Restore normal size' : 'Expand to half screen'}
-          >
-            <IconButton
-              size="small"
-              onClick={() => setHalfScreen(half => !half)}
-              aria-label={
+          {canHalfScreen && (
+            <Tooltip
+              title={
                 halfScreen ? 'Restore normal size' : 'Expand to half screen'
               }
             >
-              {halfScreen ? (
-                <FullscreenExitIcon fontSize="small" />
-              ) : (
-                <FullscreenIcon fontSize="small" />
-              )}
-            </IconButton>
-          </Tooltip>
+              <IconButton
+                size="small"
+                onClick={() => setHalfScreen(half => !half)}
+                aria-label={
+                  halfScreen ? 'Restore normal size' : 'Expand to half screen'
+                }
+              >
+                {halfScreen ? (
+                  <FullscreenExitIcon fontSize="small" />
+                ) : (
+                  <FullscreenIcon fontSize="small" />
+                )}
+              </IconButton>
+            </Tooltip>
+          )}
           <IconButton
             size="small"
             onClick={onClose}
