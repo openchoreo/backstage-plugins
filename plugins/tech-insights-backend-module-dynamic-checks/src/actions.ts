@@ -285,12 +285,8 @@ export function registerCheckActions(options: CheckActionsOptions) {
       await requireAccess(credentials, dynamicCheckReadPermission, {
         requireUser: false,
       });
-      const check = (await registry.listAll()).find(c => c.id === input.id);
-      if (!check) {
-        throw new InputError(
-          `No check with id "${input.id}"; use list-checks.`,
-        );
-      }
+      const check = await getExisting(input.id);
+      const status = await registry.getStatus(input.id);
       return {
         output: {
           check: {
@@ -298,7 +294,7 @@ export function registerCheckActions(options: CheckActionsOptions) {
             name: check.name,
             description: check.description ?? '',
             factIds: check.factIds,
-            status: check.status,
+            status,
             rule: check.rule as unknown as Record<string, unknown>,
           },
         },

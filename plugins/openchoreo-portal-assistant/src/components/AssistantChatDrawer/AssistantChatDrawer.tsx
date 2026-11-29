@@ -254,8 +254,8 @@ export const AssistantChatDrawer = ({
   // ``confirmation`` is the check change the agent sent with this turn
   // (check_authoring only), rendered as a confirm card under the reply.
   //
-  // ``ui`` is the A2UI messages the agent sent with this turn (today the
-  // answer buttons of a check edit question), rendered under the reply.
+  // ``ui`` is the A2UI messages the agent sent with this turn, rendered
+  // under the reply.
   //
   // ``handedOff`` marks a reply that took the live progress card's place:
   // it fades in where the card was.

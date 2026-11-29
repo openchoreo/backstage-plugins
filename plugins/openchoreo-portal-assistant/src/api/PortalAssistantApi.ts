@@ -288,8 +288,8 @@ export type ConfirmationRequired = {
 /**
  * UI for a reply, sent before `done`: A2UI v1.0 messages (`createSurface` …)
  * built by the agent's code. The drawer renders them under the reply; a
- * button's `userMessage` is sent as the user's next message. Today: the
- * answer buttons of a check edit's confirmation question.
+ * button sends its action, with its `userMessage` as the text, as the
+ * user's next message.
  */
 export type A2uiEvent = {
   type: 'a2ui';

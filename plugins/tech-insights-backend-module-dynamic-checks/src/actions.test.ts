@@ -252,11 +252,16 @@ describe('registerCheckActions', () => {
 
   it('get-check returns the full check, or a hint when the id is unknown', async () => {
     const { invoke, registry } = setup();
-    registry.listAll.mockResolvedValue([
-      { ...draftCheck, id: 'c1', description: undefined, status: 'published' },
-    ]);
+    registry.get.mockResolvedValueOnce({
+      ...draftCheck,
+      id: 'c1',
+      description: undefined,
+    } as any);
+    registry.getStatus.mockResolvedValueOnce('published');
 
     const { output } = await invoke('get-check', { id: 'c1' });
+    expect(registry.get).toHaveBeenCalledWith('c1');
+    expect(registry.listAll).not.toHaveBeenCalled();
     expect(output).toMatchObject({
       check: {
         id: 'c1',
