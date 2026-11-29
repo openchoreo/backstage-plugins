@@ -23,7 +23,9 @@ describe('techInsightsModuleGithub', () => {
     const retrievers = await start();
     expect(Object.keys(retrievers).sort()).toEqual([
       'githubCodeScanningFactRetriever',
+      'githubDependabotFactRetriever',
       'githubRepositoryFactRetriever',
+      'githubSecretScanningFactRetriever',
     ]);
   });
 

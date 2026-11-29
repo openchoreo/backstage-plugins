@@ -152,3 +152,74 @@ lowercase letter and contain only letters and digits. `dependabot` and `secretSc
 for the facts of GitHub's other security features. `toolName` is the tool's name as GitHub's code
 scanning page shows it, and `label` is used in fact descriptions. The backend fails to start on an
 invalid or reserved `id`, or on an `id` or `toolName` listed twice.
+
+## Dependabot and secret scanning
+
+Two more retrievers, `githubDependabotFactRetriever` and `githubSecretScanningFactRetriever`, read
+the open alerts of each component's repository. GitHub lists these alerts for the whole repository
+and takes no branch or ref, so unlike code scanning their facts describe the repository's alerts,
+not the branch the component builds from.
+
+| Fact                                     | Type    | Meaning                                                             |
+| ---------------------------------------- | ------- | ------------------------------------------------------------------- |
+| `githubDependabotResolved`               | boolean | Whether the repository's Dependabot alerts could be read            |
+| `githubDependabotOpenCriticalAlertCount` | integer | Open Dependabot alerts whose advisory severity is critical          |
+| `githubDependabotOpenHighAlertCount`     | integer | Open Dependabot alerts whose advisory severity is high              |
+| `githubDependabotOpenAlertCount`         | integer | All open Dependabot alerts                                          |
+| `githubSecretScanningResolved`           | boolean | Whether the repository's secret scanning alerts could be read       |
+| `githubSecretScanningOpenAlertCount`     | integer | All open secret scanning alerts, which have no severity to count by |
+
+When a retriever can't read the alerts, it reports only its resolved fact, as false, and leaves its
+counts out. That covers a component that names no GitHub repository the portal can read, and a
+repository for which GitHub answers HTTP 403 or 404: the feature is off for the repository or the
+credentials lack access to it, and for secret scanning, the repository is public. The causes aren't
+told apart. The two retrievers are independent, so alerts of one kind that can't be read leave the
+other's facts as they are. A rate limit stops the run, and the next run starts at the component
+where it stopped, as described above. Any other error, such as a server error, skips the component,
+which keeps its previous facts until they expire.
+
+```yaml
+techInsights:
+  factRetrievers:
+    githubDependabotFactRetriever:
+      cadence: '0 */6 * * *'
+      lifecycle: { timeToLive: { days: 3 } }
+    githubSecretScanningFactRetriever:
+      cadence: '0 */6 * * *'
+      lifecycle: { timeToLive: { days: 3 } }
+```
+
+Each retriever costs a component one request per hundred open alerts, at least one.
+
+The credentials need read access to each kind of alert:
+
+- Dependabot: the permission GitHub calls **Dependabot alerts** (read) for a GitHub App or a
+  fine-grained token, or the `security_events` scope for a classic token (`public_repo` covers
+  public repositories only).
+- Secret scanning: the permission GitHub calls **Secret scanning alerts** (read) for a GitHub App
+  or a fine-grained token, or the `repo` or `security_events` scope for a classic token. GitHub
+  only lists secret scanning alerts to a user who administers the repository or its organization,
+  so a user's token also needs that role.
+
+jsonfc skips a rule when any fact it reads is missing, so a rule that combines a resolved fact with
+a count gives no result for a component whose alerts can't be read, rather than failing it. Checks
+on the counts and checks on coverage are therefore separate:
+
+| Check                               | Rule                                             | When the alerts can't be read |
+| ----------------------------------- | ------------------------------------------------ | ----------------------------- |
+| No open critical Dependabot alerts  | `githubDependabotOpenCriticalAlertCount` equal 0 | No result                     |
+| No open secret scanning alerts      | `githubSecretScanningOpenAlertCount` equal 0     | No result                     |
+| Dependabot alerts are readable      | `githubDependabotResolved` equal true            | Fails                         |
+| Secret scanning alerts are readable | `githubSecretScanningResolved` equal true        | Fails                         |
+
+```json
+{
+  "all": [
+    {
+      "fact": "githubDependabotOpenCriticalAlertCount",
+      "operator": "equal",
+      "value": 0
+    }
+  ]
+}
+```
