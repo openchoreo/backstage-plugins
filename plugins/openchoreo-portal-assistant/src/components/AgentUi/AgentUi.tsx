@@ -34,6 +34,31 @@ function chatAction(action: {
     : { name: action.name };
 }
 
+type AgentUiEvent = Parameters<
+  ConstructorParameters<typeof MessageProcessor<ReactCatalogComponent>>[1]
+>[0];
+
+/**
+ * The surfaces A2UI builds from the agent's messages, or none when it
+ * rejects them. ``onAction`` gets a button's event.
+ */
+function buildSurfaces(
+  messages: unknown[],
+  onAction: (action: AgentUiEvent) => void = () => {},
+) {
+  try {
+    const processor = new MessageProcessor<ReactCatalogComponent>(
+      [agentUiCatalog],
+      onAction,
+    );
+    // The agent's JSON; the processor checks each message itself.
+    processor.processMessages(messages as ProcessableMessagePayload);
+    return Array.from(processor.model.surfacesMap.values());
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Renders the A2UI messages the agent sent with a reply (an `a2ui` stream
  * event) under that reply. A button's `userMessage` goes to `onAction`,
@@ -71,24 +96,16 @@ export const AgentUi = ({
   const latest = useRef({ disabled, onAction });
   latest.current = { disabled, onAction };
 
-  const surfaces = useMemo(() => {
-    try {
-      const processor = new MessageProcessor<ReactCatalogComponent>(
-        [agentUiCatalog],
-        action => {
-          const text = action.userMessage;
-          if (!latest.current.disabled && typeof text === 'string' && text) {
-            latest.current.onAction(text, chatAction(action));
-          }
-        },
-      );
-      // The agent's JSON; the processor checks each message itself.
-      processor.processMessages(messages as ProcessableMessagePayload);
-      return Array.from(processor.model.surfacesMap.values());
-    } catch {
-      return [];
-    }
-  }, [messages]);
+  const surfaces = useMemo(
+    () =>
+      buildSurfaces(messages, action => {
+        const text = action.userMessage;
+        if (!latest.current.disabled && typeof text === 'string' && text) {
+          latest.current.onAction(text, chatAction(action));
+        }
+      }),
+    [messages],
+  );
 
   if (surfaces.length === 0) return null;
   return (
@@ -112,12 +129,34 @@ export const AgentUi = ({
   );
 };
 
-const hasComponent = (messages: unknown[] | undefined, name: string) =>
-  (messages ?? []).some(message =>
-    (
-      message as { createSurface?: { components?: { component?: string }[] } }
-    )?.createSurface?.components?.some(c => c?.component === name),
-  );
+type CreateSurface = {
+  surfaceId?: string;
+  components?: { component?: string }[];
+};
+
+// The ids of the surfaces A2UI builds from a payload, once per payload.
+const builtIds = new WeakMap<unknown[], Set<string>>();
+
+const hasComponent = (messages: unknown[] | undefined, name: string) => {
+  if (!messages) return false;
+  let built = builtIds.get(messages);
+  if (!built) {
+    built = new Set(buildSurfaces(messages).map(surface => surface.id));
+    builtIds.set(messages, built);
+  }
+  const ids = built;
+  // Only a surface AgentUi renders: a rejected one shows nothing, so the
+  // reply's text and fallback card must stay.
+  return messages.some(message => {
+    const surface = (message as { createSurface?: CreateSurface })
+      ?.createSurface;
+    return (
+      !!surface?.surfaceId &&
+      ids.has(surface.surfaceId) &&
+      !!surface.components?.some(c => c?.component === name)
+    );
+  });
+};
 
 /**
  * Whether the agent sent a card that replaces the reply's text: a change
@@ -129,7 +168,8 @@ const hasComponent = (messages: unknown[] | undefined, name: string) =>
  * a save card (the drafted check, with the reply's own words) or an
  * existing check card (a saved check like the drafted one, in place of its
  * save card). The drawer shows the card instead of the text; the full reply
- * stays in the chat history for the agent.
+ * stays in the chat history for the agent. Only a card AgentUi built counts:
+ * for messages A2UI rejects, the drawer keeps the text.
  */
 export const hasReplyCard = (messages: unknown[] | undefined) =>
   [

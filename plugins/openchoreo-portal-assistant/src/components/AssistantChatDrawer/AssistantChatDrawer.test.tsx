@@ -1046,6 +1046,32 @@ describe('AssistantChatDrawer message card', () => {
 });
 
 describe('AssistantChatDrawer change card', () => {
+  it('keeps the reply text when A2UI rejects the card', async () => {
+    render(<AssistantChatDrawer {...baseProps} />);
+    sendMessage('make it 3');
+    const card = changeCards.one;
+    await fireStreamEvent({
+      type: 'a2ui',
+      // No catalogId: A2UI builds nothing from it.
+      messages: [
+        {
+          ...card,
+          createSurface: { ...card.createSurface, catalogId: undefined },
+        },
+      ],
+    } as StreamEvent);
+    await fireStreamEvent({
+      type: 'done',
+      message: 'Shall I change it to 3 approving reviews?',
+    } as StreamEvent);
+    await finishStream();
+
+    expect(
+      await screen.findByText('Shall I change it to 3 approving reviews?'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Proposed change' })).toBeNull();
+  });
+
   it('shows the card in place of the reply text', async () => {
     render(<AssistantChatDrawer {...baseProps} />);
     sendMessage('make it 3');

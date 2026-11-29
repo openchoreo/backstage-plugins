@@ -5,8 +5,9 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { AgentUi } from './AgentUi';
+import { AgentUi, hasReplyCard, hasSaveCard } from './AgentUi';
 import { AGENT_UI_CATALOG_ID } from './catalog';
+import { messageCards, saveCards } from './changeCards.fixture';
 
 const button = (id: string, label: string, userMessage: string) => [
   {
@@ -132,5 +133,20 @@ describe('AgentUi', () => {
     );
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("counts a card only when A2UI builds it, so the drawer keeps a rejected reply's text", () => {
+    const rejected = (message: { createSurface: object }) => [
+      {
+        ...message,
+        createSurface: { ...message.createSurface, catalogId: undefined },
+      },
+    ];
+    const save = saveCards.edit;
+
+    expect(hasReplyCard([messageCards.answer])).toBe(true);
+    expect(hasReplyCard(rejected(messageCards.answer))).toBe(false);
+    expect(hasSaveCard([save])).toBe(true);
+    expect(hasSaveCard(rejected(save))).toBe(false);
   });
 });
