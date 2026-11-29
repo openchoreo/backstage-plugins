@@ -34,9 +34,13 @@ function component(name: string, slug?: string): Entity {
   };
 }
 
-const context = () =>
+const WITH_TOKEN = {
+  integrations: { github: [{ host: 'github.com', token: 'token' }] },
+};
+
+const context = (config: object = WITH_TOKEN) =>
   ({
-    config: new ConfigReader({}),
+    config: new ConfigReader(config),
     discovery: mockServices.discovery(),
     auth: mockServices.auth(),
     logger: mockServices.logger.mock(),
@@ -184,6 +188,20 @@ describe('createGithubSecretScanningFactRetriever', () => {
         );
       },
     );
+
+    it('reports nothing and asks GitHub nothing for a host without credentials', async () => {
+      mockGetEntities.mockResolvedValue({
+        items: [component('a', 'org/a'), component('b', 'org/b')],
+      });
+      githubWithSecretScanningAlerts(alerts(1));
+      const ctx = context({});
+      await expect(run(ctx)).resolves.toEqual([]);
+      expect(mockGetRepo).not.toHaveBeenCalled();
+      expect(ctx.logger.warn).toHaveBeenCalledTimes(1);
+      expect(ctx.logger.warn).toHaveBeenCalledWith(
+        expect.stringMatching(/github\.com.*secret scanning alert facts/),
+      );
+    });
 
     it('remembers where a rate limit stopped the run', async () => {
       const cache = mockServices.cache.mock();

@@ -29,7 +29,8 @@ const CURSOR_KEY = `${GITHUB_DEPENDABOT_FACT_RETRIEVER_ID}:cursor`;
  * `githubDependabotResolved: false`, as in githubCodeScanningFactRetriever.
  * A rate limit stops the run and leaves the cursor on the entity it stopped
  * at. Any other error, such as a 5xx, skips the entity, which keeps its
- * previous facts.
+ * previous facts. A repository on a host with no token or GitHub App gets no
+ * facts and costs no request, as GitHub refuses the listing without them.
  */
 export function createGithubDependabotFactRetriever({
   cache,
@@ -67,6 +68,7 @@ export function createGithubDependabotFactRetriever({
         {
           unresolvedFacts: UNRESOLVED_FACTS,
           cursor: cacheCursor(cache, context.logger, CURSOR_KEY),
+          requiresCredentials: { facts: 'Dependabot alert facts' },
         },
       ),
   };

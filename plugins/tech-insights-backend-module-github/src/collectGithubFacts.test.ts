@@ -6,6 +6,7 @@ import {
   cacheCursor,
   collectGithubFacts,
   type CollectionCursor,
+  type GithubFactCollectorInput,
 } from './collectGithubFacts';
 import { GithubRateLimitError } from './githubApi';
 
@@ -28,9 +29,21 @@ function component(name: string, slug?: string): Entity {
   };
 }
 
-function context(): FactRetrieverContext {
+function sourced(name: string, location: string): Entity {
   return {
-    config: new ConfigReader({}),
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'Component',
+    metadata: {
+      name,
+      namespace: 'default',
+      annotations: { 'backstage.io/source-location': `url:${location}` },
+    },
+  };
+}
+
+function context(config: object = {}): FactRetrieverContext {
+  return {
+    config: new ConfigReader(config),
     discovery: mockServices.discovery(),
     auth: mockServices.auth(),
     logger: mockServices.logger.mock(),
@@ -164,5 +177,150 @@ describe('collectGithubFacts', () => {
       return { githubIsArchived: false };
     });
     expect(names(facts)).toEqual(['b']);
+  });
+
+  describe('with requiresCredentials', () => {
+    const requiresCredentials = { facts: 'Dependabot alert facts' };
+    const github = (...hosts: object[]) => ({
+      integrations: { github: hosts },
+    });
+    const GHE = {
+      host: 'ghe.example.com',
+      apiBaseUrl: 'https://ghe.example.com/api/v3',
+    };
+    const APP = {
+      appId: 1,
+      clientId: 'client',
+      clientSecret: 'secret',
+      privateKey: 'key',
+    };
+
+    it.each([
+      ['no github.com entry', {}],
+      ['no token', github({ host: 'github.com' })],
+      ['a blank token', github({ host: 'github.com', token: '  ' })],
+      ['an empty apps list', github({ host: 'github.com', apps: [] })],
+    ])(
+      'collects nothing and warns once for a host with %s',
+      async (_name, config) => {
+        mockGetEntities.mockResolvedValue({
+          items: [
+            component('a', 'org/a'),
+            component('b', 'org/b'),
+            component('c', 'org/c'),
+          ],
+        });
+        const ctx = context(config);
+        const collect = jest.fn();
+
+        const facts = await collectGithubFacts(ctx, collect, {
+          unresolvedFacts: { githubDependabotResolved: false },
+          requiresCredentials,
+        });
+
+        expect(facts).toEqual([]);
+        expect(collect).not.toHaveBeenCalled();
+        expect(ctx.logger.warn).toHaveBeenCalledTimes(1);
+        expect(ctx.logger.warn).toHaveBeenCalledWith(
+          expect.stringContaining('GitHub host github.com'),
+        );
+        expect(ctx.logger.warn).toHaveBeenCalledWith(
+          expect.stringContaining('Dependabot alert facts are left out'),
+        );
+        expect(ctx.logger.warn).toHaveBeenCalledWith(
+          expect.stringContaining('token or a GitHub App'),
+        );
+      },
+    );
+
+    it.each([
+      ['a token', github({ host: 'github.com', token: 'token' })],
+      ['a GitHub App', github({ host: 'github.com', apps: [APP] })],
+    ])('collects as usual for a host with %s', async (_name, config) => {
+      mockGetEntities.mockResolvedValue({
+        items: [component('a', 'org/a'), component('b', 'org/b')],
+      });
+      const ctx = context(config);
+
+      const facts = await collectGithubFacts(
+        ctx,
+        async () => ({ githubDependabotResolved: true }),
+        { requiresCredentials },
+      );
+
+      expect(names(facts)).toEqual(['a', 'b']);
+      expect(ctx.logger.warn).not.toHaveBeenCalled();
+    });
+
+    it('collects only the repositories on hosts with credentials', async () => {
+      mockGetEntities.mockResolvedValue({
+        items: [
+          component('a', 'org/a'),
+          sourced('b', 'https://ghe.example.com/org/b'),
+          component('c', 'org/c'),
+          sourced('d', 'https://ghe.example.com/org/d'),
+        ],
+      });
+      const ctx = context(
+        github({ host: 'github.com' }, { ...GHE, token: 'token' }),
+      );
+      const collect = jest.fn(async (_input: GithubFactCollectorInput) => ({
+        githubDependabotResolved: true,
+      }));
+
+      const facts = await collectGithubFacts(ctx, collect, {
+        requiresCredentials,
+      });
+
+      expect(names(facts)).toEqual(['b', 'd']);
+      expect(
+        collect.mock.calls.map(([{ repository }]) => repository.host),
+      ).toEqual(['ghe.example.com', 'ghe.example.com']);
+      expect(ctx.logger.warn).toHaveBeenCalledTimes(1);
+      expect(ctx.logger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('GitHub host github.com'),
+      );
+    });
+
+    it('warns once for each host without credentials', async () => {
+      mockGetEntities.mockResolvedValue({
+        items: [
+          component('a', 'org/a'),
+          sourced('b', 'https://ghe.example.com/org/b'),
+          component('c', 'org/c'),
+          sourced('d', 'https://ghe.example.com/org/d'),
+        ],
+      });
+      const ctx = context(github({ host: 'github.com' }, GHE));
+
+      await collectGithubFacts(ctx, jest.fn(), { requiresCredentials });
+
+      expect(ctx.logger.warn).toHaveBeenCalledTimes(2);
+      expect(ctx.logger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('GitHub host github.com'),
+      );
+      expect(ctx.logger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('GitHub host ghe.example.com'),
+      );
+    });
+
+    it('warns again on the next run', async () => {
+      mockGetEntities.mockResolvedValue({ items: [component('a', 'org/a')] });
+      const ctx = context();
+
+      await collectGithubFacts(ctx, jest.fn(), { requiresCredentials });
+      await collectGithubFacts(ctx, jest.fn(), { requiresCredentials });
+
+      expect(ctx.logger.warn).toHaveBeenCalledTimes(2);
+    });
+
+    it('still reports an entity without a repository as unresolved', async () => {
+      mockGetEntities.mockResolvedValue({ items: [component('image-only')] });
+      const facts = await collectGithubFacts(context(), jest.fn(), {
+        unresolvedFacts: { githubDependabotResolved: false },
+        requiresCredentials,
+      });
+      expect(facts[0].facts).toEqual({ githubDependabotResolved: false });
+    });
   });
 });

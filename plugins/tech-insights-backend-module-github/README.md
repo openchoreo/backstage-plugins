@@ -48,8 +48,12 @@ techInsights:
 
 Credentials come from `integrations.github`: a GitHub App installation for the repository owner
 when one is configured, else the host's token. Without credentials GitHub allows 60 requests an
-hour, which covers only a few repositories. Components and release lines that share a repository
-share its requests within a run, and a request that takes longer than 30 seconds skips that entity.
+hour, which covers only a few repositories. The code scanning, Dependabot and secret scanning
+retrievers below need credentials and skip hosts without them, so they don't spend that allowance.
+A host with only a GitHub App counts as having credentials, so install the App for every repository
+owner. A repository whose owner has no installation is read without credentials.
+Components and release lines that share a repository share its requests within a run, and a
+request that takes longer than 30 seconds skips that entity.
 
 When a run hits the rate limit, it stops and the next run starts at the entity where it stopped.
 That position is kept in the plugin cache, so with the default in-memory store it's per replica
@@ -124,7 +128,9 @@ ask whether it ran, and for each scanner that did, one per hundred open alerts (
 The credentials need read access to code scanning alerts: the **Code scanning alerts** read
 permission for a GitHub App or a fine-grained token, or the `security_events` scope for a classic
 token (`public_repo` covers public repositories only). GitHub refuses code scanning requests without
-credentials even for a public repository, answering HTTP 401, so every component is then skipped.
+credentials even for a public repository, answering HTTP 401, so a repository on a host with no
+token or GitHub App under `integrations.github` gets no code scanning facts at all and costs no
+request. Each run logs one warning for each such host.
 
 Only CodeQL is read by default. To add scanners, list every scanner, CodeQL included, and set
 `schemaVersion` to 2 or more (1 is the schema of the default, so the backend fails to start on 1).
@@ -201,6 +207,10 @@ The credentials need read access to each kind of alert:
   only lists secret scanning alerts to a user who administers the repository or its organization,
   so a user's token also needs that role.
 
+GitHub refuses both listings without credentials, so as with code scanning, a repository on a host
+with no token or GitHub App gets none of these facts, not even the resolved one, and costs no
+request. Each run logs one warning for each such host.
+
 jsonfc skips a rule when any fact it reads is missing, so a rule that combines a resolved fact with
 a count gives no result for a component whose alerts can't be read, rather than failing it. Checks
 on the counts and checks on coverage are therefore separate:
@@ -211,6 +221,9 @@ on the counts and checks on coverage are therefore separate:
 | No open secret scanning alerts      | `githubSecretScanningOpenAlertCount` equal 0     | No result                     |
 | Dependabot alerts are readable      | `githubDependabotResolved` equal true            | Fails                         |
 | Secret scanning alerts are readable | `githubSecretScanningResolved` equal true        | Fails                         |
+
+A component whose repository is on a host without credentials has no facts at all, so every check
+in the table gives no result for it.
 
 ```json
 {

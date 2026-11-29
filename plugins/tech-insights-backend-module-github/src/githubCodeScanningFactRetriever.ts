@@ -48,6 +48,9 @@ const CURSOR_KEY = `${GITHUB_CODE_SCANNING_FACT_RETRIEVER_ID}:cursor`;
  * error, such as a rate limit or a 5xx, skips the entity, which keeps its
  * previous facts, rather than a scanner that couldn't be read looking as
  * though it never ran.
+ *
+ * GitHub refuses code scanning requests without credentials, so a repository
+ * on a host with no token or GitHub App gets no facts and costs no request.
  */
 export function createGithubCodeScanningFactRetriever({
   cache,
@@ -129,6 +132,7 @@ export function createGithubCodeScanningFactRetriever({
         {
           unresolvedFacts: UNRESOLVED_FACTS,
           cursor: cacheCursor(cache, context.logger, CURSOR_KEY),
+          requiresCredentials: { facts: 'code scanning facts' },
         },
       ),
   };
