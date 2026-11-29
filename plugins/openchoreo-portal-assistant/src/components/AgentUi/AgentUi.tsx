@@ -35,7 +35,9 @@ function chatAction(action: {
 }
 
 type AgentUiEvent = Parameters<
-  ConstructorParameters<typeof MessageProcessor<ReactCatalogComponent>>[1]
+  NonNullable<
+    ConstructorParameters<typeof MessageProcessor<ReactCatalogComponent>>[1]
+  >
 >[0];
 
 /**
