@@ -78,6 +78,22 @@ describe('useLogsPermission', () => {
     expect(result.current.deniedTooltip).toContain('project');
   });
 
+  it('returns denied tooltip for resource when entity kind is Resource', () => {
+    mockUseEntity.mockReturnValue({
+      entity: {
+        apiVersion: 'backstage.io/v1alpha1',
+        kind: 'Resource',
+        metadata: { name: 'cache', namespace: 'default' },
+      },
+    });
+    mockUsePermission.mockReturnValue({ allowed: false, loading: false });
+    const { result } = renderHook(() => useLogsPermission());
+
+    expect(result.current.deniedTooltip).toBe(
+      'You do not have permission to view logs of this resource.',
+    );
+  });
+
   it('passes entity resource ref to usePermission', () => {
     mockUsePermission.mockReturnValue({ allowed: true, loading: false });
     renderHook(() => useLogsPermission());
