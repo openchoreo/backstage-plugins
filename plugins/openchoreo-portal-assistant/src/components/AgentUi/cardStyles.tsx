@@ -104,8 +104,8 @@ export const useCardStyles = makeStyles(theme => ({
     whiteSpace: 'nowrap',
   },
   before: {
-    color: theme.palette.error.main,
-    backgroundColor: alpha(theme.palette.error.main, 0.1),
+    color: theme.palette.error.dark,
+    backgroundColor: theme.palette.error.light,
     borderColor: 'transparent',
     textDecoration: 'line-through',
   },

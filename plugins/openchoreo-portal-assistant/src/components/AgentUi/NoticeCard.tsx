@@ -66,8 +66,8 @@ export const PickChipApi = {
 
 const useStyles = makeStyles(theme => ({
   warn: {
-    color: theme.palette.warning.main,
-    backgroundColor: alpha(theme.palette.warning.main, 0.14),
+    color: theme.palette.warning.dark,
+    backgroundColor: theme.palette.warning.light,
   },
   ask: {},
   row: {

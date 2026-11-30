@@ -1,7 +1,7 @@
 import Box from '@material-ui/core/Box';
 import Chip from '@material-ui/core/Chip';
 import Typography from '@material-ui/core/Typography';
-import { alpha, makeStyles } from '@material-ui/core/styles';
+import { makeStyles } from '@material-ui/core/styles';
 import CheckCircleOutlineIcon from '@material-ui/icons/CheckCircleOutline';
 import HighlightOffIcon from '@material-ui/icons/HighlightOff';
 import RemoveCircleOutlineIcon from '@material-ui/icons/RemoveCircleOutline';
@@ -32,19 +32,20 @@ const useStyles = makeStyles(theme => ({
   head: { gridTemplateColumns: 'auto minmax(0, 1fr) auto' },
   chip: { fontWeight: 600 },
   headChip: { gridRow: 'span 2' },
+  // The theme's status colours, as the other status chips use them.
   passed: {
-    color: theme.palette.success.main,
-    backgroundColor: alpha(theme.palette.success.main, 0.14),
-    borderColor: alpha(theme.palette.success.main, 0.5),
+    color: theme.palette.success.dark,
+    backgroundColor: theme.palette.success.light,
+    borderColor: theme.palette.success.main,
   },
   failed: {
-    color: theme.palette.error.main,
-    backgroundColor: alpha(theme.palette.error.main, 0.14),
-    borderColor: alpha(theme.palette.error.main, 0.5),
+    color: theme.palette.error.dark,
+    backgroundColor: theme.palette.error.light,
+    borderColor: theme.palette.error.main,
   },
   'not-applicable': {
-    color: theme.palette.text.secondary,
-    backgroundColor: alpha(theme.palette.text.secondary, 0.12),
+    color: theme.palette.secondary.main,
+    backgroundColor: theme.palette.secondary.light,
     borderColor: theme.palette.divider,
   },
 }));
