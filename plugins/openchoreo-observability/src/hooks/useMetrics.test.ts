@@ -190,4 +190,34 @@ describe('useMetrics', () => {
 
     expect(result.current.isRefetching).toBe(false);
   });
+
+  const resourceEntity = {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'Resource',
+    metadata: {
+      name: 'cache',
+      annotations: {
+        'openchoreo.io/namespace': 'dev',
+        'openchoreo.io/project': 'project-a',
+        'openchoreo.io/resource': 'cache',
+      },
+    },
+    spec: { owner: 'group:default/team' },
+  };
+
+  it('scopes the query to a Resource entity', async () => {
+    getMetrics.mockResolvedValueOnce(resourceMetrics);
+
+    const { result } = render(resourceEntity);
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(getMetrics).toHaveBeenCalledWith(
+      'development',
+      undefined,
+      'dev',
+      'project-a',
+      expect.objectContaining({ resource: 'cache', type: 'resource' }),
+    );
+  });
 });

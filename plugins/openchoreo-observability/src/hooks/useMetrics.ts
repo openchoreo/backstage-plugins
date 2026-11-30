@@ -12,14 +12,15 @@ import {
   useSelectedReleaseLine,
 } from './useSelectedReleaseLine';
 import { calculateStep } from '../components/Metrics/utils';
+import { entityResourceName } from '../utils/entityResource';
 
 export function useMetrics(
   filters: Filters,
   /**
-   * A Component entity scopes the query to that component. A Project (System)
-   * entity carries no component annotation, so the component is omitted from
-   * `searchScope` and the observer returns the project-wide aggregate in the
-   * same schema — which is what the project Metrics tab renders.
+   * A Component entity scopes the query to that component, and a Resource
+   * entity to that Resource. A Project (System) entity carries neither, so the
+   * observer returns the project-wide aggregate in the same schema — which is
+   * what the project Metrics tab renders.
    */
   entity: Entity,
   namespaceName: string,
@@ -41,6 +42,7 @@ export function useMetrics(
 
   const componentName =
     entity.metadata.annotations?.[CHOREO_ANNOTATIONS.COMPONENT];
+  const resourceName = entityResourceName(entity);
 
   const { data, loading, isRefetching, error, refetch } = useOpenChoreoQuery<
     ResourceMetrics | HttpMetrics
@@ -53,6 +55,7 @@ export function useMetrics(
       // `null` for the project-wide query keeps it in its own cache slot rather
       // than colliding with a component-scoped one.
       componentName ?? null,
+      resourceName ?? null,
       releaseLine ?? null,
       filters.timeRange,
       filters.customStartTime,
@@ -71,7 +74,14 @@ export function useMetrics(
         componentName,
         namespaceName,
         project,
-        { startTime, endTime, step, type: metricType, releaseLine },
+        {
+          resource: resourceName,
+          startTime,
+          endTime,
+          step,
+          type: metricType,
+          releaseLine,
+        },
       );
     },
     {

@@ -32,6 +32,7 @@ import {
   MemoryUsageMetrics,
 } from '../../types';
 import { useObservabilityMetricsPageStyles } from './styles';
+import { entityKindNoun, entityResourceName } from '../../utils/entityResource';
 import { Alert } from '@material-ui/lab';
 import {
   useMetricsPermission,
@@ -85,6 +86,8 @@ const ObservabilityMetricsContent = () => {
     canViewMetricsForEnv,
   );
   const resourceMetrics = metrics as ResourceMetrics;
+  // The observer serves only CPU and memory metrics for a Resource.
+  const showHttpMetrics = !entityResourceName(entity);
 
   const [refreshNonce, setRefreshNonce] = useState(0);
 
@@ -129,7 +132,9 @@ const ObservabilityMetricsContent = () => {
       >
         <Typography variant="body1">
           {isObservabilityDisabled
-            ? 'Observability is not enabled for this component in the current environment. Enable observability to view metrics.'
+            ? `Observability is not enabled for this ${entityKindNoun(
+                entity,
+              )} in the current environment. Enable observability to view metrics.`
             : error}
         </Typography>
         {!isObservabilityDisabled && (
@@ -224,13 +229,15 @@ const ObservabilityMetricsContent = () => {
                   </CardContent>
                 </Card>
               </Grid>
-              <HTTPMetricsSection
-                filters={filters}
-                entity={entity}
-                namespaceName={namespace as string}
-                project={project as string}
-                refreshNonce={refreshNonce}
-              />
+              {showHttpMetrics && (
+                <HTTPMetricsSection
+                  filters={filters}
+                  entity={entity}
+                  namespaceName={namespace as string}
+                  project={project as string}
+                  refreshNonce={refreshNonce}
+                />
+              )}
             </Grid>
           )}
         </>
