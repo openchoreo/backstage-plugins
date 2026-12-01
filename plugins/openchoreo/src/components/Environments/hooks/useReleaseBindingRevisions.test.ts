@@ -309,6 +309,34 @@ describe('useReleaseBindingRevisions', () => {
     expect(list).toHaveBeenCalledTimes(calls);
   });
 
+  it('with an unknown history limit, polls until the trim wait times out', async () => {
+    // Already a single revision: with no known limit the hook cannot tell
+    // the trim is done, so only the timeout ends the wait.
+    const list = jest
+      .fn()
+      .mockResolvedValue([makeRevision(1, 'Healthy', true)]);
+    const client = { listReleaseBindingRevisions: list } as any;
+    const { result } = renderHook(
+      () =>
+        useReleaseBindingRevisions(entity, 'development', 'api-development', {
+          pollIntervalMs: POLL_MS,
+          awaitTrimTimeoutMs: POLL_MS * 3,
+        }),
+      { wrapper: createQueryWrapper([[openChoreoClientApiRef, client]]) },
+    );
+    await waitFor(() => expect(result.current.revisions).toHaveLength(1));
+    const before = list.mock.calls.length;
+
+    act(() => result.current.awaitTrim());
+    await waitIntervals(2);
+    expect(list.mock.calls.length).toBeGreaterThan(before + 1);
+
+    await waitIntervals(4);
+    const calls = list.mock.calls.length;
+    await waitIntervals(5);
+    expect(list).toHaveBeenCalledTimes(calls);
+  });
+
   describe('for a Resource binding', () => {
     const resourceRevision = (n: number, health: string, active = false) =>
       ({

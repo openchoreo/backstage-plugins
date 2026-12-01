@@ -204,10 +204,10 @@ export const useBindingRevisionHistory = ({
       severity: 'success',
       display: 'transient',
     });
-    awaitTrim(
-      limit.bindingLimit ??
-        (limit.environmentLimitUnreadable ? null : limit.environmentLimit),
-    );
+    const inEffect = limit.environmentLimitUnreadable
+      ? limit.bindingLimit
+      : limit.bindingLimit ?? limit.environmentLimit;
+    awaitTrim(inEffect ?? undefined);
   };
 
   const openBrowser = (name?: string) => {
