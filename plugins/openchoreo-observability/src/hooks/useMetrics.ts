@@ -12,7 +12,7 @@ import {
   useSelectedReleaseLine,
 } from './useSelectedReleaseLine';
 import { calculateStep } from '../components/Metrics/utils';
-import { entityResourceName } from '../utils/entityResource';
+import { entityResourceName, isResourceEntity } from '../utils/entityResource';
 
 export function useMetrics(
   filters: Filters,
@@ -43,6 +43,9 @@ export function useMetrics(
   const componentName =
     entity.metadata.annotations?.[CHOREO_ANNOTATIONS.COMPONENT];
   const resourceName = entityResourceName(entity);
+  // A Resource entity without its Resource annotation must not fall back to
+  // the project-wide query that a System entity makes.
+  const scopeKnown = !isResourceEntity(entity) || !!resourceName;
 
   const { data, loading, isRefetching, error, refetch } = useOpenChoreoQuery<
     ResourceMetrics | HttpMetrics
@@ -85,7 +88,8 @@ export function useMetrics(
       );
     },
     {
-      enabled: enabled && !!filters.environment && !!filters.timeRange,
+      enabled:
+        enabled && scopeKnown && !!filters.environment && !!filters.timeRange,
     },
   );
 

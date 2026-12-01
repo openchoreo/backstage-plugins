@@ -32,7 +32,7 @@ import {
   MemoryUsageMetrics,
 } from '../../types';
 import { useObservabilityMetricsPageStyles } from './styles';
-import { entityKindNoun, entityResourceName } from '../../utils/entityResource';
+import { entityKindNoun, isResourceEntity } from '../../utils/entityResource';
 import { Alert } from '@material-ui/lab';
 import {
   useMetricsPermission,
@@ -87,7 +87,7 @@ const ObservabilityMetricsContent = () => {
   );
   const resourceMetrics = metrics as ResourceMetrics;
   // The observer serves only CPU and memory metrics for a Resource.
-  const showHttpMetrics = !entityResourceName(entity);
+  const showHttpMetrics = !isResourceEntity(entity);
 
   const [refreshNonce, setRefreshNonce] = useState(0);
 

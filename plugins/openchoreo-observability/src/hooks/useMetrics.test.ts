@@ -220,4 +220,21 @@ describe('useMetrics', () => {
       expect.objectContaining({ resource: 'cache', type: 'resource' }),
     );
   });
+
+  it('fires no request for a Resource entity without its Resource annotation', async () => {
+    const unnamedResource = {
+      ...resourceEntity,
+      metadata: {
+        name: 'cache',
+        annotations: {
+          'openchoreo.io/namespace': 'dev',
+          'openchoreo.io/project': 'project-a',
+        },
+      },
+    };
+
+    render(unnamedResource);
+
+    await waitFor(() => expect(getMetrics).not.toHaveBeenCalled());
+  });
 });
