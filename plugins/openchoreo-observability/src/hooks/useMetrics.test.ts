@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { useApi } from '@backstage/core-plugin-api';
 import { createQueryWrapper } from '@openchoreo/test-utils';
 import { useMetrics } from './useMetrics';
@@ -221,20 +221,58 @@ describe('useMetrics', () => {
     );
   });
 
-  it('fires no request for a Resource entity without its Resource annotation', async () => {
-    const unnamedResource = {
-      ...resourceEntity,
-      metadata: {
-        name: 'cache',
-        annotations: {
-          'openchoreo.io/namespace': 'dev',
-          'openchoreo.io/project': 'project-a',
-        },
+  const unnamedResource = {
+    ...resourceEntity,
+    metadata: {
+      name: 'cache',
+      annotations: {
+        'openchoreo.io/namespace': 'dev',
+        'openchoreo.io/project': 'project-a',
       },
-    };
+    },
+  };
 
+  it('fires no request for a Resource entity without its Resource annotation', async () => {
     render(unnamedResource);
 
     await waitFor(() => expect(getMetrics).not.toHaveBeenCalled());
+  });
+
+  it('sends no request on a manual refresh of a Resource without its Resource annotation', async () => {
+    getMetrics.mockResolvedValue(resourceMetrics);
+    const { result } = render(unnamedResource);
+
+    await act(() => result.current.refresh());
+
+    expect(getMetrics).not.toHaveBeenCalled();
+    expect(result.current.metrics).toBeNull();
+  });
+
+  it("does not show the project's cached metrics for a Resource without its Resource annotation", async () => {
+    getMetrics.mockResolvedValue(resourceMetrics);
+
+    const { result } = renderHook(
+      () => ({
+        project: useMetrics(
+          filters as any,
+          projectEntity as any,
+          'dev',
+          'project-a',
+        ),
+        resource: useMetrics(
+          filters as any,
+          unnamedResource as any,
+          'dev',
+          'project-a',
+        ),
+      }),
+      { wrapper: createQueryWrapper() },
+    );
+
+    await waitFor(() =>
+      expect(result.current.project.metrics).toEqual(resourceMetrics),
+    );
+    expect(result.current.resource.metrics).toBeNull();
+    expect(getMetrics).toHaveBeenCalledTimes(1);
   });
 });

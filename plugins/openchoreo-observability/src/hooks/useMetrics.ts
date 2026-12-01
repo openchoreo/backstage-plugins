@@ -59,6 +59,9 @@ export function useMetrics(
       // than colliding with a component-scoped one.
       componentName ?? null,
       resourceName ?? null,
+      // Keeps a Resource without a name out of the project query's slot, whose
+      // cached data a disabled query would otherwise still return.
+      scopeKnown,
       releaseLine ?? null,
       filters.timeRange,
       filters.customStartTime,
@@ -66,6 +69,12 @@ export function useMetrics(
       metricType,
     ],
     () => {
+      // A manual refetch runs even while the query is disabled.
+      if (!scopeKnown) {
+        throw new Error(
+          `This Resource has no ${CHOREO_ANNOTATIONS.RESOURCE} annotation`,
+        );
+      }
       const { startTime, endTime } = calculateTimeRange(filters.timeRange, {
         startTime: filters.customStartTime,
         endTime: filters.customEndTime,
