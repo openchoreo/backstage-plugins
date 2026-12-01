@@ -116,9 +116,9 @@ export const changedSincePreview = (
   now: RollbackResponse,
 ): string | null => {
   if ((previewed.revertedFrom ?? null) !== (now.revertedFrom ?? null)) {
-    return `Another revision became active (${now.revertedFrom ?? 'none'}, was ${
-      previewed.revertedFrom ?? 'none'
-    })`;
+    return `Another revision became active (${
+      now.revertedFrom ?? 'none'
+    }, was ${previewed.revertedFrom ?? 'none'})`;
   }
   const shown = new Set(previewed.warnings.map(w => w.code));
   const added = now.warnings.find(w => !shown.has(w.code));

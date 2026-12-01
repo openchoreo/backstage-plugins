@@ -11659,7 +11659,6 @@ components:
       type: object
       description: Observed state of a ReleaseBinding
       properties:
-
         currentRevision:
           type: string
           description: >-
@@ -12842,7 +12841,6 @@ components:
       type: object
       description: Observed state of a ResourceReleaseBinding.
       properties:
-
         currentRevision:
           type: string
           description: >-

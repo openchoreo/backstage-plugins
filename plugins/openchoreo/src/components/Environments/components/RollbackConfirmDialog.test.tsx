@@ -142,7 +142,11 @@ describe('RollbackConfirmDialog', () => {
     const client = {
       rollbackReleaseBinding: jest.fn(
         (_e: unknown, _b: string, target: number, dryRun: boolean) =>
-          Promise.resolve({ ...previewOf(target), revertedFrom: active, dryRun }),
+          Promise.resolve({
+            ...previewOf(target),
+            revertedFrom: active,
+            dryRun,
+          }),
       ),
     };
     render(

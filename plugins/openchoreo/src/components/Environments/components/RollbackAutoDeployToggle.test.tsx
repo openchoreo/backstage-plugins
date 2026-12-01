@@ -86,7 +86,9 @@ describe('RollbackAutoDeployToggle', () => {
     const onChanged = jest.fn();
     render(<RollbackAutoDeployToggle onChanged={onChanged} />);
     await waitFor(() =>
-      expect(screen.getByRole('checkbox', { name: 'Auto Deploy' })).toBeEnabled(),
+      expect(
+        screen.getByRole('checkbox', { name: 'Auto Deploy' }),
+      ).toBeEnabled(),
     );
     expect(onChanged).not.toHaveBeenCalled();
   });
