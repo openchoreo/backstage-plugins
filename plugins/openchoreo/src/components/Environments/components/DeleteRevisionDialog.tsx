@@ -7,6 +7,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Tooltip,
   Typography,
 } from '@material-ui/core';
 import { makeStyles } from '@material-ui/core/styles';
@@ -69,6 +70,22 @@ type Check =
   | { state: 'checking' }
   | { state: 'allowed' }
   | { state: 'refused'; message: string };
+
+/**
+ * Why the Delete button is disabled, for its tooltip; empty when it is
+ * enabled, which shows no tooltip.
+ */
+const deleteBlockedReason = (check: Check, deleting: boolean): string => {
+  if (deleting) return 'The revision is being deleted.';
+  switch (check.state) {
+    case 'checking':
+      return 'Checking that the revision can be deleted.';
+    case 'refused':
+      return check.message;
+    default:
+      return '';
+  }
+};
 
 /**
  * Confirms deleting one revision from a binding's history. Opening it asks
@@ -222,19 +239,23 @@ export const DeleteRevisionDialog = ({
         <Button onClick={onClose} disabled={deleting}>
           Cancel
         </Button>
-        <Button
-          variant="contained"
-          color="secondary"
-          onClick={handleDelete}
-          disabled={check.state !== 'allowed' || deleting}
-          startIcon={
-            deleting ? (
-              <CircularProgress size={16} color="inherit" />
-            ) : undefined
-          }
-        >
-          {deleting ? 'Deleting…' : 'Delete revision'}
-        </Button>
+        <Tooltip title={deleteBlockedReason(check, deleting)}>
+          <span>
+            <Button
+              variant="contained"
+              color="secondary"
+              onClick={handleDelete}
+              disabled={check.state !== 'allowed' || deleting}
+              startIcon={
+                deleting ? (
+                  <CircularProgress size={16} color="inherit" />
+                ) : undefined
+              }
+            >
+              {deleting ? 'Deleting…' : 'Delete revision'}
+            </Button>
+          </span>
+        </Tooltip>
       </DialogActions>
     </Dialog>
   );
