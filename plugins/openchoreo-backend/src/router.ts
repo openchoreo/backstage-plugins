@@ -33,6 +33,11 @@ import {
   type ProjectReleaseSchemaSection,
 } from './services/ProjectReleaseService/ProjectReleaseInfoService';
 import { ReleaseBindingRevisionService } from './services/ReleaseBindingRevisionService/ReleaseBindingRevisionService';
+import {
+  parseBindingKind,
+  parseHistoryLimit,
+  parseRollbackMessage,
+} from './utils/revisionRequestParsers';
 import { PlatformResourceService } from './services/PlatformResourceService/PlatformResourceService';
 import { WirelogsInfoService } from './services/WirelogsService/WirelogsInfoService';
 import { VersionService } from './services/VersionService/VersionService';
@@ -103,58 +108,6 @@ const VALID_PLATFORM_RESOURCE_KINDS = [
 
 export type PlatformResourceKind =
   (typeof VALID_PLATFORM_RESOURCE_KINDS)[number];
-
-/** The longest rollback message the OpenChoreo API accepts, in characters. */
-const MAX_ROLLBACK_MESSAGE_LENGTH = 1024;
-
-/** The highest revision history limit accepted from the portal. */
-const MAX_REVISION_HISTORY_LIMIT = 1000;
-
-/**
- * Validates a revision history limit: null clears the binding's own limit,
- * otherwise a whole number of old revisions to keep.
- */
-function parseHistoryLimit(limit: unknown): number | null {
-  if (limit === null) return null;
-  if (
-    typeof limit !== 'number' ||
-    !Number.isInteger(limit) ||
-    limit < 0 ||
-    limit > MAX_REVISION_HISTORY_LIMIT
-  ) {
-    throw new InputError(
-      `limit must be null or an integer from 0 to ${MAX_REVISION_HISTORY_LIMIT}`,
-    );
-  }
-  return limit;
-}
-
-/** Which binding a request is about; a Component's unless it says resource. */
-function parseBindingKind(kind: unknown): 'component' | 'resource' {
-  if (kind === undefined || kind === null || kind === 'component') {
-    return 'component';
-  }
-  if (kind === 'resource') return 'resource';
-  throw new InputError('kind must be component or resource');
-}
-
-/**
- * Validates a rollback request's optional message. Returns it without
- * surrounding whitespace, or undefined when none was given.
- */
-function parseRollbackMessage(message: unknown): string | undefined {
-  if (message === undefined || message === null) return undefined;
-  if (typeof message !== 'string') {
-    throw new InputError('message must be a string');
-  }
-  const trimmed = message.trim();
-  if (Array.from(trimmed).length > MAX_ROLLBACK_MESSAGE_LENGTH) {
-    throw new InputError(
-      `message must be at most ${MAX_ROLLBACK_MESSAGE_LENGTH} characters`,
-    );
-  }
-  return trimmed || undefined;
-}
 
 /**
  * The release line a request names in its query or body. The main line, by
