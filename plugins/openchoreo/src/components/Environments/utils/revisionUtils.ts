@@ -201,42 +201,48 @@ export const isConcurrentModification = (error: unknown): boolean =>
 export const isAutoDeployBlocked = (error: unknown): boolean =>
   conflictCode(error) === 'AUTO_DEPLOY_ENABLED';
 
+/** A message for a rollback the server refused with a 409. */
+const describeRollbackConflict = (error: ResponseError): string => {
+  const detail = error.cause?.message;
+  switch (conflictCode(error)) {
+    case 'RELEASE_DELETED':
+      return `The release this revision deployed has been deleted, so it can no longer be restored.${
+        detail ? ` ${detail}` : ''
+      }`;
+    case 'CONCURRENT_MODIFICATION':
+      return 'The deployment changed while you were reviewing the rollback. Review the updated preview and confirm again.';
+    case 'AUTO_DEPLOY_ENABLED':
+      return 'Rollback blocked: auto deploy is enabled for this component, and this is the first environment of its deployment pipeline, so auto deploy would move it straight back to the latest release. Turn off auto deploy for the component in the Set Up tab, then roll back again.';
+    // The server's message already says why and what to do.
+    case 'GITOPS_MANAGED':
+      return (
+        detail ??
+        'Rollback blocked: this deployment is managed by GitOps. Revert its configuration in Git instead.'
+      );
+    case 'NO_PREVIOUS_REVISION':
+      return (
+        detail ??
+        'There is no previous revision to roll back to. Pick a revision instead.'
+      );
+    default:
+      return `The rollback conflicts with the current deployment${
+        detail ? `: ${detail}` : '.'
+      }`;
+  }
+};
+
 /** A message for a failed rollback or rollback preview. */
 export const describeRollbackError = (error: unknown): string => {
   if (error instanceof ResponseError) {
-    if (error.statusCode === 403) {
-      return 'You do not have permission to roll back this deployment. Contact your administrator.';
-    }
-    if (error.statusCode === 409) {
-      const detail = error.cause?.message;
-      switch (conflictCode(error)) {
-        case 'RELEASE_DELETED':
-          return `The release this revision deployed has been deleted, so it can no longer be restored.${
-            detail ? ` ${detail}` : ''
-          }`;
-        case 'CONCURRENT_MODIFICATION':
-          return 'The deployment changed while you were reviewing the rollback. Review the updated preview and confirm again.';
-        case 'AUTO_DEPLOY_ENABLED':
-          return 'Rollback blocked: auto deploy is enabled for this component, and this is the first environment of its deployment pipeline, so auto deploy would move it straight back to the latest release. Turn off auto deploy for the component in the Set Up tab, then roll back again.';
-        // The server's message already says why and what to do.
-        case 'GITOPS_MANAGED':
-          return (
-            detail ??
-            'Rollback blocked: this deployment is managed by GitOps. Revert its configuration in Git instead.'
-          );
-        case 'NO_PREVIOUS_REVISION':
-          return (
-            detail ??
-            'There is no previous revision to roll back to. Pick a revision instead.'
-          );
-        default:
-          return `The rollback conflicts with the current deployment${
-            detail ? `: ${detail}` : '.'
-          }`;
-      }
-    }
-    if (error.statusCode === 404) {
-      return 'This revision no longer exists: it has been deleted, so it can no longer be rolled back to.';
+    switch (error.statusCode) {
+      case 403:
+        return 'You do not have permission to roll back this deployment. Contact your administrator.';
+      case 404:
+        return 'This revision no longer exists: it has been deleted, so it can no longer be rolled back to.';
+      case 409:
+        return describeRollbackConflict(error);
+      default:
+        break;
     }
   }
   return `Rollback failed: ${getErrorMessage(error)}`;
@@ -282,18 +288,18 @@ export const deleteBlockedReason = (
 /** A message for a failed revision deletion or deletion check. */
 export const describeDeleteRevisionError = (error: unknown): string => {
   if (error instanceof ResponseError) {
-    const detail = error.cause?.message;
-    if (error.statusCode === 403) {
-      return 'You do not have permission to delete revisions of this deployment. Contact your administrator.';
-    }
-    if (error.statusCode === 404) {
-      return 'This revision no longer exists: it has already been deleted.';
-    }
-    if (error.statusCode === 409) {
-      if (conflictCode(error) === 'CONCURRENT_MODIFICATION') {
-        return 'The revision changed while it was being deleted (it may have become active). Review it and try again.';
-      }
-      return detail ?? 'The revision cannot be deleted.';
+    switch (error.statusCode) {
+      case 403:
+        return 'You do not have permission to delete revisions of this deployment. Contact your administrator.';
+      case 404:
+        return 'This revision no longer exists: it has already been deleted.';
+      case 409:
+        if (conflictCode(error) === 'CONCURRENT_MODIFICATION') {
+          return 'The revision changed while it was being deleted (it may have become active). Review it and try again.';
+        }
+        return error.cause?.message ?? 'The revision cannot be deleted.';
+      default:
+        break;
     }
   }
   return `Deleting the revision failed: ${getErrorMessage(error)}`;
