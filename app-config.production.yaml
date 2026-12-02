@@ -157,6 +157,12 @@ backend:
       password: ${POSTGRES_PASSWORD}
       database: ${POSTGRES_DB}
   # workingDirectory: /tmp # Use this to configure a working directory for the scaffolder, defaults to the OS temp-dir
+  # Plugins whose Actions Registry actions are served, here the check
+  # authoring tools of tech-insights' dynamic-checks module. No
+  # backend.actions.filter: the MCP server and the scaffolder read the same
+  # list, so a global filter would hide actions from both.
+  actions:
+    pluginSources: [tech-insights]
 
 # Reference documentation http://backstage.io/docs/features/techdocs/configuration
 # Note: After experimenting with basic setup, use CI/CD to generate docs
@@ -460,3 +466,15 @@ events:
 permission:
   # setting this to `false` will disable permissions
   enabled: ${OPENCHOREO_FEATURES_AUTHZ_ENABLED}
+
+# MCP tools for check authoring (tech-insights.list-checks and so on), served
+# with Scorecards. The Portal Assistant calls them as the signed-in user, at
+# the URL the chart sets as its BACKSTAGE_MCP_URL.
+mcpActions:
+  servers:
+    check-authoring:
+      name: Check Authoring
+      description: Draft, validate, dry-run, save and publish tech-insights checks
+      filter:
+        include:
+          - id: 'tech-insights:*'
