@@ -1,5 +1,34 @@
 # @openchoreo/backstage-portal-backend
 
+## 2.0.0
+
+### Patch Changes
+
+- e092298: Security update: move to Backstage 1.56.6, the last release that runs on
+  Node 22. This removes `vm2` (pulled in by `@backstage/config-loader` 1.10) and
+  picks up the Backstage scaffolder, TechDocs, OIDC, catalog, proxy and
+  `backend-defaults` security fixes. Hosts that install these packages into their
+  own Backstage app should upgrade it to 1.56.6 as well
+  (`versions:bump --release 1.56.6`): the frontend plugins now depend on
+  `@backstage/frontend-plugin-api` 0.18, which a 1.51 app cannot share.
+
+  `openChoreoEntityPageOverride` now hides the plugin page header on the entity
+  page. Backstage's own entity page did this until 1.53; without it a "Catalog"
+  header appears above the OpenChoreo entity header.
+
+- Updated dependencies [e092298]
+  - @openchoreo/backstage-plugin-auth-backend-module-openchoreo-auth@2.0.0
+  - @openchoreo/backstage-plugin-backend@2.0.0
+  - @openchoreo/backstage-plugin-catalog-backend-module@2.0.0
+  - @openchoreo/backstage-plugin-catalog-backend-module-openchoreo-users@2.0.0
+  - @openchoreo/backstage-plugin-openchoreo-ci-backend@2.0.0
+  - @openchoreo/backstage-plugin-openchoreo-observability-backend@2.0.0
+  - @openchoreo/backstage-plugin-openchoreo-workflows-backend@2.0.0
+  - @openchoreo/backstage-plugin-permission-backend-module-openchoreo-policy@2.0.0
+  - @openchoreo/backstage-plugin-platform-engineer-core-backend@2.0.0
+  - @openchoreo/backstage-plugin-scaffolder-backend-module@2.0.0
+  - @openchoreo/openchoreo-auth@2.0.0
+
 ## 1.3.0
 
 ### Minor Changes

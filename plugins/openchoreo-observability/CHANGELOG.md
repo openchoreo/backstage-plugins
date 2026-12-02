@@ -1,5 +1,40 @@
 # @openchoreo/backstage-plugin-openchoreo-observability
 
+## 2.0.0
+
+### Patch Changes
+
+- e092298: Security update: move to Backstage 1.56.6, the last release that runs on
+  Node 22. This removes `vm2` (pulled in by `@backstage/config-loader` 1.10) and
+  picks up the Backstage scaffolder, TechDocs, OIDC, catalog, proxy and
+  `backend-defaults` security fixes. Hosts that install these packages into their
+  own Backstage app should upgrade it to 1.56.6 as well
+  (`versions:bump --release 1.56.6`): the frontend plugins now depend on
+  `@backstage/frontend-plugin-api` 0.18, which a 1.51 app cannot share.
+
+  `openChoreoEntityPageOverride` now hides the plugin page header on the entity
+  page. Backstage's own entity page did this until 1.53; without it a "Catalog"
+  header appears above the OpenChoreo entity header.
+
+- eff8f28: Move the environment filter on Delivery Insights from the end of the filter bar
+  to between namespace and project. Environment selects which data is shown, so it
+  belongs with the scope controls rather than after time range and granularity,
+  which only change how that data is drawn.
+
+  The scope controls are now composed by the page: `ScopeFilterProvider` holds the
+  selection and the cascading option lists, and `NamespaceFilter`, `ProjectFilter`
+  and `ComponentFilter` are placed individually, so a page can order them and put
+  its own filters among them. Replaces the single `ScopeFilters` component.
+
+- Updated dependencies [e092298]
+- Updated dependencies [4ff1b1f]
+- Updated dependencies [4ff1b1f]
+- Updated dependencies [4ff1b1f]
+  - @openchoreo/backstage-design-system@2.0.0
+  - @openchoreo/backstage-plugin@2.0.0
+  - @openchoreo/backstage-plugin-common@2.0.0
+  - @openchoreo/backstage-plugin-react@2.0.0
+
 ## 1.3.1
 
 ### Patch Changes

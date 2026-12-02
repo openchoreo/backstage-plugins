@@ -1,5 +1,51 @@
 # @openchoreo/backstage-portal-app
 
+## 1.4.0
+
+### Minor Changes
+
+- 4ff1b1f: Make the home page's default layout configurable via
+  `openchoreo.home.defaultLayout`, using MUI Grid-style `widget`/`width` entries.
+
+  Fix the Quick Actions widget's extra top spacing and cropped tiles, and point
+  Create Component to `/create?view=components`.
+
+- 4ff1b1f: Replace the home page's My Projects widget with an Overview widget showing
+  project, component, active deployment, environment, API and resource counts as
+  linked tiles.
+
+  `MyProjectsWidget` is removed from `@openchoreo/backstage-plugin`; use
+  `OverviewWidget`. The home widget is now `OpenChoreoOverview` (was
+  `OpenChoreoMyProjects`), so saved or configured layouts naming the old widget
+  need updating.
+
+  `SummaryWidgetWrapper` gains a `columns` prop that fixes the column count of the
+  `cards` variant.
+
+### Patch Changes
+
+- 4ff1b1f: Fit the Quick Actions home widget's two rows of tiles in a default-height card,
+  so it lines up with the Overview widget beside it, and return the widget to the
+  default height.
+
+  Point the sample `openchoreo.home.defaultLayout` at `OpenChoreoOverview`; it
+  still named the removed `OpenChoreoMyProjects` widget.
+
+- Updated dependencies [e092298]
+- Updated dependencies [4ff1b1f]
+- Updated dependencies [eff8f28]
+- Updated dependencies [4ff1b1f]
+- Updated dependencies [4ff1b1f]
+  - @openchoreo/backstage-design-system@2.0.0
+  - @openchoreo/backstage-plugin@2.0.0
+  - @openchoreo/backstage-plugin-common@2.0.0
+  - @openchoreo/backstage-plugin-openchoreo-ci@2.0.0
+  - @openchoreo/backstage-plugin-openchoreo-observability@2.0.0
+  - @openchoreo/backstage-plugin-openchoreo-workflows@2.0.0
+  - @openchoreo/backstage-plugin-platform-engineer-core@2.0.0
+  - @openchoreo/backstage-plugin-react@2.0.0
+  - @openchoreo/backstage-plugin-openchoreo-portal-assistant@2.0.0
+
 ## 1.3.0
 
 ### Minor Changes

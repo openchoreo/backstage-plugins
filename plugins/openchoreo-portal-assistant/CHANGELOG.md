@@ -1,5 +1,18 @@
 # @openchoreo/backstage-plugin-openchoreo-portal-assistant
 
+## 2.0.0
+
+### Patch Changes
+
+- Updated dependencies [e092298]
+- Updated dependencies [4ff1b1f]
+- Updated dependencies [4ff1b1f]
+- Updated dependencies [4ff1b1f]
+  - @openchoreo/backstage-plugin@2.0.0
+  - @openchoreo/backstage-plugin-common@2.0.0
+  - @openchoreo/backstage-plugin-openchoreo-ci@2.0.0
+  - @openchoreo/backstage-plugin-react@2.0.0
+
 ## 1.3.0
 
 ### Patch Changes
