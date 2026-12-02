@@ -326,6 +326,12 @@ export interface components {
       workflowRunName?: string;
       taskName?: string;
     };
+    ResourceSearchScope: {
+      namespace: string;
+      project: string;
+      resource: string;
+      environment: string;
+    };
     LogsQueryRequest: {
       /**
        * Format: date-time
@@ -348,9 +354,11 @@ export interface components {
        * @enum {string}
        */
       sortOrder: 'asc' | 'desc';
+      /** @description The fields decide the scope kind. A scope that names a resource is a resource scope, one that names a workflowRunName is a workflow scope, and any other is a component scope. */
       searchScope:
         | components['schemas']['ComponentSearchScope']
-        | components['schemas']['WorkflowSearchScope'];
+        | components['schemas']['WorkflowSearchScope']
+        | components['schemas']['ResourceSearchScope'];
       logLevels?: ('DEBUG' | 'INFO' | 'WARN' | 'ERROR')[];
       searchPhrase?: string;
     };
@@ -396,6 +404,10 @@ export interface components {
          * @description The UID of the component's release line that generated the log. Absent for its main line.
          */
         releaseLineUid?: string;
+        /** @description The OpenChoreo Resource name that generated the log. Present for resource-scoped queries. */
+        resourceName?: string;
+        /** @description The OpenChoreo Resource UID that generated the log. Present for resource-scoped queries. */
+        resourceUid?: string;
         /** @description The container name that generated the log */
         containerName?: string;
         /** @description The Kubernetes pod name that generated the log */
@@ -445,9 +457,11 @@ export interface components {
        * @enum {string}
        */
       sortOrder: 'asc' | 'desc';
+      /** @description The fields decide the scope kind. A scope that names a resource is a resource scope, one that names a workflowRunName is a workflow scope, and any other is a component scope. */
       searchScope:
         | components['schemas']['ComponentSearchScope']
-        | components['schemas']['WorkflowSearchScope'];
+        | components['schemas']['WorkflowSearchScope']
+        | components['schemas']['ResourceSearchScope'];
     };
     EventEntry: {
       /**
@@ -486,6 +500,10 @@ export interface components {
          * @description The OpenChoreo environment UID the event is associated with
          */
         environmentUid?: string;
+        /** @description The OpenChoreo Resource name the event is associated with. Present for resource-scoped queries. */
+        resourceName?: string;
+        /** @description The OpenChoreo Resource UID the event is associated with. Present for resource-scoped queries. */
+        resourceUid?: string;
         /** @description The kind of the Kubernetes object the event involves (e.g. CronJob) */
         objectKind?: string;
         /** @description The name of the Kubernetes object the event involves */
@@ -520,7 +538,10 @@ export interface components {
       endTime: string;
       /** @description The step of the query to determine the number of points to return. E.g. 1m, 5m, 15m, 30m, 1h */
       step?: string;
-      searchScope: components['schemas']['ComponentSearchScope'];
+      /** @description A resource scope accepts only metric resource. */
+      searchScope:
+        | components['schemas']['ComponentSearchScope']
+        | components['schemas']['ResourceSearchScope'];
     };
     MetricsTimeSeriesItem: {
       /**

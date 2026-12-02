@@ -101,4 +101,37 @@ describe('useRuntimeLogs', () => {
 
     expect(result.current.isRefetching).toBe(false);
   });
+
+  const resourceEntity = {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'Resource',
+    metadata: {
+      name: 'cache',
+      annotations: {
+        'openchoreo.io/namespace': 'dev',
+        'openchoreo.io/project': 'project-a',
+        'openchoreo.io/resource': 'cache',
+      },
+    },
+    spec: { owner: 'group:default/team' },
+  };
+
+  it('scopes the query to a Resource entity', async () => {
+    getRuntimeLogs.mockResolvedValueOnce({ logs: [], total: 0 });
+
+    const { result } = renderHook(
+      () => useRuntimeLogs(resourceEntity as any, 'dev', 'project-a', options),
+      { wrapper: createQueryWrapper() },
+    );
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(getRuntimeLogs).toHaveBeenCalledWith(
+      'dev',
+      'project-a',
+      'development',
+      undefined,
+      expect.objectContaining({ resource: 'cache' }),
+    );
+  });
 });

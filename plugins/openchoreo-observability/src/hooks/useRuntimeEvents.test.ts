@@ -265,4 +265,43 @@ describe('useRuntimeEvents', () => {
       jest.useRealTimers();
     }
   });
+
+  const resourceEntity = {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'Resource',
+    metadata: {
+      name: 'cache',
+      annotations: {
+        'openchoreo.io/namespace': 'dev',
+        'openchoreo.io/project': 'project-a',
+        'openchoreo.io/resource': 'cache',
+      },
+    },
+    spec: { owner: 'group:default/team' },
+  };
+
+  it('scopes the query to a Resource entity', async () => {
+    getRuntimeEvents.mockResolvedValueOnce({ events: [], total: 0 });
+
+    const { result } = renderHook(
+      () =>
+        useRuntimeEvents(
+          resourceEntity as any,
+          'dev-ns',
+          'project-a',
+          baseOptions,
+        ),
+      { wrapper: createQueryWrapper() },
+    );
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(getRuntimeEvents).toHaveBeenCalledWith(
+      'dev-ns',
+      'project-a',
+      'development',
+      undefined,
+      expect.objectContaining({ resource: 'cache' }),
+    );
+  });
 });

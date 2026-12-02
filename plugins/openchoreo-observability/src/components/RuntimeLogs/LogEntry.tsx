@@ -288,19 +288,47 @@ export const LogEntry: FC<LogEntryProps> = ({
                     </span>
                   </Box>
 
-                  <Box className={classes.metadataItem}>
-                    <span className={classes.metadataKey}>Component Name:</span>
-                    <span className={classes.metadataValue}>
-                      {log.metadata?.componentName ?? componentName}
-                    </span>
-                  </Box>
+                  {log.metadata?.resourceName ? (
+                    <>
+                      <Box className={classes.metadataItem}>
+                        <span className={classes.metadataKey}>
+                          Resource Name:
+                        </span>
+                        <span className={classes.metadataValue}>
+                          {log.metadata.resourceName}
+                        </span>
+                      </Box>
 
-                  <Box className={classes.metadataItem}>
-                    <span className={classes.metadataKey}>Component UID:</span>
-                    <span className={classes.metadataValue}>
-                      {log.metadata?.componentUid}
-                    </span>
-                  </Box>
+                      <Box className={classes.metadataItem}>
+                        <span className={classes.metadataKey}>
+                          Resource UID:
+                        </span>
+                        <span className={classes.metadataValue}>
+                          {log.metadata.resourceUid}
+                        </span>
+                      </Box>
+                    </>
+                  ) : (
+                    <>
+                      <Box className={classes.metadataItem}>
+                        <span className={classes.metadataKey}>
+                          Component Name:
+                        </span>
+                        <span className={classes.metadataValue}>
+                          {log.metadata?.componentName ?? componentName}
+                        </span>
+                      </Box>
+
+                      <Box className={classes.metadataItem}>
+                        <span className={classes.metadataKey}>
+                          Component UID:
+                        </span>
+                        <span className={classes.metadataValue}>
+                          {log.metadata?.componentUid}
+                        </span>
+                      </Box>
+                    </>
+                  )}
 
                   <Box className={classes.metadataItem}>
                     <span className={classes.metadataKey}>Pod Name:</span>

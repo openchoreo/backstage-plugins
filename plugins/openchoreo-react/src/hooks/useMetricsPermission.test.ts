@@ -6,14 +6,9 @@ jest.mock('@backstage/plugin-permission-react', () => ({
   usePermission: (...args: any[]) => mockUsePermission(...args),
 }));
 
+const mockUseEntity = jest.fn();
 jest.mock('@backstage/plugin-catalog-react', () => ({
-  useEntity: () => ({
-    entity: {
-      apiVersion: 'backstage.io/v1alpha1',
-      kind: 'Component',
-      metadata: { name: 'test', namespace: 'default' },
-    },
-  }),
+  useEntity: () => mockUseEntity(),
 }));
 
 jest.mock('@backstage/catalog-model', () => ({
@@ -27,9 +22,18 @@ jest.mock('@backstage/core-plugin-api', () => ({
   fetchApiRef: {},
 }));
 
+const entityOfKind = (kind: string, name: string) => ({
+  entity: {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind,
+    metadata: { name, namespace: 'default' },
+  },
+});
+
 describe('useMetricsPermission', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUseEntity.mockReturnValue(entityOfKind('Component', 'test'));
   });
 
   it('returns canViewMetrics=true when allowed', () => {
@@ -55,7 +59,29 @@ describe('useMetricsPermission', () => {
     const { result } = renderHook(() => useMetricsPermission());
 
     expect(result.current.canViewMetrics).toBe(false);
-    expect(result.current.deniedTooltip).toBeTruthy();
+    expect(result.current.deniedTooltip).toBe(
+      'You do not have permission to view metrics of this component.',
+    );
+  });
+
+  it('returns denied tooltip for project when entity kind is System', () => {
+    mockUseEntity.mockReturnValue(entityOfKind('System', 'test-project'));
+    mockUsePermission.mockReturnValue({ allowed: false, loading: false });
+    const { result } = renderHook(() => useMetricsPermission());
+
+    expect(result.current.deniedTooltip).toBe(
+      'You do not have permission to view metrics of this project.',
+    );
+  });
+
+  it('returns denied tooltip for resource when entity kind is Resource', () => {
+    mockUseEntity.mockReturnValue(entityOfKind('Resource', 'cache'));
+    mockUsePermission.mockReturnValue({ allowed: false, loading: false });
+    const { result } = renderHook(() => useMetricsPermission());
+
+    expect(result.current.deniedTooltip).toBe(
+      'You do not have permission to view metrics of this resource.',
+    );
   });
 
   it('passes entity resource ref to usePermission', () => {
