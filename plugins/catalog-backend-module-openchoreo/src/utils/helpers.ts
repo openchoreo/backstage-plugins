@@ -248,6 +248,10 @@ export function resolveProvidesAndConsumes(
 /**
  * Maps an endpoint schema type (openapi/graphql/grpc/asyncapi/...) to the
  * Backstage `spec.type` value.
+ *
+ * gRPC schemas are Protocol Buffers definitions, and `occ` records them as
+ * `proto` (its canonical value), so `proto` maps to `grpc` alongside
+ * `grpc` itself.
  */
 export function mapSchemaTypeToBackstageApiType(
   schemaType: string | undefined,
@@ -260,6 +264,7 @@ export function mapSchemaTypeToBackstageApiType(
     case 'graphql':
       return 'graphql';
     case 'grpc':
+    case 'proto':
       return 'grpc';
     case 'asyncapi':
       return 'asyncapi';
