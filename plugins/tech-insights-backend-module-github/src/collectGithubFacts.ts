@@ -73,6 +73,19 @@ function compareRefs(a: string, b: string): number {
   return a < b ? -1 : 1;
 }
 
+/**
+ * Whether `integrations.github` has a non-empty token or a GitHub App for
+ * `host`. Backstage adds a github.com entry without credentials when none is
+ * configured.
+ */
+function hasGithubCredentials(
+  integrations: ScmIntegrations,
+  host: string,
+): boolean {
+  const config = integrations.github.byHost(host)?.config;
+  return Boolean(config?.token) || (config?.apps?.length ?? 0) > 0;
+}
+
 export interface GithubFactCollectorInput {
   entity: Entity;
   repository: GithubRepository;
@@ -84,6 +97,10 @@ export interface GithubFactCollectorInput {
  * Runs `collect` for every catalog entity matching the retriever's filter
  * that resolves to a GitHub repository. An entity that names no GitHub
  * repository gets `unresolvedFacts` when given, and is left out otherwise.
+ *
+ * With `requiresCredentials`, an entity whose repository host has no token or
+ * GitHub App gets no facts and costs no request, and the run warns once per
+ * such host that `requiresCredentials.facts` are left out.
  *
  * Failures are contained per entity: tech-insights stores nothing for a run
  * whose handler throws, so one unreachable repository must not discard the
@@ -103,9 +120,11 @@ export async function collectGithubFacts(
   {
     unresolvedFacts: unresolved,
     cursor,
+    requiresCredentials,
   }: {
     unresolvedFacts?: TechInsightFact['facts'];
     cursor?: CollectionCursor;
+    requiresCredentials?: { facts: string };
   } = {},
 ): Promise<TechInsightFact[]> {
   const { config, discovery, auth, logger, entityFilter } = context;
@@ -136,6 +155,7 @@ export async function collectGithubFacts(
   const ordered = [...entities.slice(start), ...entities.slice(0, start)];
 
   const results: TechInsightFact[] = [];
+  const hostsWithoutCredentials = new Set<string>();
   let stoppedAt: string | undefined;
   for (const { entity, entityRef } of ordered) {
     try {
@@ -144,6 +164,19 @@ export async function collectGithubFacts(
         integrations,
         options.repoAnnotations,
       );
+      if (
+        repository &&
+        requiresCredentials &&
+        !hasGithubCredentials(integrations, repository.host)
+      ) {
+        if (!hostsWithoutCredentials.has(repository.host)) {
+          hostsWithoutCredentials.add(repository.host);
+          logger.warn(
+            `GitHub host ${repository.host} has no token or GitHub App under integrations.github, so ${requiresCredentials.facts} are left out for its repositories. Configure a token or a GitHub App for the host to collect them.`,
+          );
+        }
+        continue;
+      }
       const facts = repository
         ? await collect({ entity, repository, api, options })
         : unresolved;

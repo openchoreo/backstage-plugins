@@ -4,6 +4,7 @@ import {
   createGithubApi,
   GithubRateLimitError,
   isRateLimited,
+  nextLink,
 } from './githubApi';
 import type { GithubRepository } from './repository';
 
@@ -65,6 +66,40 @@ describe('createGithubApi', () => {
     });
   });
 
+  it('returns the next page link of a listing', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(
+      async () =>
+        new Response('[]', {
+          status: 200,
+          headers: {
+            link: '<https://api.github.com/repositories/1/dependabot/alerts?per_page=100&after=Y3Vy>; rel="next", <https://api.github.com/repositories/1/dependabot/alerts?per_page=100&before=Y3Vy>; rel="prev"',
+          },
+        }),
+    );
+    await expect(
+      api.getRepo(repository, '/dependabot/alerts'),
+    ).resolves.toStrictEqual({
+      status: 200,
+      body: [],
+      next: 'https://api.github.com/repositories/1/dependabot/alerts?per_page=100&after=Y3Vy',
+    });
+  });
+
+  it('leaves out the next page link on the last page', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(
+      async () =>
+        new Response('[]', {
+          status: 200,
+          headers: {
+            link: '<https://api.github.com/repositories/1/secret-scanning/alerts?page=1>; rel="prev", <https://api.github.com/repositories/1/secret-scanning/alerts?page=1>; rel="first"',
+          },
+        }),
+    );
+    await expect(
+      api.getRepo(repository, '/secret-scanning/alerts?page=2'),
+    ).resolves.toStrictEqual({ status: 200, body: [] });
+  });
+
   it('requests a repository path once for the life of the api', async () => {
     const fetchMock = jest
       .spyOn(global, 'fetch')
@@ -104,6 +139,24 @@ describe('createGithubApi', () => {
     await expect(slowApi.getRepo(repository)).rejects.toThrow();
     await expect(slowApi.getRepo(repository)).rejects.toThrow();
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('nextLink', () => {
+  it.each([
+    ['no header', null, undefined],
+    [
+      'a last page',
+      '<https://api.github.com/x?page=1>; rel="first", <https://api.github.com/x?page=2>; rel="prev"',
+      undefined,
+    ],
+    [
+      'a next link after others',
+      '<https://api.github.com/x?page=1>; rel="prev", <https://api.github.com/x?page=3>; rel="next"',
+      'https://api.github.com/x?page=3',
+    ],
+  ])('reads %s', (_label, link, next) => {
+    expect(nextLink(link)).toBe(next);
   });
 });
 

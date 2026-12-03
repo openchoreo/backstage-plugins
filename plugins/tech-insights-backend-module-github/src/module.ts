@@ -11,6 +11,14 @@ import {
   createGithubCodeScanningFactRetriever,
   GITHUB_CODE_SCANNING_FACT_RETRIEVER_ID,
 } from './githubCodeScanningFactRetriever';
+import {
+  createGithubDependabotFactRetriever,
+  GITHUB_DEPENDABOT_FACT_RETRIEVER_ID,
+} from './githubDependabotFactRetriever';
+import {
+  createGithubSecretScanningFactRetriever,
+  GITHUB_SECRET_SCANNING_FACT_RETRIEVER_ID,
+} from './githubSecretScanningFactRetriever';
 import { readCodeScanningOptions } from './options';
 
 export const techInsightsModuleGithub = createBackendModule({
@@ -32,6 +40,10 @@ export const techInsightsModuleGithub = createBackendModule({
               cache,
               options: readCodeScanningOptions(config),
             }),
+          [GITHUB_DEPENDABOT_FACT_RETRIEVER_ID]:
+            createGithubDependabotFactRetriever({ cache }),
+          [GITHUB_SECRET_SCANNING_FACT_RETRIEVER_ID]:
+            createGithubSecretScanningFactRetriever({ cache }),
         });
       },
     });
