@@ -10,9 +10,13 @@ import {
 import {
   FactRetriever,
   techInsightsFactRetrieversExtensionPoint,
+  type TechInsightCheckRegistry,
   type TechInsightsStore,
 } from '@backstage-community/plugin-tech-insights-node';
-import { JsonRulesEngineFactCheckerFactory } from '@backstage-community/plugin-tech-insights-backend-module-jsonfc';
+import {
+  JsonRulesEngineFactCheckerFactory,
+  type TechInsightJsonRuleCheck,
+} from '@backstage-community/plugin-tech-insights-backend-module-jsonfc';
 import githubFacts from '@openchoreo/backstage-plugin-tech-insights-backend-module-github';
 import openChoreoFacts from '@openchoreo/backstage-plugin-tech-insights-backend-module-openchoreo';
 import {
@@ -20,7 +24,10 @@ import {
   openChoreoTokenServiceRef,
 } from '@openchoreo/openchoreo-auth';
 import { DynamicCheckRegistry } from './DynamicCheckRegistry';
-import { StaticCheckRegistry } from './EvaluableCheckRegistry';
+import {
+  EvaluableCheckRegistry,
+  StaticCheckRegistry,
+} from './EvaluableCheckRegistry';
 import { seedOpenChoreoStarterChecks } from './starterChecks';
 import { CheckValidator } from './validation';
 
@@ -94,7 +101,7 @@ describe('seedOpenChoreoStarterChecks', () => {
     await seedOpenChoreoStarterChecks(knex);
 
     const checks = await registry.listAll();
-    expect(checks).toHaveLength(9);
+    expect(checks).toHaveLength(11);
     expect(checks.every(check => check.status === 'published')).toBe(true);
     expect(
       checks.every(check => check.id.startsWith('openchoreo-starter-')),
@@ -143,7 +150,7 @@ describe('seedOpenChoreoStarterChecks', () => {
     const pinned = await registry.get(SAMPLE_ID);
     await registry.update(SAMPLE_ID, { ...pinned, name: 'Edited' });
     await registry.unpublish('openchoreo-starter-no-plaintext-secrets');
-    await registry.delete('openchoreo-starter-gh-codeowners');
+    await registry.delete('openchoreo-starter-gh-approving-review');
 
     await seedOpenChoreoStarterChecks(knex);
 
@@ -152,9 +159,9 @@ describe('seedOpenChoreoStarterChecks', () => {
       await registry.getStatus('openchoreo-starter-no-plaintext-secrets'),
     ).toBe('draft');
     await expect(
-      registry.get('openchoreo-starter-gh-codeowners'),
+      registry.get('openchoreo-starter-gh-approving-review'),
     ).rejects.toThrow(/not registered/);
-    expect(await registry.listAll()).toHaveLength(8);
+    expect(await registry.listAll()).toHaveLength(10);
   });
 
   it('keeps a check someone already created with a starter id', async () => {
@@ -178,7 +185,7 @@ describe('seedOpenChoreoStarterChecks', () => {
 
     expect((await registry.get(SAMPLE_ID)).name).toBe('Their own check');
     expect(await registry.getStatus(SAMPLE_ID)).toBe('draft');
-    expect(await registry.listAll()).toHaveLength(9);
+    expect(await registry.listAll()).toHaveLength(11);
   });
 
   it('judges plain secrets and image pinning in every environment', async () => {
@@ -194,9 +201,418 @@ describe('seedOpenChoreoStarterChecks', () => {
   });
 });
 
+const BUILD = 'openchoreoBuildFactRetriever';
+const DEPLOYMENT = 'openchoreoDeploymentFactRetriever';
+const ALERTING = 'openchoreoAlertingFactRetriever';
+
+const BUILD_ID = 'openchoreo-starter-build-succeeded';
+const READY_ID = 'openchoreo-starter-production-ready';
+const ALERT_RULES_ID = 'openchoreo-starter-alert-rules';
+const INCIDENTS_ID = 'openchoreo-starter-no-production-incidents';
+const BUILD_ALERTING_AND_PRODUCTION_CHECK_IDS = [
+  BUILD_ID,
+  READY_ID,
+  ALERT_RULES_ID,
+  INCIDENTS_ID,
+];
+
+const CODEOWNERS_ID = 'openchoreo-starter-gh-codeowners';
+const SECURITY_POLICY_ID = 'openchoreo-starter-gh-security-policy';
+
+describe('starter checks on builds, readiness, alerting and incidents', () => {
+  it('adds the four checks, published, with their tier and category', async () => {
+    const { knex, registry } = await createDatabase();
+    await seedOpenChoreoStarterChecks(knex);
+
+    const expected = [
+      [BUILD_ID, 'Latest build succeeded', BUILD, 1, 'Reliability'],
+      [
+        READY_ID,
+        'Production deployments are ready',
+        DEPLOYMENT,
+        2,
+        'Reliability',
+      ],
+      [
+        ALERT_RULES_ID,
+        'Alert rules are configured',
+        ALERTING,
+        2,
+        'Observability',
+      ],
+      [
+        INCIDENTS_ID,
+        'No unacknowledged production incidents',
+        ALERTING,
+        3,
+        'Reliability',
+      ],
+    ] as const;
+    for (const [id, name, retriever, rank, category] of expected) {
+      const check = await registry.get(id);
+      expect(check).toMatchObject({
+        type: 'json-rules-engine',
+        name,
+        factIds: [retriever],
+        filter: { kind: ['Component', 'ReleaseLine'] },
+        metadata: { rank, category },
+      });
+      expect(check.description).toEqual(expect.any(String));
+      expect(check.metadata?.solution).toEqual(expect.any(String));
+      expect(await registry.getStatus(id)).toBe('published');
+    }
+  });
+
+  it('seeds no CODEOWNERS or security policy check', async () => {
+    const { knex, registry } = await createDatabase();
+    await seedOpenChoreoStarterChecks(knex);
+
+    await expect(registry.get(CODEOWNERS_ID)).rejects.toThrow(/not registered/);
+    await expect(registry.get(SECURITY_POLICY_ID)).rejects.toThrow(
+      /not registered/,
+    );
+  });
+});
+
+/** Schemas of the build, deployment and alerting facts, as their retrievers report them. */
+const BUILD_ALERTING_AND_PRODUCTION_SCHEMAS = [
+  {
+    id: BUILD,
+    version: '0.2.0',
+    openchoreoBuildLastSucceeded: { type: 'boolean', description: '' },
+  },
+  {
+    id: DEPLOYMENT,
+    version: '0.3.0',
+    openchoreoEnvironmentDeployments: { type: 'set', description: '' },
+  },
+  {
+    id: ALERTING,
+    version: '0.1.0',
+    openchoreoConfiguredAlertRuleCount: { type: 'integer', description: '' },
+    openchoreoEnvironmentAlerts: { type: 'set', description: '' },
+    openchoreoAlertCountsResolved: { type: 'boolean', description: '' },
+  },
+];
+
+type FactsByRetriever = Record<string, Record<string, unknown>>;
+
+function storeOf(
+  schemas: Array<Record<string, unknown> & { id: string }>,
+  factsByRetriever: FactsByRetriever,
+): TechInsightsStore {
+  return {
+    getLatestSchemas: async (ids?: string[]) =>
+      ids ? schemas.filter(s => ids.includes(s.id)) : schemas,
+    getLatestFactsByIds: async (ids: string[]) =>
+      Object.fromEntries(
+        Object.entries(factsByRetriever)
+          .filter(([id]) => ids.includes(id))
+          .map(([id, facts]) => [
+            id,
+            {
+              id,
+              entity: {
+                namespace: 'default',
+                kind: 'Component',
+                name: 'greeter',
+              },
+              timestamp: { toISO: () => '2026-11-24T00:00:00.000Z' },
+              version: '0.1.0',
+              facts,
+            },
+          ]),
+      ),
+  } as unknown as TechInsightsStore;
+}
+
+function checkerOver(
+  store: TechInsightsStore,
+  checkRegistry: TechInsightCheckRegistry<TechInsightJsonRuleCheck>,
+  logger = mockServices.logger.mock(),
+) {
+  return new JsonRulesEngineFactCheckerFactory({
+    checks: [],
+    logger,
+    checkRegistry,
+  }).construct(store);
+}
+
+describe('evaluating the build, readiness, alert rule and incident starter checks with jsonfc', () => {
+  let checks: TechInsightJsonRuleCheck[];
+
+  beforeAll(async () => {
+    const { knex, registry } = await createDatabase();
+    await seedOpenChoreoStarterChecks(knex);
+    checks = await registry.getAllPublished(
+      BUILD_ALERTING_AND_PRODUCTION_CHECK_IDS,
+    );
+    if (checks.length !== BUILD_ALERTING_AND_PRODUCTION_CHECK_IDS.length) {
+      throw new Error(
+        `Expected ${BUILD_ALERTING_AND_PRODUCTION_CHECK_IDS.length} seeded checks to evaluate, found ${checks.length}`,
+      );
+    }
+  });
+
+  async function evaluate(factsByRetriever: FactsByRetriever) {
+    const results = await checkerOver(
+      storeOf(BUILD_ALERTING_AND_PRODUCTION_SCHEMAS, factsByRetriever),
+      new StaticCheckRegistry(checks),
+    ).runChecks('component:default/greeter');
+    return Object.fromEntries(results.map(r => [r.check.id, r.result]));
+  }
+
+  it.each([
+    ['a succeeded build', { openchoreoBuildLastSucceeded: true }, true],
+    ['a failed build', { openchoreoBuildLastSucceeded: false }, false],
+  ])('judges %s', async (_label, facts, expected) => {
+    expect(await evaluate({ [BUILD]: facts })).toEqual({
+      [BUILD_ID]: expected,
+    });
+  });
+
+  it('skips the build check when no finished build is retained', async () => {
+    expect(await evaluate({ [BUILD]: {} })).toEqual({});
+  });
+
+  /** An entry as the retrievers write it: a field set to undefined is left out. */
+  const entry = (fields: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.entries(fields).filter(([, value]) => value !== undefined),
+    );
+
+  const deployment = (fields: Record<string, unknown>) =>
+    entry({
+      environment: 'development',
+      isProduction: false,
+      isReleaseSynced: true,
+      isReady: true,
+      ...fields,
+    });
+  const production = (fields: Record<string, unknown>) =>
+    deployment({ environment: 'production', isProduction: true, ...fields });
+
+  it.each([
+    [
+      'a ready production deployment beside a development one that is not',
+      [deployment({ isReady: false }), production({ isReady: true })],
+      true,
+    ],
+    [
+      'a production deployment that is not ready',
+      [deployment({}), production({ isReady: false })],
+      false,
+    ],
+    [
+      'a line not deployed to production',
+      [deployment({ isReady: false })],
+      true,
+    ],
+    ['a single ready production deployment', [production({})], true],
+    [
+      'a single production deployment that is not ready',
+      [production({ isReady: false })],
+      false,
+    ],
+    [
+      'a production deployment whose readiness is left out',
+      [deployment({}), production({ isReady: undefined })],
+      false,
+    ],
+    [
+      'two production deployments, one ready and one with readiness left out',
+      [
+        production({ environment: 'production-eu' }),
+        production({ environment: 'production-us', isReady: undefined }),
+      ],
+      true,
+    ],
+    ['an empty list', [], false],
+    ['null, the value of an unresolved component', null, false],
+  ])('judges readiness with %s', async (_label, deployments, expected) => {
+    expect(
+      await evaluate({
+        [DEPLOYMENT]: { openchoreoEnvironmentDeployments: deployments },
+      }),
+    ).toEqual({ [READY_ID]: expected });
+  });
+
+  it.each([
+    ['one alert rule', 1, true],
+    ['several alert rules', 3, true],
+    ['no alert rule', 0, false],
+  ])('judges %s', async (_label, count, expected) => {
+    expect(
+      await evaluate({
+        [ALERTING]: {
+          openchoreoConfiguredAlertRuleCount: count,
+          openchoreoEnvironmentAlerts: [],
+        },
+      }),
+    ).toMatchObject({ [ALERT_RULES_ID]: expected });
+  });
+
+  const alerts = (fields: Record<string, unknown>) =>
+    entry({
+      environment: 'development',
+      isProduction: false,
+      hasObservability: true,
+      alertsFiredLast30Days: 0,
+      criticalAlertsLast30Days: 0,
+      incidentsLast30Days: 0,
+      openIncidentsLast30Days: 0,
+      unacknowledgedIncidentsLast30Days: 0,
+      ...fields,
+    });
+  const productionAlerts = (fields: Record<string, unknown>) =>
+    alerts({ environment: 'production', isProduction: true, ...fields });
+
+  it.each([
+    [
+      'no unacknowledged production incident',
+      [alerts({ unacknowledgedIncidentsLast30Days: 4 }), productionAlerts({})],
+      true,
+    ],
+    [
+      'an unacknowledged production incident',
+      [alerts({}), productionAlerts({ unacknowledgedIncidentsLast30Days: 2 })],
+      false,
+    ],
+    [
+      'production without observability',
+      [
+        alerts({ unacknowledgedIncidentsLast30Days: 4 }),
+        productionAlerts({
+          hasObservability: false,
+          unacknowledgedIncidentsLast30Days: undefined,
+        }),
+      ],
+      true,
+    ],
+    [
+      'a line not deployed to production',
+      [alerts({ unacknowledgedIncidentsLast30Days: 4 })],
+      true,
+    ],
+    [
+      'two production environments, one clean and one with an unacknowledged incident',
+      [
+        productionAlerts({ environment: 'production-eu' }),
+        productionAlerts({
+          environment: 'production-us',
+          unacknowledgedIncidentsLast30Days: 3,
+        }),
+      ],
+      false,
+    ],
+  ])('judges incidents with %s', async (_label, environments, expected) => {
+    expect(
+      await evaluate({
+        [ALERTING]: {
+          openchoreoEnvironmentAlerts: environments,
+          openchoreoAlertCountsResolved: true,
+        },
+      }),
+    ).toEqual({ [INCIDENTS_ID]: expected });
+  });
+
+  // The retriever leaves openchoreoAlertCountsResolved out in each of these.
+  it.each([
+    [
+      'production with observability but the count left out',
+      [
+        alerts({}),
+        productionAlerts({ unacknowledgedIncidentsLast30Days: undefined }),
+      ],
+    ],
+    [
+      'two production environments, one clean and one with the count left out',
+      [
+        productionAlerts({ environment: 'production-eu' }),
+        productionAlerts({
+          environment: 'production-us',
+          unacknowledgedIncidentsLast30Days: undefined,
+        }),
+      ],
+    ],
+    [
+      'production whose observability is left out',
+      [
+        productionAlerts({
+          hasObservability: undefined,
+          unacknowledgedIncidentsLast30Days: undefined,
+        }),
+      ],
+    ],
+    [
+      'no environment with observability',
+      [
+        productionAlerts({
+          hasObservability: false,
+          unacknowledgedIncidentsLast30Days: undefined,
+        }),
+      ],
+    ],
+  ])('gives no incident result for %s', async (_label, environments) => {
+    expect(
+      await evaluate({
+        [ALERTING]: { openchoreoEnvironmentAlerts: environments },
+      }),
+    ).toEqual({});
+  });
+
+  it('skips the alerting checks when their facts are left out', async () => {
+    expect(await evaluate({ [ALERTING]: {} })).toEqual({});
+  });
+
+  it('skips each check whose retriever reported nothing for the line', async () => {
+    expect(
+      await evaluate({
+        [BUILD]: { openchoreoBuildLastSucceeded: true },
+      }),
+    ).toEqual({ [BUILD_ID]: true });
+  });
+});
+
+describe('published starter checks whose retriever is not registered', () => {
+  it('are left out of evaluation without failing the other checks', async () => {
+    const { knex, registry } = await createDatabase();
+    await seedOpenChoreoStarterChecks(knex);
+    const store = storeOf(
+      BUILD_ALERTING_AND_PRODUCTION_SCHEMAS.filter(
+        schema => schema.id !== ALERTING,
+      ),
+      {
+        [BUILD]: { openchoreoBuildLastSucceeded: true },
+        [DEPLOYMENT]: {
+          openchoreoEnvironmentDeployments: [
+            { environment: 'production', isProduction: true, isReady: true },
+          ],
+        },
+      },
+    );
+    const logger = mockServices.logger.mock();
+
+    const results = await checkerOver(
+      store,
+      new EvaluableCheckRegistry(registry, new CheckValidator(store), logger),
+      logger,
+    ).runChecks('component:default/greeter');
+
+    const byId = Object.fromEntries(results.map(r => [r.check.id, r.result]));
+    expect(byId).toMatchObject({ [BUILD_ID]: true, [READY_ID]: true });
+    expect(byId).not.toHaveProperty(ALERT_RULES_ID);
+    expect(byId).not.toHaveProperty(INCIDENTS_ID);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining(
+        `No fact retriever named ${ALERTING} is registered.`,
+      ),
+    );
+  });
+});
+
 describe('evaluating the environment starter checks with jsonfc', () => {
   const ENTITY_REF = 'component:default/greeter';
-  const DEPLOYMENT = 'openchoreoDeploymentFactRetriever';
 
   async function evaluate(facts: Record<string, unknown>) {
     const { knex, registry } = await createDatabase();
