@@ -175,6 +175,14 @@ describe('ObservabilityProjectIncidentsPage', () => {
     expect(screen.getByTestId('incidents-table')).toBeInTheDocument();
   });
 
+  it('defaults the time range to the last 7 days', async () => {
+    await renderPage();
+
+    expect(mockUseUrlFiltersForIncidents).toHaveBeenCalledWith(
+      expect.objectContaining({ defaultTimeRange: '7d' }),
+    );
+  });
+
   it('passes environments to filter', async () => {
     await renderPage();
 
