@@ -341,12 +341,26 @@ jobs:
         with:
           name: portal-template
 
+      # A token for portal-template only. Minting fails if the release bot
+      # App is not installed there; the push step then warns and skips.
+      - name: Generate GitHub App token
+        id: app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@1b10c78c7865c340bc4f6099eb2f838309f1e8c3 # v3.1.1
+        with:
+          client-id: ${{ secrets.OC_RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.OC_RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: portal-template
+          permission-contents: write
+
       - name: Push template to openchoreo/portal-template
         env:
-          TEMPLATE_PUSH_TOKEN: ${{ secrets.PORTAL_TEMPLATE_PUSH_TOKEN }}
+          TEMPLATE_PUSH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: |
           if [ -z "${TEMPLATE_PUSH_TOKEN}" ]; then
-            echo "::warning::PORTAL_TEMPLATE_PUSH_TOKEN not set — skipping the portal-template publish"
+            echo "::warning::No release bot token for openchoreo/portal-template — skipping the portal-template publish"
             exit 0
           fi
           mkdir /tmp/portal-template-render
@@ -375,12 +389,16 @@ jobs:
             grep -B1 -x -F "${RELEASE_TAG}" | grep -v -x -F "${RELEASE_TAG}" || true)
           if [ -n "${base}" ]; then
             git checkout -q --detach "${base}"
-          elif git rev-parse -q --verify HEAD > /dev/null; then
-            # Only an empty repository may start without a base.
+          elif [ -n "$(git tag -l 'v*')" ]; then
+            # Every published tag is newer than this release.
             echo "::warning::No earlier tag to base ${RELEASE_TAG} on — skipping the portal-template publish"
             exit 0
           fi
-          git_bot() { git -c user.name=openchoreo-bot -c user.email=bot@openchoreo.dev "$@"; }
+          # Otherwise this is the first publish. It builds on the default
+          # branch, which is empty or holds only the files the repository was
+          # created with (README, LICENSE). The rsync below removes those, so
+          # they never reach the portals that merge the template.
+          git_bot() { git -c user.name="${APP_SLUG}[bot]" -c user.email="${APP_SLUG}[bot]@users.noreply.github.com" "$@"; }
           # main must fast-forward. When the base is a prerelease chain that
           # started before main's latest release, record main as merged
           # (no file changes) so the new release contains it.
