@@ -26,7 +26,10 @@ export const useEventsPermission = (
     environment,
   });
 
-  const scope = entity.kind === 'System' ? 'project' : 'component';
+  const scope =
+    entity.kind === 'System'
+      ? 'project'
+      : entity.kind.toLocaleLowerCase('en-US');
   let deniedTooltip = '';
   if (!allowed && !loading) {
     deniedTooltip = environment

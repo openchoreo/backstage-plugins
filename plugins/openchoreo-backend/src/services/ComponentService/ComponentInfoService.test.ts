@@ -176,6 +176,76 @@ describe('ComponentInfoService', () => {
     });
   });
 
+  describe('updateComponentConfig', () => {
+    const traits = [
+      { kind: 'Trait' as const, name: 'hpa', instanceName: 'my-trait' },
+    ];
+
+    it('GETs the component then PUTs it with the new traits', async () => {
+      mockGET.mockResolvedValueOnce(createOkResponse(k8sComponent));
+      mockPUT.mockResolvedValueOnce(createOkResponse(k8sComponent));
+
+      const service = createService();
+      await service.updateComponentConfig(
+        'test-ns',
+        'api-service',
+        traits,
+        undefined,
+        'token-123',
+      );
+
+      expect(mockPUT.mock.calls[0][1].body.spec).toEqual({
+        ...k8sComponent.spec,
+        traits,
+      });
+    });
+
+    it('surfaces the API validation message when the PUT is rejected', async () => {
+      const message =
+        'spec.traits[0].instanceName: Invalid value: "My Trait": ' +
+        "spec.traits[0].instanceName in body should match '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'";
+      mockGET.mockResolvedValueOnce(createOkResponse(k8sComponent));
+      mockPUT.mockResolvedValueOnce({
+        data: undefined,
+        error: { code: 'UNPROCESSABLE_CONTENT', error: message },
+        response: {
+          ok: false,
+          status: 422,
+          statusText: 'Unprocessable Entity',
+        },
+      });
+
+      const service = createService();
+      await expect(
+        service.updateComponentConfig(
+          'test-ns',
+          'api-service',
+          [{ kind: 'Trait', name: 'hpa', instanceName: 'My Trait' }],
+          undefined,
+          'token-123',
+        ),
+      ).rejects.toThrow(message);
+    });
+
+    it('surfaces the API message when the GET fails', async () => {
+      mockGET.mockResolvedValueOnce(
+        createErrorResponse(404, 'component "api-service" not found'),
+      );
+
+      const service = createService();
+      await expect(
+        service.updateComponentConfig(
+          'test-ns',
+          'api-service',
+          traits,
+          undefined,
+          'token-123',
+        ),
+      ).rejects.toThrow('component "api-service" not found');
+      expect(mockPUT).not.toHaveBeenCalled();
+    });
+  });
+
   describe('deleteComponent', () => {
     it('calls new API DELETE endpoint', async () => {
       mockDELETE.mockResolvedValueOnce({

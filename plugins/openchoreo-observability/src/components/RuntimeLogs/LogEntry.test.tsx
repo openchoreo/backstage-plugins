@@ -304,4 +304,26 @@ describe('LogEntry', () => {
     expect(screen.getByText('fallback-project')).toBeInTheDocument();
     expect(screen.getByText('fallback-component')).toBeInTheDocument();
   });
+
+  it('shows the Resource of a resource-scoped entry', () => {
+    renderLogEntry({
+      expanded: true,
+      componentName: undefined,
+      log: {
+        ...sampleLog,
+        metadata: {
+          projectName: 'my-project',
+          environmentName: 'development',
+          resourceName: 'cache',
+          resourceUid: 'res-uid-1',
+          podName: 'cache-abc123',
+        },
+      },
+    });
+
+    expect(screen.getByText('Resource Name:')).toBeInTheDocument();
+    expect(screen.getByText('cache')).toBeInTheDocument();
+    expect(screen.getByText('res-uid-1')).toBeInTheDocument();
+    expect(screen.queryByText('Component Name:')).not.toBeInTheDocument();
+  });
 });

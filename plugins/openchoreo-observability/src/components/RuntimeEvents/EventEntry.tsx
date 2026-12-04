@@ -218,19 +218,47 @@ export const EventEntry: FC<EventEntryProps> = ({
                     </span>
                   </Box>
 
-                  <Box className={classes.metadataItem}>
-                    <span className={classes.metadataKey}>Component Name:</span>
-                    <span className={classes.metadataValue}>
-                      {event.metadata?.componentName ?? componentName}
-                    </span>
-                  </Box>
+                  {event.metadata?.resourceName ? (
+                    <>
+                      <Box className={classes.metadataItem}>
+                        <span className={classes.metadataKey}>
+                          Resource Name:
+                        </span>
+                        <span className={classes.metadataValue}>
+                          {event.metadata.resourceName}
+                        </span>
+                      </Box>
 
-                  <Box className={classes.metadataItem}>
-                    <span className={classes.metadataKey}>Component UID:</span>
-                    <span className={classes.metadataValue}>
-                      {event.metadata?.componentUid}
-                    </span>
-                  </Box>
+                      <Box className={classes.metadataItem}>
+                        <span className={classes.metadataKey}>
+                          Resource UID:
+                        </span>
+                        <span className={classes.metadataValue}>
+                          {event.metadata.resourceUid}
+                        </span>
+                      </Box>
+                    </>
+                  ) : (
+                    <>
+                      <Box className={classes.metadataItem}>
+                        <span className={classes.metadataKey}>
+                          Component Name:
+                        </span>
+                        <span className={classes.metadataValue}>
+                          {event.metadata?.componentName ?? componentName}
+                        </span>
+                      </Box>
+
+                      <Box className={classes.metadataItem}>
+                        <span className={classes.metadataKey}>
+                          Component UID:
+                        </span>
+                        <span className={classes.metadataValue}>
+                          {event.metadata?.componentUid}
+                        </span>
+                      </Box>
+                    </>
+                  )}
 
                   <Box className={classes.metadataItem}>
                     <span className={classes.metadataKey}>Project Name:</span>

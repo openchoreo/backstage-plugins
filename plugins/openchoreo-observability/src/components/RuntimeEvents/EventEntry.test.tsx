@@ -156,4 +156,27 @@ describe('EventEntry', () => {
     expect(screen.getByText('fallback-project')).toBeInTheDocument();
     expect(screen.getByText('fallback-component')).toBeInTheDocument();
   });
+
+  it('shows the Resource of a resource-scoped event', () => {
+    renderEventEntry({
+      expanded: true,
+      componentName: undefined,
+      event: {
+        ...sampleEvent,
+        metadata: {
+          objectKind: 'Pod',
+          objectName: 'cache-abc123',
+          projectName: 'my-project',
+          environmentName: 'development',
+          resourceName: 'cache',
+          resourceUid: 'res-uid-1',
+        },
+      },
+    });
+
+    expect(screen.getByText('Resource Name:')).toBeInTheDocument();
+    expect(screen.getByText('cache')).toBeInTheDocument();
+    expect(screen.getByText('res-uid-1')).toBeInTheDocument();
+    expect(screen.queryByText('Component Name:')).not.toBeInTheDocument();
+  });
 });
