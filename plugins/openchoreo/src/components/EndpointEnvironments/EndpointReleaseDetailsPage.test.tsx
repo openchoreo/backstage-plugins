@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { TestApiProvider } from '@backstage/test-utils';
 import {
   createMockOpenChoreoClient,
@@ -113,7 +113,79 @@ describe('EndpointReleaseDetailsPage', () => {
     expect(mockClient.fetchEndpointResourceTree).not.toHaveBeenCalled();
   });
 
-  it('shows a permission error and offers a retry', async () => {
+  it('reloads the tree on refresh', async () => {
+    const mockClient = createMockOpenChoreoClient();
+    mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([dev]);
+    mockClient.fetchEndpointResourceTree.mockResolvedValue(tree);
+
+    renderPage(mockClient, 'development');
+    await screen.findByTestId('tree-view');
+
+    const refreshed = { renderedReleases: [] };
+    mockClient.fetchEndpointResourceTree.mockResolvedValue(refreshed);
+    await act(async () => {
+      mockTreeView.mock.lastCall[0].onRefresh();
+    });
+
+    await waitFor(() =>
+      expect(mockTreeView).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          resourceTreeData: refreshed,
+          isRefreshing: false,
+        }),
+      ),
+    );
+    expect(mockClient.fetchEndpointResourceTree).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows an error when a refresh fails', async () => {
+    const mockClient = createMockOpenChoreoClient();
+    mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([dev]);
+    mockClient.fetchEndpointResourceTree.mockResolvedValue(tree);
+
+    renderPage(mockClient, 'development');
+    await screen.findByTestId('tree-view');
+
+    mockClient.fetchEndpointResourceTree.mockRejectedValue(
+      new Error('gateway unavailable'),
+    );
+    await act(async () => {
+      mockTreeView.mock.lastCall[0].onRefresh();
+    });
+
+    expect(
+      await screen.findByText('Error Loading Kubernetes Artifacts'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('gateway unavailable')).toBeInTheDocument();
+  });
+
+  it('polls the tree while the endpoint is deployed', async () => {
+    jest.useFakeTimers();
+    try {
+      const mockClient = createMockOpenChoreoClient();
+      mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([dev]);
+      mockClient.fetchEndpointResourceTree.mockResolvedValue(tree);
+
+      renderPage(mockClient, 'development');
+      await screen.findByTestId('tree-view');
+      expect(mockClient.fetchEndpointResourceTree).toHaveBeenCalledTimes(1);
+
+      // A failed poll keeps the last tree instead of showing an error.
+      mockClient.fetchEndpointResourceTree.mockRejectedValueOnce(
+        new Error('blip'),
+      );
+      await act(async () => {
+        jest.advanceTimersByTime(10_000);
+      });
+
+      expect(mockClient.fetchEndpointResourceTree).toHaveBeenCalledTimes(2);
+      expect(screen.getByTestId('tree-view')).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('shows a permission error, and loads again on retry', async () => {
     const mockClient = createMockOpenChoreoClient();
     mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([dev]);
     mockClient.fetchEndpointResourceTree.mockRejectedValue(
@@ -127,7 +199,12 @@ describe('EndpointReleaseDetailsPage', () => {
         screen.getByText('Error Loading Kubernetes Artifacts'),
       ).toBeInTheDocument(),
     );
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    mockClient.fetchEndpointResourceTree.mockResolvedValue(tree);
+    await act(async () => {
+      screen.getByRole('button', { name: 'Retry' }).click();
+    });
+
+    expect(await screen.findByTestId('tree-view')).toBeInTheDocument();
   });
 });
 
