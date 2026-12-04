@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { EndpointEnvironment } from '../../api/OpenChoreoClientApi';
 import { EndpointEnvironmentDetailPanel } from './EndpointEnvironmentDetailPanel';
 import { EndpointSetupDetailPane } from './EndpointSetup';
@@ -211,6 +211,47 @@ describe('EndpointEnvironmentDetailPanel', () => {
 
     expect(mockPromotePerm).toHaveBeenCalledWith('production');
     expect(onPromote).toHaveBeenCalledWith('production', 'orders-api-abc');
+  });
+
+  it("opens the environment's Kubernetes artifacts", () => {
+    const LocationProbe = () => (
+      <div data-testid="location">{useLocation().pathname}</div>
+    );
+    render(
+      <MemoryRouter initialEntries={['/environments']}>
+        <EndpointEnvironmentsProvider value={makeCtx({ environments: [dev] })}>
+          <Routes>
+            <Route
+              path="/environments"
+              element={
+                <EndpointEnvironmentDetailPanel env={dev} onClose={() => {}} />
+              }
+            />
+            <Route path="/environments/*" element={<LocationProbe />} />
+          </Routes>
+        </EndpointEnvironmentsProvider>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'View K8s Artifacts' }));
+
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/environments/release/development',
+    );
+  });
+
+  it('offers no Kubernetes artifacts before a release is pinned', () => {
+    renderWithCtx(
+      <EndpointEnvironmentDetailPanel
+        env={{ ...dev, endpointRelease: undefined }}
+        onClose={() => {}}
+      />,
+      { environments: [dev] },
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'View K8s Artifacts' }),
+    ).not.toBeInTheDocument();
   });
 
   it('requests removal of the deployment', () => {

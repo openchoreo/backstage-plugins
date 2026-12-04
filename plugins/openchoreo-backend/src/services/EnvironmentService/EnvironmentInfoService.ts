@@ -4048,6 +4048,134 @@ export class EnvironmentInfoService implements EnvironmentService {
     }
   }
 
+  /**
+   * Fetches the live resource tree of an endpoint release binding: the
+   * Kubernetes resources its rendered releases deploy, such as routes and
+   * policies, in the same shape as a release binding's tree.
+   */
+  async fetchEndpointResourceTree(
+    request: {
+      namespaceName: string;
+      endpointReleaseBindingName: string;
+    },
+    token?: string,
+  ) {
+    const startTime = Date.now();
+    this.logger.debug(
+      `Fetching resource tree for endpoint release binding ${request.endpointReleaseBindingName} in namespace ${request.namespaceName}`,
+    );
+
+    try {
+      const client = createOpenChoreoApiClient({
+        baseUrl: this.baseUrl,
+        token,
+        logger: this.logger,
+      });
+
+      const { data, error, response } = await client.GET(
+        '/api/v1/namespaces/{namespaceName}/endpointreleasebindings/{endpointReleaseBindingName}/k8sresources/tree',
+        {
+          params: {
+            path: {
+              namespaceName: request.namespaceName,
+              endpointReleaseBindingName: request.endpointReleaseBindingName,
+            },
+          },
+        },
+      );
+
+      assertApiResponse(
+        { data, error, response },
+        'fetch endpoint resource tree',
+      );
+
+      this.logger.debug(
+        `Resource tree fetched for endpoint release binding ${
+          request.endpointReleaseBindingName
+        }: Total: ${Date.now() - startTime}ms`,
+      );
+
+      return data;
+    } catch (error: unknown) {
+      this.logger.error(
+        `Error fetching resource tree for endpoint release binding ${
+          request.endpointReleaseBindingName
+        } (${Date.now() - startTime}ms):`,
+        error as Error,
+      );
+      throw error;
+    }
+  }
+
+  /** Fetches the events of one resource in an endpoint release binding's tree. */
+  async fetchEndpointResourceEvents(
+    request: {
+      namespaceName: string;
+      endpointReleaseBindingName: string;
+      group: string;
+      version: string;
+      kind: string;
+      name: string;
+    },
+    token?: string,
+  ) {
+    const startTime = Date.now();
+    this.logger.debug(
+      `Fetching resource events for ${request.kind}/${request.name} in endpoint release binding ${request.endpointReleaseBindingName}`,
+    );
+
+    try {
+      const client = createOpenChoreoApiClient({
+        baseUrl: this.baseUrl,
+        token,
+        logger: this.logger,
+      });
+
+      const { data, error, response } = await client.GET(
+        '/api/v1/namespaces/{namespaceName}/endpointreleasebindings/{endpointReleaseBindingName}/k8sresources/events',
+        {
+          params: {
+            path: {
+              namespaceName: request.namespaceName,
+              endpointReleaseBindingName: request.endpointReleaseBindingName,
+            },
+            query: {
+              ...(request.group ? { group: request.group } : {}),
+              version: request.version,
+              kind: request.kind,
+              name: request.name,
+            },
+          },
+        },
+      );
+
+      assertApiResponse(
+        { data, error, response },
+        'fetch endpoint resource events',
+      );
+
+      this.logger.debug(
+        `Resource events fetched for ${request.kind}/${
+          request.name
+        } in endpoint release binding ${
+          request.endpointReleaseBindingName
+        }: Total: ${Date.now() - startTime}ms`,
+      );
+
+      return data;
+    } catch (error: unknown) {
+      this.logger.error(
+        `Error fetching resource events for ${request.kind}/${
+          request.name
+        } in endpoint release binding ${request.endpointReleaseBindingName} (${
+          Date.now() - startTime
+        }ms):`,
+        error as Error,
+      );
+      throw error;
+    }
+  }
+
   async fetchPodLogs(
     request: {
       namespaceName: string;

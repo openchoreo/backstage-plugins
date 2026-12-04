@@ -1075,6 +1075,24 @@ export interface OpenChoreoClientApi {
     },
   ): Promise<ResourceEventsResponse>;
 
+  /** Fetch the live resource tree of an endpoint release binding */
+  fetchEndpointResourceTree(
+    namespaceName: string,
+    endpointReleaseBindingName: string,
+  ): Promise<any>;
+
+  /** Fetch Kubernetes events for a resource in an endpoint release binding's tree */
+  fetchEndpointResourceEvents(
+    namespaceName: string,
+    endpointReleaseBindingName: string,
+    resourceParams: {
+      group: string;
+      version: string;
+      kind: string;
+      name: string;
+    },
+  ): Promise<ResourceEventsResponse>;
+
   /** Fetch pod logs for a specific pod resource */
   fetchPodLogs(
     namespaceName: string,
