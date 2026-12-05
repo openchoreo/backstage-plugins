@@ -14,7 +14,7 @@ import { makeStyles } from '@material-ui/core/styles';
 import { useApi } from '@backstage/core-plugin-api';
 import { openChoreoClientApiRef } from '../../../../api/OpenChoreoClientApi';
 import type { ResourceEvent } from '../../../../api/OpenChoreoClientApi';
-import type { LayoutNode } from './treeTypes';
+import type { LayoutNode, TreeBindingKind } from './treeTypes';
 import { useTreeStyles } from './treeStyles';
 
 interface ResourceEventsTableProps {
@@ -22,6 +22,8 @@ interface ResourceEventsTableProps {
   namespaceName: string;
   releaseBindingName: string;
   refreshKey?: number;
+  /** The kind of binding the tree belongs to. Defaults to a ReleaseBinding. */
+  bindingKind?: TreeBindingKind;
 }
 
 const useEventStyles = makeStyles(theme => ({
@@ -81,6 +83,7 @@ export const ResourceEventsTable: FC<ResourceEventsTableProps> = ({
   namespaceName,
   releaseBindingName,
   refreshKey,
+  bindingKind = 'ReleaseBinding',
 }) => {
   const treeClasses = useTreeStyles();
   const classes = useEventStyles();
@@ -98,16 +101,24 @@ export const ResourceEventsTable: FC<ResourceEventsTableProps> = ({
       setError(null);
 
       try {
-        const response = await client.fetchResourceEvents(
-          namespaceName,
-          releaseBindingName,
-          {
-            group: node.group ?? '',
-            version: node.version ?? '',
-            kind: node.kind,
-            name: node.name,
-          },
-        );
+        const resourceParams = {
+          group: node.group ?? '',
+          version: node.version ?? '',
+          kind: node.kind,
+          name: node.name,
+        };
+        const response =
+          bindingKind === 'EndpointReleaseBinding'
+            ? await client.fetchEndpointResourceEvents(
+                namespaceName,
+                releaseBindingName,
+                resourceParams,
+              )
+            : await client.fetchResourceEvents(
+                namespaceName,
+                releaseBindingName,
+                resourceParams,
+              );
 
         if (!cancelled) {
           const responseData = (response as any)?.data ?? response;
@@ -140,6 +151,7 @@ export const ResourceEventsTable: FC<ResourceEventsTableProps> = ({
     client,
     namespaceName,
     releaseBindingName,
+    bindingKind,
     node.kind,
     node.name,
     node.group,

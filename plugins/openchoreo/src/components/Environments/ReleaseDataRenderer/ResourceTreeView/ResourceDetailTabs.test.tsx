@@ -102,3 +102,23 @@ describe('ResourceDetailTabs — Terminal tab', () => {
     expect(screen.getByText('Events')).toBeInTheDocument();
   });
 });
+
+describe('ResourceDetailTabs — binding kind', () => {
+  const baseProps = {
+    namespaceName: 'default',
+    releaseBindingName: 'orders-api-development',
+  };
+
+  it("offers no pod logs in an endpoint release binding's tree", () => {
+    render(
+      <ResourceDetailTabs
+        {...baseProps}
+        node={podNode}
+        bindingKind="EndpointReleaseBinding"
+      />,
+    );
+    expect(screen.queryByText('Logs')).not.toBeInTheDocument();
+    expect(screen.getByText('Events')).toBeInTheDocument();
+    expect(screen.getByText('Definition')).toBeInTheDocument();
+  });
+});

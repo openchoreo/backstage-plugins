@@ -463,3 +463,105 @@ describe('EnvironmentInfoService endpoint bindings', () => {
     });
   });
 });
+
+describe('EnvironmentInfoService endpoint resource tree', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  const TREE =
+    '/api/v1/namespaces/{namespaceName}/endpointreleasebindings/{endpointReleaseBindingName}/k8sresources/tree';
+  const EVENTS =
+    '/api/v1/namespaces/{namespaceName}/endpointreleasebindings/{endpointReleaseBindingName}/k8sresources/events';
+
+  it("fetches an endpoint release binding's tree", async () => {
+    const tree = { renderedReleases: [{ name: 'rr-1', nodes: [] }] };
+    mockGET.mockResolvedValue(createOkResponse(tree));
+
+    const result = await createService().fetchEndpointResourceTree(
+      { namespaceName: NS, endpointReleaseBindingName: 'orders-api-dev' },
+      'token',
+    );
+
+    expect(result).toEqual(tree);
+    expect(mockGET).toHaveBeenCalledWith(TREE, {
+      params: {
+        path: {
+          namespaceName: NS,
+          endpointReleaseBindingName: 'orders-api-dev',
+        },
+      },
+    });
+  });
+
+  it('throws when the tree request fails', async () => {
+    mockGET.mockResolvedValue(createErrorResponse(404));
+
+    await expect(
+      createService().fetchEndpointResourceTree({
+        namespaceName: NS,
+        endpointReleaseBindingName: 'missing',
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("fetches a resource's events, leaving out an empty group", async () => {
+    const events = { events: [{ reason: 'Accepted' }] };
+    mockGET.mockResolvedValue(createOkResponse(events));
+
+    const result = await createService().fetchEndpointResourceEvents({
+      namespaceName: NS,
+      endpointReleaseBindingName: 'orders-api-dev',
+      group: '',
+      version: 'v1',
+      kind: 'Service',
+      name: 'orders-svc',
+    });
+
+    expect(result).toEqual(events);
+    expect(mockGET).toHaveBeenCalledWith(EVENTS, {
+      params: {
+        path: {
+          namespaceName: NS,
+          endpointReleaseBindingName: 'orders-api-dev',
+        },
+        query: { version: 'v1', kind: 'Service', name: 'orders-svc' },
+      },
+    });
+  });
+
+  it('passes the group of a non-core resource', async () => {
+    mockGET.mockResolvedValue(createOkResponse({ events: [] }));
+
+    await createService().fetchEndpointResourceEvents({
+      namespaceName: NS,
+      endpointReleaseBindingName: 'orders-api-dev',
+      group: 'gateway.networking.k8s.io',
+      version: 'v1',
+      kind: 'HTTPRoute',
+      name: 'orders-route',
+    });
+
+    expect(mockGET.mock.calls[0][1].params.query).toEqual({
+      group: 'gateway.networking.k8s.io',
+      version: 'v1',
+      kind: 'HTTPRoute',
+      name: 'orders-route',
+    });
+  });
+
+  it('throws when the events request fails', async () => {
+    mockGET.mockResolvedValue(createErrorResponse(500));
+
+    await expect(
+      createService().fetchEndpointResourceEvents({
+        namespaceName: NS,
+        endpointReleaseBindingName: 'orders-api-dev',
+        group: '',
+        version: 'v1',
+        kind: 'Service',
+        name: 'orders-svc',
+      }),
+    ).rejects.toThrow();
+  });
+});

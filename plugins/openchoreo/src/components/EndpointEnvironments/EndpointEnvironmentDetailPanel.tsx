@@ -17,6 +17,7 @@ import CloseIcon from '@material-ui/icons/Close';
 import CloudIcon from '@material-ui/icons/Cloud';
 import CodeOutlinedIcon from '@material-ui/icons/CodeOutlined';
 import DeleteOutlineIcon from '@material-ui/icons/DeleteOutline';
+import DescriptionOutlinedIcon from '@material-ui/icons/DescriptionOutlined';
 import ErrorOutlineIcon from '@material-ui/icons/ErrorOutline';
 import ExpandMoreIcon from '@material-ui/icons/ExpandMore';
 import FileCopyOutlinedIcon from '@material-ui/icons/FileCopyOutlined';
@@ -273,6 +274,23 @@ function EndpointEnvironmentDetailContent({
                     >
                       {env.statusMessage}
                     </Typography>
+                  </Tooltip>
+                </Box>
+              )}
+              {env.endpointRelease && (
+                <Box mt={1}>
+                  <Tooltip title="View Kubernetes artifacts">
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      startIcon={<DescriptionOutlinedIcon fontSize="small" />}
+                      onClick={() =>
+                        navigate(`release/${encodeURIComponent(envName)}`)
+                      }
+                      style={{ textTransform: 'none' }}
+                    >
+                      View K8s Artifacts
+                    </Button>
                   </Tooltip>
                 </Box>
               )}
