@@ -7,7 +7,10 @@ import { decodeJwt } from 'jose';
 // and kept as the IDP token header for the OpenChoreo permission policy.
 export type ThunderMcpBridgeOptions = {
   issuer: string;
+  /** Public URL of the backend, advertised to MCP clients. */
   backendBaseUrl: string;
+  /** URL this backend answers on from inside its own process, for the token swap. */
+  internalBaseUrl: string;
   scopes: string[];
 };
 
@@ -68,7 +71,7 @@ export function createThunderMcpBridge(
       let hit = cache.get(key);
       if (!hit || hit.expMs < Date.now() + 30_000) {
         const r = await fetch(
-          `${opts.backendBaseUrl}/api/auth/openchoreo-token/refresh`,
+          `${opts.internalBaseUrl}/api/auth/openchoreo-token/refresh`,
           { headers: { Authorization: `Bearer ${idpToken}` } },
         );
         if (!r.ok) {

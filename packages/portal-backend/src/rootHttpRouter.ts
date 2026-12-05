@@ -1,6 +1,25 @@
-import { rootHttpRouterServiceFactory } from '@backstage/backend-defaults/rootHttpRouter';
+import {
+  readHttpServerOptions,
+  rootHttpRouterServiceFactory,
+} from '@backstage/backend-defaults/rootHttpRouter';
+import type { RootConfigService } from '@backstage/backend-plugin-api';
 import { createIdpTokenHeaderMiddleware } from '@openchoreo/openchoreo-auth';
 import { createThunderMcpBridge } from './thunderMcpBridge';
+
+/**
+ * The URL this backend answers on from inside its own process. The public
+ * backend.baseUrl may not resolve or route back to the pod.
+ */
+export function internalBaseUrl(config: RootConfigService): string {
+  const { listen, https } = readHttpServerOptions(
+    config.getOptionalConfig('backend'),
+  );
+  const host =
+    !listen.host || listen.host === '0.0.0.0' || listen.host === '::'
+      ? 'localhost'
+      : listen.host;
+  return `${https ? 'https' : 'http'}://${host}:${listen.port}`;
+}
 
 /**
  * Root HTTP router service factory pre-configured with the OpenChoreo IDP
@@ -25,6 +44,7 @@ export const portalRootHttpRouterServiceFactory = rootHttpRouterServiceFactory({
         createThunderMcpBridge({
           issuer: bridge.getString('issuer'),
           backendBaseUrl: config.getString('backend.baseUrl'),
+          internalBaseUrl: internalBaseUrl(config),
           scopes: ['openid', 'profile', 'email'],
         }),
       );
