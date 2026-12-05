@@ -2,9 +2,6 @@ import { RequestHandler, json } from 'express';
 import { createHash } from 'node:crypto';
 import { decodeJwt } from 'jose';
 
-// Prototype: lets MCP clients call mcp-actions with a Thunder token.
-// The token is swapped for a Backstage user token (openchoreo-token provider)
-// and kept as the IDP token header for the OpenChoreo permission policy.
 export type ThunderMcpBridgeOptions = {
   issuer: string;
   /** Public URL of the backend, advertised to MCP clients. */
@@ -60,6 +57,19 @@ export class TokenCache {
   }
 }
 
+/**
+ * Lets MCP clients call Backstage MCP actions (/api/mcp-actions/v1) with an
+ * OpenChoreo IDP access token, the same login as the control plane and
+ * observer MCP servers.
+ *
+ * - Serves protected-resource metadata pointing clients at the IDP, and
+ *   challenges requests without a token or with one the swap refuses
+ * - Swaps an IDP token for a Backstage user token from the openchoreo-token
+ *   provider, cached until either token nears expiry
+ * - Keeps the IDP token in x-openchoreo-token for the OpenChoreo permission
+ *   policy, and in the OPENCHOREO_USER_TOKEN secret of template runs
+ * - Leaves Backstage tokens and other paths untouched
+ */
 export function createThunderMcpBridge(
   opts: ThunderMcpBridgeOptions,
 ): RequestHandler {
