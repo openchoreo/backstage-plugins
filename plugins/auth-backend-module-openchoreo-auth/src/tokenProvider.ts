@@ -9,16 +9,13 @@ import {
   getBearerTokenFromAuthorizationHeader,
 } from '@backstage/plugin-auth-node';
 import { AuthenticationError } from '@backstage/errors';
-import {
-  DEFAULT_NAMESPACE,
-  stringifyEntityRef,
-} from '@backstage/catalog-model';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { OpenChoreoSignInInput, resolveOpenChoreoSignIn } from './signIn';
 
 type ThunderResult = {
   token: string;
-  claims: Record<string, unknown>;
-  email: string;
+  email?: string;
+  userinfo?: OpenChoreoSignInInput['userinfo'];
 };
 
 type ThunderContext = {
@@ -88,76 +85,43 @@ export const OpenChoreoTokenAuthModule = createBackendModule({
                   issuer: ctx.issuer,
                   audience: ctx.audiences?.length ? ctx.audiences : undefined,
                 });
-                let email =
-                  typeof payload.email === 'string' ? payload.email : undefined;
+                // Userinfo, as at browser sign-in: it may carry the email
+                // and groups the access token leaves out.
+                let userinfo:
+                  | (ThunderResult['userinfo'] & {
+                      email?: unknown;
+                    })
+                  | undefined;
+                const res = await fetch(ctx.userinfoUrl, {
+                  headers: { Authorization: `Bearer ${token}` },
+                });
+                if (res.ok) {
+                  userinfo = await res.json();
+                }
+                let email: string | undefined;
+                if (typeof payload.email === 'string') {
+                  email = payload.email;
+                } else if (typeof userinfo?.email === 'string') {
+                  email = userinfo.email;
+                }
                 if (!email) {
-                  const res = await fetch(ctx.userinfoUrl, {
-                    headers: { Authorization: `Bearer ${token}` },
-                  });
-                  if (res.ok) {
-                    const info = (await res.json()) as { email?: string };
-                    email = info.email;
-                  }
+                  throw new AuthenticationError(
+                    'Neither the token nor userinfo carries an email',
+                  );
                 }
-                if (!email && typeof payload.username === 'string') {
-                  // user_mcp_client tokens carry username, not email.
-                  email = payload.username;
-                }
-                if (!email) {
-                  throw new AuthenticationError('Token carries no email');
-                }
-                return {
-                  result: {
-                    token,
-                    claims: payload as Record<string, unknown>,
-                    email,
-                  },
-                };
+                return { result: { token, email, userinfo } };
               },
             }),
             async signInResolver({ result }, ctx) {
-              const groups = Array.isArray(result.claims.groups)
-                ? (result.claims.groups as string[])
-                : [];
-              const userEntityRef = stringifyEntityRef({
-                kind: 'User',
-                namespace: DEFAULT_NAMESPACE,
-                name: result.email,
-              });
-              const ent = [
-                userEntityRef,
-                ...groups.map(g =>
-                  stringifyEntityRef({
-                    kind: 'Group',
-                    namespace: DEFAULT_NAMESPACE,
-                    name: g.toLowerCase(),
-                  }),
-                ),
-              ];
-              // Same pre-cache as the browser sign-in, so permission checks
-              // made without the IDP token header resolve this user.
-              try {
-                const base = await discovery.getBaseUrl('permission');
-                const { token: serviceToken } =
-                  await auth.getPluginRequestToken({
-                    onBehalfOf: await auth.getOwnServiceCredentials(),
-                    targetPluginId: 'permission',
-                  });
-                await fetch(`${base}/cache-capabilities`, {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${serviceToken}`,
-                  },
-                  body: JSON.stringify({
-                    userEntityRef,
-                    accessToken: result.token,
-                  }),
-                });
-              } catch (e) {
-                logger.warn(`Failed to pre-cache capabilities: ${e}`);
-              }
-              return ctx.issueToken({ claims: { sub: userEntityRef, ent } });
+              const claims = await resolveOpenChoreoSignIn(
+                {
+                  email: result.email,
+                  accessToken: result.token,
+                  userinfo: result.userinfo,
+                },
+                { logger, discovery, auth },
+              );
+              return ctx.issueToken({ claims });
             },
           }),
         });
