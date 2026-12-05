@@ -66,6 +66,15 @@ export function createThunderMcpBridge(
   const cache = new TokenCache();
   const parseJson = json({ limit: '5mb' });
 
+  // RFC 6750 / RFC 9728 challenge pointing MCP clients at the IDP sign-in.
+  const challenge = (path: string, error?: string) =>
+    [
+      'Bearer',
+      error ? ` error="${error}",` : '',
+      ` resource_metadata="${opts.backendBaseUrl}/.well-known/oauth-protected-resource${path}",`,
+      ` scope="${opts.scopes.join(' ')}"`,
+    ].join('');
+
   return (req, res, next) => {
     if (req.path === PRM_PREFIX || req.path.startsWith(`${PRM_PREFIX}/`)) {
       const key = req.path.slice(PRM_PREFIX.length).replace(/^\/+|\/+$/g, '');
@@ -84,14 +93,7 @@ export function createThunderMcpBridge(
 
     const match = /^Bearer\s+(.+)$/i.exec(req.headers.authorization ?? '');
     if (!match) {
-      res.setHeader(
-        'WWW-Authenticate',
-        `Bearer resource_metadata="${
-          opts.backendBaseUrl
-        }/.well-known/oauth-protected-resource${
-          req.path
-        }", scope="${opts.scopes.join(' ')}"`,
-      );
+      res.setHeader('WWW-Authenticate', challenge(req.path));
       next();
       return;
     }
@@ -118,6 +120,11 @@ export function createThunderMcpBridge(
           { headers: { Authorization: `Bearer ${idpToken}` } },
         );
         if (!r.ok) {
+          // The challenge makes MCP clients sign in to the IDP again.
+          res.setHeader(
+            'WWW-Authenticate',
+            challenge(req.path, 'invalid_token'),
+          );
           res.status(401).json({ error: 'invalid_token' });
           return;
         }
