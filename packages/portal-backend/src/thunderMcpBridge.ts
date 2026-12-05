@@ -16,11 +16,54 @@ export type ThunderMcpBridgeOptions = {
 
 const PRM_PREFIX = '/.well-known/oauth-protected-resource/api/mcp-actions/v1';
 const MCP_PREFIX = '/api/mcp-actions/v1';
+const MAX_CACHED_TOKENS = 1000;
+const REFRESH_MARGIN_MS = 30_000;
+
+/**
+ * Backstage tokens by IDP token hash. Entries close to expiry count as
+ * missing; when full, expired entries go first, then the oldest.
+ */
+export class TokenCache {
+  private readonly entries = new Map<
+    string,
+    { token: string; expMs: number }
+  >();
+
+  constructor(private readonly maxEntries = MAX_CACHED_TOKENS) {}
+
+  get size(): number {
+    return this.entries.size;
+  }
+
+  get(key: string, now = Date.now()): string | undefined {
+    const hit = this.entries.get(key);
+    if (!hit) return undefined;
+    if (hit.expMs < now + REFRESH_MARGIN_MS) {
+      this.entries.delete(key);
+      return undefined;
+    }
+    return hit.token;
+  }
+
+  set(key: string, token: string, expMs: number, now = Date.now()): void {
+    this.entries.delete(key);
+    if (this.entries.size >= this.maxEntries) {
+      for (const [k, v] of this.entries) {
+        if (v.expMs < now + REFRESH_MARGIN_MS) this.entries.delete(k);
+      }
+    }
+    while (this.entries.size >= this.maxEntries) {
+      const oldest = this.entries.keys().next().value as string;
+      this.entries.delete(oldest);
+    }
+    this.entries.set(key, { token, expMs });
+  }
+}
 
 export function createThunderMcpBridge(
   opts: ThunderMcpBridgeOptions,
 ): RequestHandler {
-  const cache = new Map<string, { token: string; expMs: number }>();
+  const cache = new TokenCache();
   const parseJson = json({ limit: '5mb' });
 
   return (req, res, next) => {
@@ -68,8 +111,8 @@ export function createThunderMcpBridge(
 
     (async () => {
       const key = createHash('sha256').update(idpToken).digest('hex');
-      let hit = cache.get(key);
-      if (!hit || hit.expMs < Date.now() + 30_000) {
+      let backstageToken = cache.get(key);
+      if (!backstageToken) {
         const r = await fetch(
           `${opts.internalBaseUrl}/api/auth/openchoreo-token/refresh`,
           { headers: { Authorization: `Bearer ${idpToken}` } },
@@ -81,13 +124,12 @@ export function createThunderMcpBridge(
         const body = (await r.json()) as {
           backstageIdentity: { token: string };
         };
-        const token = body.backstageIdentity.token;
-        const bsExp = (decodeJwt(token).exp ?? 0) * 1000;
+        backstageToken = body.backstageIdentity.token;
+        const bsExp = (decodeJwt(backstageToken).exp ?? 0) * 1000;
         const idpExp = (claims.exp ?? 0) * 1000;
-        hit = { token, expMs: Math.min(bsExp, idpExp) };
-        cache.set(key, hit);
+        cache.set(key, backstageToken, Math.min(bsExp, idpExp));
       }
-      req.headers.authorization = `Bearer ${hit.token}`;
+      req.headers.authorization = `Bearer ${backstageToken}`;
       req.headers['x-openchoreo-token'] = idpToken;
 
       if (req.method !== 'POST') {
