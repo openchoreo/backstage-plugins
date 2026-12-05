@@ -1,6 +1,6 @@
 import { makeStyles } from '@material-ui/core/styles';
 
-const DRAWER_WIDTH = 440;
+export const DRAWER_WIDTH = 440;
 
 export const useStyles = makeStyles(theme => ({
   drawerPaper: {
@@ -8,6 +8,12 @@ export const useStyles = makeStyles(theme => ({
     maxWidth: '90vw',
     display: 'flex',
     flexDirection: 'column',
+  },
+  // Half screen, from the header's resize button; never narrower than normal.
+  drawerHalf: {
+    width: '50vw',
+    minWidth: `min(${DRAWER_WIDTH}px, 90vw)`,
+    maxWidth: '100vw',
   },
   header: {
     display: 'flex',

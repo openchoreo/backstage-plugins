@@ -1273,8 +1273,12 @@ describe('AssistantChatDrawer hand-off from the live progress card', () => {
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
       writable: true,
+      // Listener methods too: the drawer's half-screen button watches the
+      // viewport width with useMediaQuery, which subscribes to the query.
       value: (query: string) => ({
         matches: allowed && query.includes('no-preference'),
+        addListener: () => {},
+        removeListener: () => {},
       }),
     });
 
@@ -1846,5 +1850,92 @@ describe('AssistantChatDrawer a saved check like the draft', () => {
       }),
     );
     expect(holder.lastRequest?.scope).not.toHaveProperty('checkId');
+  });
+});
+
+describe('AssistantChatDrawer resize', () => {
+  // The drawer's paper, the element the size classes go on.
+  const paper = () =>
+    screen
+      .getByRole('button', { name: 'Close assistant' })
+      .closest('.MuiDrawer-paper') as HTMLElement;
+  const resize = (name: string) =>
+    fireEvent.click(screen.getByRole('button', { name }));
+
+  // jsdom has no matchMedia: answer min-width queries for a set viewport width.
+  const originalMatchMedia = window.matchMedia;
+  const setViewportWidth = (width: number) => {
+    window.matchMedia = jest.fn().mockImplementation((query: string) => ({
+      matches: width >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0),
+      media: query,
+      onchange: null,
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+      dispatchEvent: jest.fn(),
+    }));
+  };
+  beforeEach(() => setViewportWidth(1280));
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it('switches between normal and half screen', () => {
+    render(<AssistantChatDrawer {...baseProps} />);
+    expect(paper().className).not.toMatch(/drawerHalf/);
+
+    resize('Expand to half screen');
+    expect(paper().className).toMatch(/drawerHalf/);
+
+    resize('Restore normal size');
+    expect(paper().className).not.toMatch(/drawerHalf/);
+    expect(
+      screen.getByRole('button', { name: 'Expand to half screen' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the size when the drawer is closed and opened again', () => {
+    const { rerender } = render(<AssistantChatDrawer {...baseProps} />);
+    resize('Expand to half screen');
+
+    rerender(<AssistantChatDrawer {...baseProps} open={false} />);
+    rerender(<AssistantChatDrawer {...baseProps} />);
+
+    expect(paper().className).toMatch(/drawerHalf/);
+    expect(
+      screen.getByRole('button', { name: 'Restore normal size' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the chat when resized', async () => {
+    render(<AssistantChatDrawer {...baseProps} />);
+    sendMessage('list things');
+    await fireStreamEvent({
+      type: 'done',
+      message: 'OK here is a list.',
+    } as StreamEvent);
+    await finishStream();
+
+    resize('Expand to half screen');
+    resize('Restore normal size');
+
+    expect(screen.getByText('list things')).toBeInTheDocument();
+    expect(screen.getByText('OK here is a list.')).toBeInTheDocument();
+  });
+
+  it('hides the button when half the screen is no wider than normal', () => {
+    setViewportWidth(881);
+    const { unmount } = render(<AssistantChatDrawer {...baseProps} />);
+    expect(
+      screen.getByRole('button', { name: 'Expand to half screen' }),
+    ).toBeInTheDocument();
+    unmount();
+
+    setViewportWidth(880);
+    render(<AssistantChatDrawer {...baseProps} />);
+    expect(
+      screen.queryByRole('button', { name: 'Expand to half screen' }),
+    ).not.toBeInTheDocument();
   });
 });
