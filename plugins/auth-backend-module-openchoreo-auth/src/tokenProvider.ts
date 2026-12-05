@@ -15,8 +15,6 @@ import {
 } from '@backstage/catalog-model';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
-// Prototype: turns a verified Thunder access token into a Backstage user
-// token, using the same identity mapping as the openchoreo-auth sign-in.
 type ThunderResult = {
   token: string;
   claims: Record<string, unknown>;
@@ -30,7 +28,15 @@ type ThunderContext = {
   userinfoUrl: string;
 };
 
-export const openchoreoTokenAuthModule = createBackendModule({
+/**
+ * Backstage auth provider `openchoreo-token`: turns a verified OpenChoreo IDP
+ * access token into a Backstage user token, so MCP clients that sign in with
+ * the IDP can call Backstage MCP actions as that user.
+ *
+ * Active only when `auth.providers.openchoreo-token` is configured and
+ * `openchoreo.features.auth.enabled` is not false.
+ */
+export const OpenChoreoTokenAuthModule = createBackendModule({
   pluginId: 'auth',
   moduleId: 'openchoreo-token-provider',
   register(reg) {
@@ -38,10 +44,18 @@ export const openchoreoTokenAuthModule = createBackendModule({
       deps: {
         providers: authProvidersExtensionPoint,
         logger: coreServices.logger,
+        rootConfig: coreServices.rootConfig,
         discovery: coreServices.discovery,
         auth: coreServices.auth,
       },
-      async init({ providers, logger, discovery, auth }) {
+      async init({ providers, logger, rootConfig, discovery, auth }) {
+        const authEnabled =
+          rootConfig.getOptionalBoolean('openchoreo.features.auth.enabled') ??
+          true;
+        if (!authEnabled) {
+          return;
+        }
+
         providers.registerProvider({
           providerId: 'openchoreo-token',
           factory: createProxyAuthProviderFactory({
