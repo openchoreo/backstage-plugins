@@ -1,0 +1,34 @@
+# Prototype: expose portal actions over MCP to clients holding a Thunder
+# access token (for example user_mcp_client tokens).
+#
+# Merge into app-config.local.yaml (see app-config.local.yaml.example).
+# Thunder must also register the MCP URL below as a resource server:
+#   http://localhost:7007/api/mcp-actions/v1/agents
+
+backend:
+  actions:
+    pluginSources: [tech-insights, catalog, scaffolder, search, auth]
+
+auth:
+  providers:
+    # Thunder access token -> Backstage user token. Enables the MCP bridge.
+    openchoreo-token:
+      issuer: http://thunder.openchoreo.localhost:8080
+      jwksUrl: http://thunder.openchoreo.localhost:8080/oauth2/jwks
+      userinfoUrl: http://thunder.openchoreo.localhost:8080/oauth2/userinfo
+
+mcpActions:
+  servers:
+    agents:
+      name: OpenChoreo Portal
+      description: Portal catalog, templates, search and Scorecards for agents
+      filter:
+        include:
+          - id: 'catalog:*'
+          - id: 'scaffolder:*'
+          - id: 'search:*'
+          - id: 'auth:*'
+          - id: 'tech-insights:*'
+        exclude:
+          - id: 'catalog:register-entity'
+          - id: 'catalog:unregister-entity'
