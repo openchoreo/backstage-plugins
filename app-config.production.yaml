@@ -241,6 +241,17 @@ auth:
         tokenUrl: ${OPENCHOREO_AUTH_TOKEN_URL}
         scope: ${OPENCHOREO_AUTH_OIDC_SCOPE} # Defaults to 'openid profile email' if unset
 
+    # OpenChoreo IDP token -> Backstage user token, for MCP clients. Lets them
+    # call /api/mcp-actions/v1 with the same login as the control plane and
+    # observer MCP servers. Setting this block turns the MCP bridge on.
+    # The IDP must also know the portal MCP URL as a resource server.
+    # openchoreo-token:
+    #   issuer: ${OPENCHOREO_TOKEN_ISSUER}
+    #   jwksUrl: ${OPENCHOREO_TOKEN_JWKS_URL}
+    #   userinfoUrl: ${OPENCHOREO_TOKEN_USERINFO_URL}
+    #   # Optional: accepted token audiences; unset accepts any audience
+    #   # audiences: [${OPENCHOREO_TOKEN_AUDIENCE}]
+
     # Guest provider - used when openchoreo.features.auth.enabled is false
     # Allows users to access the portal without authentication (demo/development mode)
     # The guest key itself must stay present even when auth is enabled — the
