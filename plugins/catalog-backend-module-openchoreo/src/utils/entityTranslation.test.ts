@@ -1004,6 +1004,51 @@ describe('translateComponentToEntity — repository annotations', () => {
   });
 });
 
+describe('translateNewComponentToEntity — spec.workflow', () => {
+  type Component = Parameters<typeof translateNewComponentToEntity>[0];
+  type Workflow = NonNullable<Component['spec']>['workflow'];
+
+  const translate = (workflow?: Workflow) =>
+    translateNewComponentToEntity(
+      {
+        metadata: { name: 'api', namespace: 'finance' },
+        spec: {
+          componentType: { kind: 'ComponentType', name: 'deployment/service' },
+          owner: { projectName: 'analytics' },
+          autoDeploy: false,
+          ...(workflow && { workflow }),
+        },
+      },
+      'finance',
+      'analytics',
+      'group:default/owner',
+      {
+        providerName: 'openchoreo-provider',
+        defaultOwner: 'group:default/owner',
+        componentTypeUtils: { generateTags: () => [] } as any,
+      },
+    );
+
+  it('publishes only the workflow name', () => {
+    const entity = translate({
+      kind: 'ClusterWorkflow',
+      name: 'build',
+      parameters: { branch: 'main' },
+    });
+
+    expect(entity.spec?.workflow).toEqual({ name: 'build' });
+  });
+
+  it('omits the workflow field when no workflow is configured', () => {
+    expect(translate().spec).not.toHaveProperty('workflow');
+  });
+
+  it('omits a workflow with a blank name', () => {
+    const entity = translate({ kind: 'Workflow', name: ' ' });
+    expect(entity.spec).not.toHaveProperty('workflow');
+  });
+});
+
 describe('translateNewComponentToEntity — spec.dependsOn', () => {
   const ctx = {
     providerName: 'openchoreo-provider',
