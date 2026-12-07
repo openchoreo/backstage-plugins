@@ -1,5 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { JSONSchema7 } from 'json-schema';
+import { getDefaultFormState } from '@rjsf/utils';
+import validator from '@rjsf/validator-ajv8';
 import { Entity } from '@backstage/catalog-model';
 import { useApi } from '@backstage/core-plugin-api';
 import { useReleaseLine } from '@openchoreo/backstage-plugin-react';
@@ -380,17 +382,28 @@ export function useOverridesData(
    * RJSF fills schema defaults (e.g. `enabled: true`) when a trait's form
    * mounts. When the backend has no overrides for that trait, the first
    * onChange becomes its initial state so the defaults are not a change.
+   * RJSF only fires that mount onChange when it fills defaults, so a trait
+   * without defaults skips this and its first onChange stays a user edit.
    */
   const handleSetTraitFormData = useCallback(
     (traitName: string, data: Record<string, unknown>) => {
       const isFirstChange = !formInitFlags.current.traits[traitName];
       formInitFlags.current.traits[traitName] = true;
-      if (isFirstChange && !hasActualTraitEnvironmentConfigsMap[traitName]) {
+      const schema = traitSchemasMap[traitName];
+      const hasDefaults =
+        !!schema &&
+        Object.keys(getDefaultFormState(validator, schema, {}, schema) ?? {})
+          .length > 0;
+      if (
+        isFirstChange &&
+        hasDefaults &&
+        !hasActualTraitEnvironmentConfigsMap[traitName]
+      ) {
         setInitialTraitFormDataMap(prev => ({ ...prev, [traitName]: data }));
       }
       setTraitFormDataMap(prev => ({ ...prev, [traitName]: data }));
     },
-    [hasActualTraitEnvironmentConfigsMap],
+    [hasActualTraitEnvironmentConfigsMap, traitSchemasMap],
   );
 
   /**
