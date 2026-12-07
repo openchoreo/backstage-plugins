@@ -222,8 +222,9 @@ on the counts and checks on coverage are therefore separate:
 | Dependabot alerts are readable      | `githubDependabotResolved` equal true            | Fails                         |
 | Secret scanning alerts are readable | `githubSecretScanningResolved` equal true        | Fails                         |
 
-A component whose repository is on a host without credentials has no facts at all, so every check
-in the table gives no result for it.
+A component whose repository is on a host without credentials gets no new facts. Its checks keep
+the results of the facts collected before the credentials were removed until those expire with the
+retriever's `timeToLive`, and from then on every check in the table gives no result for it.
 
 ```json
 {
