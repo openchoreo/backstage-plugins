@@ -27,6 +27,8 @@ const GOLD = 3;
 const DEPLOYMENT = 'openchoreoDeploymentFactRetriever';
 const COMPONENT_TYPE_FACTS = 'openchoreoComponentTypeFactRetriever';
 const GITHUB = 'githubRepositoryFactRetriever';
+const BUILD = 'openchoreoBuildFactRetriever';
+const ALERTING = 'openchoreoAlertingFactRetriever';
 
 /**
  * @param {string} fact
@@ -167,36 +169,6 @@ const checks = [
     },
   },
   {
-    id: 'openchoreo-starter-gh-codeowners',
-    name: 'CODEOWNERS file exists',
-    description:
-      'The build branch has a CODEOWNERS file in .github/, the repository root or docs/.',
-    factIds: [GITHUB],
-    filter: COMPONENT,
-    metadata: {
-      rank: BRONZE,
-      category: 'Security',
-      solution:
-        'Add a CODEOWNERS file to .github/, the repository root or docs/.',
-    },
-    rule: rule('githubHasCodeowners', 'equal', true),
-  },
-  {
-    id: 'openchoreo-starter-gh-security-policy',
-    name: 'Security policy exists',
-    description:
-      "The repository has a SECURITY.md, or the owner's public .github repository has a default one.",
-    factIds: [GITHUB],
-    filter: COMPONENT,
-    metadata: {
-      rank: SILVER,
-      category: 'Documentation',
-      solution:
-        "Add a SECURITY.md to the repository, or a default one to the owner's .github repository.",
-    },
-    rule: rule('githubHasSecurityPolicy', 'equal', true),
-  },
-  {
     id: 'openchoreo-starter-gh-approving-review',
     name: 'Requires an approving review',
     description:
@@ -210,6 +182,97 @@ const checks = [
         'Require at least one approving review in the branch protection rule or a ruleset.',
     },
     rule: rule('githubRequiredApprovingReviewCount', 'greaterThanInclusive', 1),
+  },
+  {
+    id: 'openchoreo-starter-build-succeeded',
+    name: 'Latest build succeeded',
+    description: 'The newest finished build of the line succeeded.',
+    factIds: [BUILD],
+    filter: COMPONENT,
+    metadata: {
+      rank: BRONZE,
+      category: 'Reliability',
+      solution: 'Fix what failed in the latest build and build again.',
+    },
+    rule: rule('openchoreoBuildLastSucceeded', 'equal', true),
+  },
+  {
+    id: 'openchoreo-starter-production-ready',
+    name: 'Production deployments are ready',
+    description:
+      "The release binding in every production environment the line is deployed to reports Ready. A line that isn't deployed to production passes.",
+    factIds: [DEPLOYMENT],
+    filter: COMPONENT,
+    metadata: {
+      rank: SILVER,
+      category: 'Reliability',
+      solution:
+        "Check the release binding's conditions in each production environment and fix what keeps it from becoming ready.",
+    },
+    rule: {
+      conditions: {
+        any: [
+          {
+            fact: 'openchoreoEnvironmentDeployments',
+            path: '$[*].isProduction',
+            operator: 'everyFact:equal',
+            value: false,
+          },
+          {
+            fact: 'openchoreoEnvironmentDeployments',
+            path: '$[?(@.isProduction)].isReady',
+            operator: 'everyFact:equal',
+            value: true,
+          },
+        ],
+      },
+    },
+  },
+  {
+    id: 'openchoreo-starter-alert-rules',
+    name: 'Alert rules are configured',
+    description:
+      'The component, its component type or the release line configures at least one trait that creates an alert rule.',
+    factIds: [ALERTING],
+    filter: COMPONENT,
+    metadata: {
+      rank: SILVER,
+      category: 'Observability',
+      solution:
+        'Add an alert rule trait to the component, its component type or the release line.',
+    },
+    rule: rule('openchoreoConfiguredAlertRuleCount', 'greaterThanInclusive', 1),
+  },
+  {
+    id: 'openchoreo-starter-no-production-incidents',
+    name: 'No unacknowledged production incidents',
+    description:
+      "No incident triggered in the last 30 days in a production environment with observability is still unacknowledged. A line whose production environments lack observability passes when another of its environments has it. A line with no observability, or whose observers haven't all returned their counts, shows no result.",
+    factIds: [ALERTING],
+    filter: COMPONENT,
+    metadata: {
+      rank: GOLD,
+      category: 'Reliability',
+      solution:
+        'Acknowledge or resolve the open incidents in each production environment.',
+    },
+    rule: {
+      conditions: {
+        all: [
+          {
+            fact: 'openchoreoAlertCountsResolved',
+            operator: 'equal',
+            value: true,
+          },
+          {
+            fact: 'openchoreoEnvironmentAlerts',
+            path: '$[?(@.isProduction && @.hasObservability)].unacknowledgedIncidentsLast30Days',
+            operator: 'not:someFact:greaterThan',
+            value: 0,
+          },
+        ],
+      },
+    },
   },
 ];
 
