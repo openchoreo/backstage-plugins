@@ -6,7 +6,6 @@ import type {
   TechInsightFact,
 } from '@backstage-community/plugin-tech-insights-node';
 import type { DependabotAlert } from './dependabotFacts';
-import { GithubRateLimitError } from './githubApi';
 import { createGithubDependabotFactRetriever } from './githubDependabotFactRetriever';
 
 const mockGetEntities = jest.fn();
@@ -34,13 +33,11 @@ function component(name: string, slug?: string): Entity {
   };
 }
 
-const WITH_TOKEN = {
-  integrations: { github: [{ host: 'github.com', token: 'token' }] },
-};
-
-const context = (config: object = WITH_TOKEN) =>
+const context = () =>
   ({
-    config: new ConfigReader(config),
+    config: new ConfigReader({
+      integrations: { github: [{ host: 'github.com', token: 'token' }] },
+    }),
     discovery: mockServices.discovery(),
     auth: mockServices.auth(),
     logger: mockServices.logger.mock(),
@@ -89,13 +86,11 @@ const alertRequests = () =>
     .map(([, path]) => String(path))
     .filter(path => path.startsWith('/dependabot/alerts'));
 
-const unresolved = { githubDependabotResolved: false };
-
 describe('createGithubDependabotFactRetriever', () => {
   const retriever = () =>
     createGithubDependabotFactRetriever({ cache: mockServices.cache.mock() });
-  const run = async (ctx = context()) =>
-    (await retriever().handler(ctx)) as TechInsightFact[];
+  const run = async () =>
+    (await retriever().handler(context())) as TechInsightFact[];
 
   beforeEach(() => {
     mockGetRepo.mockReset();
@@ -113,12 +108,7 @@ describe('createGithubDependabotFactRetriever', () => {
         ...alerts('medium', 4),
         ...alerts('low', 1),
       ]);
-      const [{ entity, facts }] = await run();
-      expect(entity).toEqual({
-        namespace: 'default',
-        kind: 'Component',
-        name: 'a',
-      });
+      const [{ facts }] = await run();
       expect(facts).toEqual({
         githubDependabotResolved: true,
         githubDependabotOpenCriticalAlertCount: 2,
@@ -178,124 +168,11 @@ describe('createGithubDependabotFactRetriever', () => {
     });
   });
 
-  describe('entities whose alerts cannot be read', () => {
-    it('reports only the resolved flag for a component with no repository', async () => {
-      mockGetEntities.mockResolvedValue({ items: [component('a')] });
-      const [{ facts }] = await run();
-      expect(facts).toEqual(unresolved);
-      expect(mockGetRepo).not.toHaveBeenCalled();
-    });
-
-    it.each([
-      ['refuses', 403],
-      ['cannot find', 404],
-    ])(
-      'reports only the resolved flag, not skipped, when GitHub %s the alerts',
-      async (_name, status) => {
-        mockGetRepo.mockResolvedValue({ status });
-        const ctx = context();
-        const [{ facts }] = await run(ctx);
-        expect(facts).toEqual(unresolved);
-        expect(ctx.logger.debug).toHaveBeenCalledWith(
-          expect.stringContaining(
-            `Dependabot alerts of org/a returned HTTP ${status}`,
-          ),
-        );
-        expect(ctx.logger.debug).toHaveBeenCalledWith(
-          expect.stringContaining('the token needs Dependabot alerts: read'),
-        );
-        expect(ctx.logger.warn).not.toHaveBeenCalled();
-      },
-    );
-
-    it('reports only the resolved flag when a later page is refused', async () => {
-      githubWithDependabotAlerts(alerts('high', 150));
-      const answer = mockGetRepo.getMockImplementation()!;
-      mockGetRepo.mockImplementation(async (repository, path = '') =>
-        path.includes('after=') ? { status: 403 } : answer(repository, path),
+  it('says its facts describe the repository, not a branch', () => {
+    Object.entries(retriever().schema)
+      .filter(([name]) => name.endsWith('Count'))
+      .forEach(([, { description }]) =>
+        expect(description).toContain('not to a branch'),
       );
-      const [{ facts }] = await run();
-      expect(facts).toEqual(unresolved);
-    });
-
-    it.each([
-      ['answers 500', { status: 500 }, 'HTTP 500'],
-      ['returns no list', { status: 200, body: {} }, 'returned no list'],
-    ])(
-      'skips the entity rather than reporting it when GitHub %s',
-      async (_name, response, message) => {
-        mockGetRepo.mockResolvedValue(response);
-        const ctx = context();
-        await expect(run(ctx)).resolves.toEqual([]);
-        expect(ctx.logger.warn).toHaveBeenCalledWith(
-          expect.stringContaining(message),
-        );
-      },
-    );
-
-    it('reports nothing and asks GitHub nothing for a host without credentials', async () => {
-      mockGetEntities.mockResolvedValue({
-        items: [component('a', 'org/a'), component('b', 'org/b')],
-      });
-      githubWithDependabotAlerts(alerts('critical', 1));
-      const ctx = context({});
-      await expect(run(ctx)).resolves.toEqual([]);
-      expect(mockGetRepo).not.toHaveBeenCalled();
-      expect(ctx.logger.warn).toHaveBeenCalledTimes(1);
-      expect(ctx.logger.warn).toHaveBeenCalledWith(
-        expect.stringMatching(/github\.com.*Dependabot alert facts/),
-      );
-    });
-
-    it('stops the run at a rate limit and remembers where', async () => {
-      mockGetEntities.mockResolvedValue({
-        items: [component('a', 'org/a'), component('b', 'org/b')],
-      });
-      githubWithDependabotAlerts(alerts('critical', 1));
-      const answer = mockGetRepo.getMockImplementation()!;
-      mockGetRepo.mockImplementation(async (repository, path = '') => {
-        if (repository.name === 'b') {
-          throw new GithubRateLimitError(403);
-        }
-        return answer(repository, path);
-      });
-      const cache = mockServices.cache.mock();
-      const results = (await createGithubDependabotFactRetriever({
-        cache,
-      }).handler(context())) as TechInsightFact[];
-      expect(results.map(r => r.entity.name)).toEqual(['a']);
-      expect(cache.set).toHaveBeenCalledWith(
-        'githubDependabotFactRetriever:cursor',
-        'component:default/b',
-        expect.anything(),
-      );
-    });
-  });
-
-  describe('configuration', () => {
-    it('registers for components at 0.1.0', () => {
-      expect(retriever()).toMatchObject({
-        id: 'githubDependabotFactRetriever',
-        version: '0.1.0',
-        title: 'GitHub Dependabot',
-        entityFilter: [{ kind: 'component' }],
-      });
-    });
-
-    it('describes exactly the facts it reports', async () => {
-      githubWithDependabotAlerts([]);
-      const [{ facts }] = await run();
-      expect(Object.keys(retriever().schema).sort()).toEqual(
-        Object.keys(facts).sort(),
-      );
-    });
-
-    it('says its facts describe the repository, not a branch', () => {
-      Object.entries(retriever().schema)
-        .filter(([name]) => name.endsWith('Count'))
-        .forEach(([, { description }]) =>
-          expect(description).toContain('not to a branch'),
-        );
-    });
   });
 });

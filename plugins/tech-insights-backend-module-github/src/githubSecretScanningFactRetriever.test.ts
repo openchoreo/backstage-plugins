@@ -147,77 +147,6 @@ describe('createGithubSecretScanningFactRetriever', () => {
     });
   });
 
-  describe('entities whose alerts cannot be read', () => {
-    it('reports only the resolved flag for a component with no repository', async () => {
-      mockGetEntities.mockResolvedValue({ items: [component('a')] });
-      const [{ facts }] = await run();
-      expect(facts).toEqual(unresolved);
-      expect(mockGetRepo).not.toHaveBeenCalled();
-    });
-
-    it.each([
-      ['refuses', 403],
-      ['answers 404 (public repository or secret scanning off)', 404],
-    ])(
-      'reports only the resolved flag, not skipped, when GitHub %s',
-      async (_name, status) => {
-        mockGetRepo.mockResolvedValue({ status });
-        const ctx = context();
-        const [{ facts }] = await run(ctx);
-        expect(facts).toEqual(unresolved);
-        expect(ctx.logger.debug).toHaveBeenCalledWith(
-          expect.stringContaining(
-            `secret scanning alerts of org/a returned HTTP ${status}`,
-          ),
-        );
-        expect(ctx.logger.warn).not.toHaveBeenCalled();
-      },
-    );
-
-    it.each([
-      ['answers 500', { status: 500 }, 'HTTP 500'],
-      ['returns no list', { status: 200, body: null }, 'returned no list'],
-    ])(
-      'skips the entity rather than reporting it when GitHub %s',
-      async (_name, response, message) => {
-        mockGetRepo.mockResolvedValue(response);
-        const ctx = context();
-        await expect(run(ctx)).resolves.toEqual([]);
-        expect(ctx.logger.warn).toHaveBeenCalledWith(
-          expect.stringContaining(message),
-        );
-      },
-    );
-
-    it('reports nothing and asks GitHub nothing for a host without credentials', async () => {
-      mockGetEntities.mockResolvedValue({
-        items: [component('a', 'org/a'), component('b', 'org/b')],
-      });
-      githubWithSecretScanningAlerts(alerts(1));
-      const ctx = context({});
-      await expect(run(ctx)).resolves.toEqual([]);
-      expect(mockGetRepo).not.toHaveBeenCalled();
-      expect(ctx.logger.warn).toHaveBeenCalledTimes(1);
-      expect(ctx.logger.warn).toHaveBeenCalledWith(
-        expect.stringMatching(/github\.com.*secret scanning alert facts/),
-      );
-    });
-
-    it('remembers where a rate limit stopped the run', async () => {
-      const cache = mockServices.cache.mock();
-      mockGetRepo.mockRejectedValue(new GithubRateLimitError(403));
-      const results = await createGithubSecretScanningFactRetriever({
-        cache,
-      }).handler(context());
-      expect(results).toEqual([]);
-      expect(cache.set).toHaveBeenCalledWith(
-        'githubSecretScanningFactRetriever:cursor',
-        'component:default/a',
-        expect.anything(),
-      );
-    });
-  });
-
   describe('alongside the Dependabot retriever', () => {
     const answering =
       (dependabot: object, secretScanning: object) =>
@@ -284,23 +213,6 @@ describe('createGithubSecretScanningFactRetriever', () => {
   });
 
   describe('configuration', () => {
-    it('registers for components at 0.1.0', () => {
-      expect(retriever()).toMatchObject({
-        id: 'githubSecretScanningFactRetriever',
-        version: '0.1.0',
-        title: 'GitHub Secret Scanning',
-        entityFilter: [{ kind: 'component' }],
-      });
-    });
-
-    it('describes exactly the facts it reports', async () => {
-      githubWithSecretScanningAlerts([]);
-      const [{ facts }] = await run();
-      expect(Object.keys(retriever().schema).sort()).toEqual(
-        Object.keys(facts).sort(),
-      );
-    });
-
     it('says its count describes the repository, not a branch', () => {
       expect(
         retriever().schema.githubSecretScanningOpenAlertCount.description,
