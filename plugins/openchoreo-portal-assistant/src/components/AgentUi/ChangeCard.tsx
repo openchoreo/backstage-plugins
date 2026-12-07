@@ -171,7 +171,11 @@ export const RuleLine = createComponentImplementation(
             {mark}
           </Typography>
           {props.hint && (
-            <Typography variant="caption" color="textSecondary">
+            <Typography
+              variant="caption"
+              color="textSecondary"
+              className={classes.hint}
+            >
               {props.hint}
             </Typography>
           )}

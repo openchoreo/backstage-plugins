@@ -58,6 +58,8 @@ export const useCardStyles = makeStyles(theme => ({
   },
   section: {
     display: 'grid',
+    // One column as wide as the card: a long line wraps rather than widening it.
+    gridTemplateColumns: 'minmax(0, 1fr)',
     gap: theme.spacing(1),
     padding: theme.spacing(1.25, 1.75, 1.5),
     '& + &': { borderTop: `1px solid ${theme.palette.divider}` },
@@ -96,6 +98,7 @@ export const useCardStyles = makeStyles(theme => ({
     textAlign: 'right',
     minWidth: 0,
   },
+  hint: { overflowWrap: 'anywhere' },
   mark: { fontSize: 16, marginLeft: 4, verticalAlign: 'text-bottom' },
   pass: { color: theme.palette.success.main },
   fail: { color: theme.palette.error.main },
