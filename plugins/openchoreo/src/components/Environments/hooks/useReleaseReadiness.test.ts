@@ -146,16 +146,28 @@ describe('useReleaseReadiness', () => {
   });
 
   it.each([
-    [[], true, 'Run a build to create the workload for this component.'],
-    [[{}], false, 'No successful build yet.'],
+    [[], true, true, 'Run a build to create the workload for this component.'],
+    [
+      [{ status: 'Failed' }],
+      false,
+      true,
+      'Check the build status or retry a failed run.',
+    ],
+    [
+      [{ status: 'Succeeded' }],
+      false,
+      false,
+      'Workload configuration was not created automatically.',
+    ],
     [
       [{ image: 'example/image:tag' }],
+      false,
       false,
       'Workload configuration was not created automatically.',
     ],
   ])(
     'distinguishes missing-workload states for build history %j',
-    async (builds, needsFirstBuild, message) => {
+    async (builds, needsFirstBuild, showBuildLink, message) => {
       const client = {
         fetchWorkloadInfo: jest
           .fn()
@@ -171,28 +183,31 @@ describe('useReleaseReadiness', () => {
       await waitFor(() => expect(result.current.loading).toBe(false));
 
       expect(result.current.needsFirstBuild).toBe(needsFirstBuild);
+      expect(result.current.showBuildLink).toBe(showBuildLink);
       expect(result.current.canCreateRelease).toBe(false);
       expect(result.current.alertMessage).toContain(message);
     },
   );
 
-  it('allows a source release once an image-producing build and workload exist', async () => {
-    const client = {
-      fetchWorkloadInfo: jest.fn().mockResolvedValue({}),
-    };
-    mockFetchApi.fetch.mockResolvedValue(
-      okResponse([{ image: 'example/image:tag' }]),
-    );
-    const { result } = renderUseReleaseReadiness(
-      client,
-      undefined,
-      sourceEntity,
-    );
+  it.each([{ image: 'example/image:tag' }, { status: 'Succeeded' }])(
+    'allows a source release with a workload and build %j',
+    async build => {
+      const client = {
+        fetchWorkloadInfo: jest.fn().mockResolvedValue({}),
+      };
+      mockFetchApi.fetch.mockResolvedValue(okResponse([build]));
+      const { result } = renderUseReleaseReadiness(
+        client,
+        undefined,
+        sourceEntity,
+      );
 
-    await waitFor(() => expect(result.current.canCreateRelease).toBe(true));
-    expect(result.current.needsFirstBuild).toBe(false);
-    expect(result.current.alertMessage).toBeNull();
-  });
+      await waitFor(() => expect(result.current.canCreateRelease).toBe(true));
+      expect(result.current.needsFirstBuild).toBe(false);
+      expect(result.current.showBuildLink).toBe(false);
+      expect(result.current.alertMessage).toBeNull();
+    },
+  );
 
   it.each([403, 500])(
     'does not treat workload HTTP %s as a missing workload',
@@ -271,6 +286,7 @@ describe('useReleaseReadiness', () => {
     expect(result.current.isRefetching).toBe(true);
     expect(result.current.loading).toBe(false);
     expect(result.current.needsFirstBuild).toBe(true);
+    expect(result.current.showBuildLink).toBe(true);
 
     await act(async () => {
       finishRefresh(new Response(null, { status: 503 }));
@@ -280,6 +296,7 @@ describe('useReleaseReadiness', () => {
     expect(result.current.isRefetching).toBe(false);
     expect(result.current.isWorkloadMissing).toBe(true);
     expect(result.current.needsFirstBuild).toBe(false);
+    expect(result.current.showBuildLink).toBe(false);
     expect(result.current.canCreateRelease).toBe(false);
     expect(result.current.alertMessage).toContain(
       'Unable to load build history',

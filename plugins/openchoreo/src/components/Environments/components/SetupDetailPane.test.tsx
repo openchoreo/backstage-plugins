@@ -69,6 +69,7 @@ jest.mock('../hooks/useReleaseReadiness', () => ({
     alertMessage: null,
     alertSeverity: 'info',
     needsFirstBuild: false,
+    showBuildLink: false,
     isWorkloadMissing: false,
     isFromSource: false,
     refetch: mockRefetchReadiness,
@@ -230,13 +231,14 @@ describe('SetupDetailPane', () => {
     expect(onConfigureWorkload).toHaveBeenCalledTimes(1);
   });
 
-  it('disables Create release when readiness blocks it and surfaces the reason', async () => {
+  it('offers Go to Build and disables Create release when no build has succeeded', async () => {
     readinessOverride = {
       loading: false,
       canCreateRelease: false,
       alertMessage:
-        'Build your application first to generate a container image.',
+        'No successful build yet. Check the build status or retry a failed run.',
       alertSeverity: 'warning',
+      showBuildLink: true,
       isWorkloadMissing: true,
       isFromSource: true,
     };
@@ -247,11 +249,13 @@ describe('SetupDetailPane', () => {
       name: /create release/i,
     });
     expect(button).toBeDisabled();
-    expect(
-      screen.getByText(
-        'Build your application first to generate a container image.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Check the build status or retry a failed run.',
+    );
+    expect(screen.getByRole('link', { name: 'Go to Build' })).toHaveAttribute(
+      'href',
+      '/catalog/default/component/test-component/workflows',
+    );
   });
 
   it('enables Create release for an image-based component without a workload', async () => {
@@ -310,6 +314,7 @@ describe('SetupDetailPane', () => {
         alertMessage: 'Run a build to create the workload for this component.',
         alertSeverity: 'warning',
         needsFirstBuild: true,
+        showBuildLink: true,
         isWorkloadMissing: true,
         isFromSource: true,
       };

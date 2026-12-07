@@ -23,6 +23,7 @@ export interface UseReleaseReadinessResult {
   alertMessage: string | null;
   alertSeverity: ReleaseReadinessAlertSeverity;
   needsFirstBuild: boolean;
+  showBuildLink: boolean;
   isWorkloadMissing: boolean;
   isFromSource: boolean;
 }
@@ -102,7 +103,10 @@ export const useReleaseReadiness = (
   );
 
   const hasBuilds = Boolean(builds?.length);
-  const hasSuccessfulBuild = builds?.some(build => !!build.image) ?? false;
+  // A workflow can create the workload without annotating the run with its image.
+  const hasSuccessfulBuild =
+    builds?.some(build => build.status === 'Succeeded' || !!build.image) ??
+    false;
   const loading = workloadLoading || buildsLoading;
   const isRefetching = workloadRefetching || buildsRefetching;
   let lookupErrorMessage: string | null = null;
@@ -118,6 +122,13 @@ export const useReleaseReadiness = (
     isFromSource &&
     isWorkloadMissing &&
     builds?.length === 0;
+  const showBuildLink =
+    needsFirstBuild ||
+    (!loading &&
+      !lookupErrorMessage &&
+      isFromSource &&
+      hasBuilds &&
+      !hasSuccessfulBuild);
 
   const canCreateRelease =
     !loading &&
@@ -136,7 +147,7 @@ export const useReleaseReadiness = (
         return 'Build your application first to generate a container image.';
       }
       if (!hasSuccessfulBuild) {
-        return 'No successful build yet. Re-run the build workflow to generate a container image.';
+        return 'No successful build yet. Check the build status or retry a failed run.';
       }
       if (hasSuccessfulBuild && !hasWorkload) {
         return 'Workload configuration was not created automatically. Please re-run the build workflow or contact support.';
@@ -168,6 +179,7 @@ export const useReleaseReadiness = (
     alertMessage,
     alertSeverity,
     needsFirstBuild,
+    showBuildLink,
     isWorkloadMissing,
     isFromSource,
   };

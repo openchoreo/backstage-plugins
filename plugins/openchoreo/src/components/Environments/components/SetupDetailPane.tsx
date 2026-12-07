@@ -272,7 +272,7 @@ export const SetupDetailPane = ({
     <Alert
       severity={readiness.alertSeverity}
       action={
-        readiness.needsFirstBuild ? (
+        readiness.showBuildLink ? (
           <Link
             component={RouterLink}
             to={`${pagePath}/workflows`}
