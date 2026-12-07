@@ -146,28 +146,51 @@ describe('useReleaseReadiness', () => {
   });
 
   it.each([
-    [[], true, true, 'Run a build to create the workload for this component.'],
+    [
+      [],
+      true,
+      true,
+      'Run a build to create the workload for this component.',
+      'warning',
+    ],
+    [
+      [{ status: 'Pending' }],
+      false,
+      true,
+      'A build is queued or running.',
+      'info',
+    ],
+    [
+      [{ status: 'Running' }, { status: 'Failed' }],
+      false,
+      true,
+      'A build is queued or running.',
+      'info',
+    ],
     [
       [{ status: 'Failed' }],
       false,
       true,
       'Check the build status or retry a failed run.',
+      'warning',
     ],
     [
       [{ status: 'Succeeded' }],
       false,
       false,
       'Workload configuration was not created automatically.',
+      'error',
     ],
     [
       [{ image: 'example/image:tag' }],
       false,
       false,
       'Workload configuration was not created automatically.',
+      'error',
     ],
   ])(
     'distinguishes missing-workload states for build history %j',
-    async (builds, needsFirstBuild, showBuildLink, message) => {
+    async (builds, needsFirstBuild, showBuildLink, message, severity) => {
       const client = {
         fetchWorkloadInfo: jest
           .fn()
@@ -186,6 +209,7 @@ describe('useReleaseReadiness', () => {
       expect(result.current.showBuildLink).toBe(showBuildLink);
       expect(result.current.canCreateRelease).toBe(false);
       expect(result.current.alertMessage).toContain(message);
+      expect(result.current.alertSeverity).toBe(severity);
     },
   );
 

@@ -107,6 +107,10 @@ export const useReleaseReadiness = (
   const hasSuccessfulBuild =
     builds?.some(build => build.status === 'Succeeded' || !!build.image) ??
     false;
+  const hasActiveBuild =
+    builds?.some(
+      build => build.status === 'Pending' || build.status === 'Running',
+    ) ?? false;
   const loading = workloadLoading || buildsLoading;
   const isRefetching = workloadRefetching || buildsRefetching;
   let lookupErrorMessage: string | null = null;
@@ -147,6 +151,9 @@ export const useReleaseReadiness = (
         return 'Build your application first to generate a container image.';
       }
       if (!hasSuccessfulBuild) {
+        if (hasActiveBuild) {
+          return 'A build is queued or running. Check its status before creating a release.';
+        }
         return 'No successful build yet. Check the build status or retry a failed run.';
       }
       if (hasSuccessfulBuild && !hasWorkload) {
@@ -163,8 +170,9 @@ export const useReleaseReadiness = (
     if (loading) return 'info';
     if (lookupErrorMessage) return 'error';
     if (isFromSource && hasSuccessfulBuild && !hasWorkload) return 'error';
-    if (isFromSource && !hasBuilds) return 'warning';
-    if (isFromSource && !hasSuccessfulBuild) return 'warning';
+    if (isFromSource && !hasSuccessfulBuild) {
+      return hasActiveBuild ? 'info' : 'warning';
+    }
     return 'info';
   })();
 
