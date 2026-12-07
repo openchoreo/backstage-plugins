@@ -205,6 +205,15 @@ techInsights:
     githubRepositoryFactRetriever:
       cadence: '0 2 * * *'
       lifecycle: { timeToLive: { days: 7 } }
+    githubCodeScanningFactRetriever:
+      cadence: '0 */6 * * *'
+      lifecycle: { timeToLive: { days: 3 } }
+    githubDependabotFactRetriever:
+      cadence: '0 */6 * * *'
+      lifecycle: { timeToLive: { days: 3 } }
+    githubSecretScanningFactRetriever:
+      cadence: '0 */6 * * *'
+      lifecycle: { timeToLive: { days: 3 } }
     openchoreoComponentTypeFactRetriever:
       cadence: '0 * * * *'
       lifecycle: { timeToLive: { days: 1 } }

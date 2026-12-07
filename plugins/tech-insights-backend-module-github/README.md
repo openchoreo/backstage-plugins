@@ -48,8 +48,12 @@ techInsights:
 
 Credentials come from `integrations.github`: a GitHub App installation for the repository owner
 when one is configured, else the host's token. Without credentials GitHub allows 60 requests an
-hour, which covers only a few repositories. Components and release lines that share a repository
-share its requests within a run, and a request that takes longer than 30 seconds skips that entity.
+hour, which covers only a few repositories. The code scanning, Dependabot and secret scanning
+retrievers below need credentials and skip hosts without them, so they don't spend that allowance.
+A host with only a GitHub App counts as having credentials, so install the App for every repository
+owner. A repository whose owner has no installation is read without credentials.
+Components and release lines that share a repository share its requests within a run, and a
+request that takes longer than 30 seconds skips that entity.
 
 When a run hits the rate limit, it stops and the next run starts at the entity where it stopped.
 That position is kept in the plugin cache, so with the default in-memory store it's per replica
@@ -124,7 +128,9 @@ ask whether it ran, and for each scanner that did, one per hundred open alerts (
 The credentials need read access to code scanning alerts: the **Code scanning alerts** read
 permission for a GitHub App or a fine-grained token, or the `security_events` scope for a classic
 token (`public_repo` covers public repositories only). GitHub refuses code scanning requests without
-credentials even for a public repository, answering HTTP 401, so every component is then skipped.
+credentials even for a public repository, answering HTTP 401, so a repository on a host with no
+token or GitHub App under `integrations.github` gets no code scanning facts at all and costs no
+request. Each run logs one warning for each such host.
 
 Only CodeQL is read by default. To add scanners, list every scanner, CodeQL included, and set
 `schemaVersion` to 2 or more (1 is the schema of the default, so the backend fails to start on 1).
@@ -152,3 +158,82 @@ lowercase letter and contain only letters and digits. `dependabot` and `secretSc
 for the facts of GitHub's other security features. `toolName` is the tool's name as GitHub's code
 scanning page shows it, and `label` is used in fact descriptions. The backend fails to start on an
 invalid or reserved `id`, or on an `id` or `toolName` listed twice.
+
+## Dependabot and secret scanning
+
+Two more retrievers, `githubDependabotFactRetriever` and `githubSecretScanningFactRetriever`, read
+the open alerts of each component's repository. GitHub lists these alerts for the whole repository
+and takes no branch or ref, so unlike code scanning their facts describe the repository's alerts,
+not the branch the component builds from.
+
+| Fact                                     | Type    | Meaning                                                             |
+| ---------------------------------------- | ------- | ------------------------------------------------------------------- |
+| `githubDependabotResolved`               | boolean | Whether the repository's Dependabot alerts could be read            |
+| `githubDependabotOpenCriticalAlertCount` | integer | Open Dependabot alerts whose advisory severity is critical          |
+| `githubDependabotOpenHighAlertCount`     | integer | Open Dependabot alerts whose advisory severity is high              |
+| `githubDependabotOpenAlertCount`         | integer | All open Dependabot alerts                                          |
+| `githubSecretScanningResolved`           | boolean | Whether the repository's secret scanning alerts could be read       |
+| `githubSecretScanningOpenAlertCount`     | integer | All open secret scanning alerts, which have no severity to count by |
+
+When a retriever can't read the alerts, it reports only its resolved fact, as false, and leaves its
+counts out. That covers a component that names no GitHub repository the portal can read, and a
+repository for which GitHub answers HTTP 403 or 404: the feature is off for the repository or the
+credentials lack access to it, and for secret scanning, the repository is public. The causes aren't
+told apart. The two retrievers are independent, so alerts of one kind that can't be read leave the
+other's facts as they are. A rate limit stops the run, and the next run starts at the component
+where it stopped, as described above. Any other error, such as a server error, skips the component,
+which keeps its previous facts until they expire.
+
+```yaml
+techInsights:
+  factRetrievers:
+    githubDependabotFactRetriever:
+      cadence: '0 */6 * * *'
+      lifecycle: { timeToLive: { days: 3 } }
+    githubSecretScanningFactRetriever:
+      cadence: '0 */6 * * *'
+      lifecycle: { timeToLive: { days: 3 } }
+```
+
+Each retriever costs a component one request per hundred open alerts, at least one.
+
+The credentials need read access to each kind of alert:
+
+- Dependabot: the permission GitHub calls **Dependabot alerts** (read) for a GitHub App or a
+  fine-grained token, or the `security_events` scope for a classic token (`public_repo` covers
+  public repositories only).
+- Secret scanning: the permission GitHub calls **Secret scanning alerts** (read) for a GitHub App
+  or a fine-grained token, or the `repo` or `security_events` scope for a classic token. GitHub
+  only lists secret scanning alerts to a user who administers the repository or its organization,
+  so a user's token also needs that role.
+
+GitHub refuses both listings without credentials, so as with code scanning, a repository on a host
+with no token or GitHub App gets none of these facts, not even the resolved one, and costs no
+request. Each run logs one warning for each such host.
+
+jsonfc skips a rule when any fact it reads is missing, so a rule that combines a resolved fact with
+a count gives no result for a component whose alerts can't be read, rather than failing it. Checks
+on the counts and checks on coverage are therefore separate:
+
+| Check                               | Rule                                             | When the alerts can't be read |
+| ----------------------------------- | ------------------------------------------------ | ----------------------------- |
+| No open critical Dependabot alerts  | `githubDependabotOpenCriticalAlertCount` equal 0 | No result                     |
+| No open secret scanning alerts      | `githubSecretScanningOpenAlertCount` equal 0     | No result                     |
+| Dependabot alerts are readable      | `githubDependabotResolved` equal true            | Fails                         |
+| Secret scanning alerts are readable | `githubSecretScanningResolved` equal true        | Fails                         |
+
+A component whose repository is on a host without credentials gets no new facts. Its checks keep
+the results of the facts collected before the credentials were removed until those expire with the
+retriever's `timeToLive`, and from then on every check in the table gives no result for it.
+
+```json
+{
+  "all": [
+    {
+      "fact": "githubDependabotOpenCriticalAlertCount",
+      "operator": "equal",
+      "value": 0
+    }
+  ]
+}
+```

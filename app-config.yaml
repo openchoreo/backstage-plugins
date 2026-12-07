@@ -587,6 +587,14 @@ techInsights:
       cadence: '0 */6 * * *'
       initialDelay: { seconds: 40 }
       lifecycle: { timeToLive: { days: 3 } }
+    githubDependabotFactRetriever:
+      cadence: '0 */6 * * *'
+      initialDelay: { seconds: 50 }
+      lifecycle: { timeToLive: { days: 3 } }
+    githubSecretScanningFactRetriever:
+      cadence: '0 */6 * * *'
+      initialDelay: { seconds: 60 }
+      lifecycle: { timeToLive: { days: 3 } }
     openchoreoComponentTypeFactRetriever:
       cadence: '0 * * * *'
       initialDelay: { seconds: 20 }
