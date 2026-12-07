@@ -11,12 +11,30 @@ import {
 import { AuthenticationError } from '@backstage/errors';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { OpenChoreoSignInInput, resolveOpenChoreoSignIn } from './signIn';
+import { extractProfileFromPayload } from './oidcAuthenticator';
+import { OpenChoreoTokenPayload } from './jwtUtils';
 
 type ThunderResult = {
   token: string;
   email?: string;
   userinfo?: OpenChoreoSignInInput['userinfo'];
 };
+
+/**
+ * The Backstage user name for a verified IDP token: chosen as at browser
+ * sign-in, so both give the same user, with the userinfo email as a last
+ * resort.
+ */
+export function tokenUserEmail(
+  payload: OpenChoreoTokenPayload,
+  userinfo?: { email?: unknown },
+): string | undefined {
+  const fromToken = extractProfileFromPayload(payload).email;
+  if (fromToken) return fromToken;
+  return typeof userinfo?.email === 'string' && userinfo.email
+    ? userinfo.email
+    : undefined;
+}
 
 type ThunderContext = {
   issuer: string;
@@ -98,15 +116,13 @@ export const OpenChoreoTokenAuthModule = createBackendModule({
                 if (res.ok) {
                   userinfo = await res.json();
                 }
-                let email: string | undefined;
-                if (typeof payload.email === 'string') {
-                  email = payload.email;
-                } else if (typeof userinfo?.email === 'string') {
-                  email = userinfo.email;
-                }
+                const email = tokenUserEmail(
+                  payload as OpenChoreoTokenPayload,
+                  userinfo,
+                );
                 if (!email) {
                   throw new AuthenticationError(
-                    'Neither the token nor userinfo carries an email',
+                    'Neither the token nor userinfo identifies the user',
                   );
                 }
                 return { result: { token, email, userinfo } };

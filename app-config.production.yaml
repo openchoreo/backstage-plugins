@@ -243,7 +243,8 @@ auth:
 
     # OpenChoreo IDP token -> Backstage user token, for MCP clients. Lets them
     # call /api/mcp-actions/v1 with the same login as the control plane and
-    # observer MCP servers. Setting this block turns the MCP bridge on.
+    # observer MCP servers. Setting this block turns the MCP bridge on
+    # (unless openchoreo.features.auth.enabled is false).
     # The IDP must also know the portal MCP URL as a resource server.
     # openchoreo-token:
     #   issuer: ${OPENCHOREO_TOKEN_ISSUER}

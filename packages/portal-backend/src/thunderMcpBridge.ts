@@ -1,13 +1,14 @@
 import { RequestHandler, json } from 'express';
 import { createHash } from 'node:crypto';
 import { decodeJwt } from 'jose';
+import type { DiscoveryService } from '@backstage/backend-plugin-api';
 
 export type ThunderMcpBridgeOptions = {
   issuer: string;
   /** Public URL of the backend, advertised to MCP clients. */
   backendBaseUrl: string;
-  /** URL this backend answers on from inside its own process, for the token swap. */
-  internalBaseUrl: string;
+  /** Finds the auth backend's internal URL for the token swap. */
+  discovery: Pick<DiscoveryService, 'getBaseUrl'>;
   scopes: string[];
 };
 
@@ -125,10 +126,10 @@ export function createThunderMcpBridge(
       const key = createHash('sha256').update(idpToken).digest('hex');
       let backstageToken = cache.get(key);
       if (!backstageToken) {
-        const r = await fetch(
-          `${opts.internalBaseUrl}/api/auth/openchoreo-token/refresh`,
-          { headers: { Authorization: `Bearer ${idpToken}` } },
-        );
+        const authBaseUrl = await opts.discovery.getBaseUrl('auth');
+        const r = await fetch(`${authBaseUrl}/openchoreo-token/refresh`, {
+          headers: { Authorization: `Bearer ${idpToken}` },
+        });
         if (!r.ok) {
           // The challenge makes MCP clients sign in to the IDP again.
           res.setHeader(
@@ -160,8 +161,12 @@ export function createThunderMcpBridge(
         }
         const messages = Array.isArray(req.body) ? req.body : [req.body];
         for (const m of messages) {
-          const name: string = m?.params?.name ?? '';
-          if (m?.method === 'tools/call' && /execute-template$/.test(name)) {
+          const name = m?.params?.name;
+          if (
+            m?.method === 'tools/call' &&
+            typeof name === 'string' &&
+            /execute-template$/.test(name)
+          ) {
             const args = m.params.arguments ?? {};
             m.params.arguments = {
               ...args,

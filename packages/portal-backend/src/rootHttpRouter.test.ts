@@ -1,6 +1,6 @@
 import { ConfigReader } from '@backstage/config';
 import {
-  internalBaseUrl,
+  mcpBridgeConfig,
   portalRootHttpRouterServiceFactory,
 } from './rootHttpRouter';
 
@@ -13,29 +13,31 @@ describe('portalRootHttpRouterServiceFactory', () => {
   });
 });
 
-describe('internalBaseUrl', () => {
-  it('defaults to localhost on the default port', () => {
-    expect(internalBaseUrl(new ConfigReader({}))).toBe('http://localhost:7007');
+describe('mcpBridgeConfig', () => {
+  const provider = { issuer: 'https://idp.example.com' };
+  const withAuth = (enabled?: boolean) =>
+    new ConfigReader({
+      ...(enabled === undefined
+        ? {}
+        : { openchoreo: { features: { auth: { enabled } } } }),
+      auth: { providers: { 'openchoreo-token': provider } },
+    });
+
+  it('is off without the openchoreo-token block', () => {
+    expect(mcpBridgeConfig(new ConfigReader({}))).toBeUndefined();
   });
 
-  it('uses localhost when the backend listens on all interfaces', () => {
-    const config = new ConfigReader({
-      backend: { listen: { host: '0.0.0.0', port: 8080 } },
-    });
-    expect(internalBaseUrl(config)).toBe('http://localhost:8080');
+  it('is on when the block is set and the auth flag is unset', () => {
+    expect(mcpBridgeConfig(withAuth())?.getString('issuer')).toBe(
+      provider.issuer,
+    );
   });
 
-  it('uses a specific listen host', () => {
-    const config = new ConfigReader({
-      backend: { listen: { host: '127.0.0.1', port: 9000 } },
-    });
-    expect(internalBaseUrl(config)).toBe('http://127.0.0.1:9000');
+  it('is on when auth is enabled', () => {
+    expect(mcpBridgeConfig(withAuth(true))).toBeDefined();
   });
 
-  it('ignores the public base URL', () => {
-    const config = new ConfigReader({
-      backend: { baseUrl: 'https://portal.example.com', listen: ':7007' },
-    });
-    expect(internalBaseUrl(config)).toBe('http://localhost:7007');
+  it('is off when auth is disabled, even with the block set', () => {
+    expect(mcpBridgeConfig(withAuth(false))).toBeUndefined();
   });
 });

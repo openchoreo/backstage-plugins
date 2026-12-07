@@ -4,7 +4,7 @@ import { TokenCache, createThunderMcpBridge } from './thunderMcpBridge';
 
 const ISSUER = 'http://thunder.test';
 const BASE = 'http://portal.test';
-const INTERNAL = 'http://localhost:7007';
+const AUTH = 'http://localhost:7007/api/auth';
 const MCP_PATH = '/api/mcp-actions/v1/check-authoring';
 
 function jwt(payload: Record<string, unknown>): string {
@@ -21,7 +21,7 @@ function makeApp() {
     createThunderMcpBridge({
       issuer: ISSUER,
       backendBaseUrl: BASE,
-      internalBaseUrl: INTERNAL,
+      discovery: { getBaseUrl: async () => AUTH },
       scopes: ['openid', 'profile', 'email'],
     }),
   );
@@ -97,7 +97,7 @@ describe('createThunderMcpBridge', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('swaps an IDP token over the internal URL and keeps it for OpenChoreo', async () => {
+  it('swaps an IDP token at the internal auth URL and keeps it for OpenChoreo', async () => {
     const backstageToken = jwt({ sub: 'user:default/a@b.c', exp: inAnHour() });
     const fetchSpy = mockSwap(backstageToken);
     const idpToken = jwt({ iss: ISSUER, exp: inAnHour() });
@@ -107,10 +107,9 @@ describe('createThunderMcpBridge', () => {
       .set('Authorization', `Bearer ${idpToken}`)
       .send({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
 
-    expect(fetchSpy).toHaveBeenCalledWith(
-      `${INTERNAL}/api/auth/openchoreo-token/refresh`,
-      { headers: { Authorization: `Bearer ${idpToken}` } },
-    );
+    expect(fetchSpy).toHaveBeenCalledWith(`${AUTH}/openchoreo-token/refresh`, {
+      headers: { Authorization: `Bearer ${idpToken}` },
+    });
     expect(res.body.authorization).toBe(`Bearer ${backstageToken}`);
     expect(res.body.idpToken).toBe(idpToken);
   });

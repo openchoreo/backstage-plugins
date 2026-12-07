@@ -1,24 +1,20 @@
-import {
-  readHttpServerOptions,
-  rootHttpRouterServiceFactory,
-} from '@backstage/backend-defaults/rootHttpRouter';
+import { rootHttpRouterServiceFactory } from '@backstage/backend-defaults/rootHttpRouter';
+import { HostDiscovery } from '@backstage/backend-defaults/discovery';
 import type { RootConfigService } from '@backstage/backend-plugin-api';
 import { createIdpTokenHeaderMiddleware } from '@openchoreo/openchoreo-auth';
 import { createThunderMcpBridge } from './thunderMcpBridge';
 
 /**
- * The URL this backend answers on from inside its own process. The public
- * backend.baseUrl may not resolve or route back to the pod.
+ * The openchoreo-token provider config when the MCP bridge should run: the
+ * block is set and openchoreo.features.auth.enabled is not false, the same
+ * condition under which OpenChoreoTokenAuthModule registers the provider.
  */
-export function internalBaseUrl(config: RootConfigService): string {
-  const { listen, https } = readHttpServerOptions(
-    config.getOptionalConfig('backend'),
-  );
-  const host =
-    !listen.host || listen.host === '0.0.0.0' || listen.host === '::'
-      ? 'localhost'
-      : listen.host;
-  return `${https ? 'https' : 'http'}://${host}:${listen.port}`;
+export function mcpBridgeConfig(config: RootConfigService) {
+  const authEnabled =
+    config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+  return authEnabled
+    ? config.getOptionalConfig('auth.providers.openchoreo-token')
+    : undefined;
 }
 
 /**
@@ -38,13 +34,13 @@ export function internalBaseUrl(config: RootConfigService): string {
  */
 export const portalRootHttpRouterServiceFactory = rootHttpRouterServiceFactory({
   configure: ({ app, applyDefaults, config }) => {
-    const bridge = config.getOptionalConfig('auth.providers.openchoreo-token');
+    const bridge = mcpBridgeConfig(config);
     if (bridge) {
       app.use(
         createThunderMcpBridge({
           issuer: bridge.getString('issuer'),
           backendBaseUrl: config.getString('backend.baseUrl'),
-          internalBaseUrl: internalBaseUrl(config),
+          discovery: HostDiscovery.fromConfig(config),
           scopes: ['openid', 'profile', 'email'],
         }),
       );
