@@ -218,7 +218,16 @@ export const VirtualizedLogList = ({
   // without reserving the full max area; long lists scroll within it. tanstack
   // reads `clientHeight` for its viewport math, so this works in both cases.
   const containerStyle = useMemo<CSSProperties>(
-    () => ({ maxHeight, overflow: 'auto', width: '100%' }),
+    // `scrollbarGutter: 'stable'` keeps the rows' width fixed whether or not
+    // the scrollbar shows. Rows are measured after they wrap, so a width that
+    // changes with the scrollbar can re-wrap rows, change the total height,
+    // toggle the scrollbar again, and loop.
+    () => ({
+      maxHeight,
+      overflow: 'auto',
+      width: '100%',
+      scrollbarGutter: 'stable',
+    }),
     [maxHeight],
   );
 
