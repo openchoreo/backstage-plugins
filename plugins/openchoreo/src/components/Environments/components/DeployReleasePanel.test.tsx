@@ -97,9 +97,8 @@ describe('DeployReleasePanel — zero releases', () => {
 
   it('omits the CTA entirely when onCreateRelease is undefined', () => {
     renderPanel({ onCreateRelease: undefined });
-    expect(
-      screen.getByText(/No releases yet\. Create your first release/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText('No releases yet.')).toBeInTheDocument();
+    expect(screen.queryByText(/create your first release/i)).toBeNull();
     expect(
       screen.queryByRole('button', { name: /create release/i }),
     ).toBeNull();

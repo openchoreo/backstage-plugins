@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import {
   Box,
   Button,
@@ -6,6 +7,7 @@ import {
   Divider,
   FormControlLabel,
   IconButton,
+  Link,
   Switch,
   Tooltip,
   Typography,
@@ -36,7 +38,10 @@ import { useAutoDeployUpdate } from '../hooks/useAutoDeployUpdate';
 import { useReleases } from '../hooks/useReleases';
 import { useReleaseReadiness } from '../hooks/useReleaseReadiness';
 import { useEnvironmentsContext } from '../EnvironmentsContext';
-import { useConfigureAndDeployPermission } from '@openchoreo/backstage-plugin-react';
+import {
+  useConfigureAndDeployPermission,
+  useEntityPagePath,
+} from '@openchoreo/backstage-plugin-react';
 import { RefreshOverlay } from '@openchoreo/backstage-design-system';
 import { useNotification } from '../../../hooks';
 import { isForbiddenError, getErrorMessage } from '../../../utils/errorUtils';
@@ -262,6 +267,26 @@ export const SetupDetailPane = ({
     deniedTooltip,
   } = useConfigureAndDeployPermission();
   const readiness = useReleaseReadiness(entity);
+  const pagePath = useEntityPagePath(entity);
+  const readinessAlert = readiness.alertMessage && (
+    <Alert
+      severity={readiness.alertSeverity}
+      action={
+        readiness.needsFirstBuild ? (
+          <Link
+            component={RouterLink}
+            to={`${pagePath}/workflows`}
+            color="inherit"
+            underline="always"
+          >
+            Go to Build
+          </Link>
+        ) : undefined
+      }
+    >
+      {readiness.alertMessage}
+    </Alert>
+  );
 
   const {
     releases,
@@ -351,7 +376,7 @@ export const SetupDetailPane = ({
   // these buttons open, e.g. a release line added after the component.
   const canOpenWorkloadEditor =
     readiness.canCreateRelease ||
-    (!readiness.isFromSource && !readiness.hasWorkload);
+    (!readiness.isFromSource && readiness.isWorkloadMissing);
   const createDisabledReason = (() => {
     if (!canConfigureAndDeploy) return deniedTooltip;
     if (!canOpenWorkloadEditor) {
@@ -393,11 +418,9 @@ export const SetupDetailPane = ({
             <IconButton
               size="small"
               onClick={() => {
-                // Manual escape hatch for the post-save 30s poll. Refreshes
-                // both data sources: Component status (drives the setup row
-                // identity) and env list (drives per-env Dev card binding).
                 refetchAutoDeploy();
                 refetchEnvironments();
+                readiness.refetch();
               }}
               aria-label="Refresh"
             >
@@ -477,11 +500,7 @@ export const SetupDetailPane = ({
                   Auto-deploy is on. Saving any configuration change creates a
                   release automatically and rolls it out to {lowestEnvironment}.
                 </Typography>
-                {readiness.alertMessage && (
-                  <Alert severity={readiness.alertSeverity}>
-                    {readiness.alertMessage}
-                  </Alert>
-                )}
+                {readinessAlert}
                 {componentError && !awaitingNewRelease && (
                   <DeploymentFailureBanner
                     message={componentError.message}
@@ -497,7 +516,7 @@ export const SetupDetailPane = ({
                   awaitingNewRelease={awaitingNewRelease}
                   onCopyReleaseName={handleCopyReleaseName}
                 />
-                {isWorkloadEditorSupported && (
+                {isWorkloadEditorSupported && !readiness.needsFirstBuild && (
                   <Box display="flex" justifyContent="flex-start" mt={1}>
                     <Tooltip title={createDisabledReason}>
                       <span>
@@ -518,11 +537,7 @@ export const SetupDetailPane = ({
               </Box>
             ) : (
               <>
-                {readiness.alertMessage && (
-                  <Alert severity={readiness.alertSeverity}>
-                    {readiness.alertMessage}
-                  </Alert>
-                )}
+                {readinessAlert}
                 <DeployReleasePanel
                   releases={releases}
                   releasesLoading={releasesLoading}
@@ -542,7 +557,9 @@ export const SetupDetailPane = ({
                       : deniedTooltip
                   }
                   onCreateRelease={
-                    isWorkloadEditorSupported ? onConfigureWorkload : undefined
+                    isWorkloadEditorSupported && !readiness.needsFirstBuild
+                      ? onConfigureWorkload
+                      : undefined
                   }
                   canCreateRelease={canCreate && !readiness.loading}
                   createDisabledReason={createDisabledReason}
