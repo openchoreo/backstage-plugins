@@ -15,7 +15,7 @@ since only a component's binding serves them.
 The backend serves the tree and events at `/endpoint-resourcetree` and
 `/endpoint-resource-events`.
 
-Sync the OpenChoreo API spec to openchoreo#5768 (`53bed3313`), which adds the
-endpoint release binding's `k8sresources/tree` and `k8sresources/events`, and
-declares `endpointName` and `resourceName` on a rendered release's owner,
-with `componentName` optional.
+Sync the OpenChoreo API spec to openchoreo `00b4f614`, which adds the
+endpoint release binding's `k8sresources/tree` and `k8sresources/events`
+(openchoreo#5768), and declares `endpointName` and `resourceName` on a
+rendered release's owner, with `componentName` optional.
