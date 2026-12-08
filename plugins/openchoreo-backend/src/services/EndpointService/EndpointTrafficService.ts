@@ -15,6 +15,7 @@ import {
   effectiveBackends,
   heededOverrides,
   backendMatchProblems,
+  isMirror,
   keptOverrides,
   prunedOverrides,
   sameTarget,
@@ -22,9 +23,11 @@ import {
   overridesFor,
   ownMatches,
   splitProblem,
+  valueIn,
   uniqueBackendName,
   type DeployEndpointReleaseRequest,
   type EndpointBackendMatch,
+  type EndpointSplit,
   type EndpointTrafficBackend,
   type EndpointTrafficInfo,
   type EndpointTrafficOverride,
@@ -189,6 +192,21 @@ export class EndpointTrafficService {
     return (await this.listBindings(client, namespaceName, endpointName)).find(
       b => b.spec?.environment === environment,
     );
+  }
+
+  /** A binding as stored now; undefined when it's gone. */
+  private async readBinding(
+    client: ApiClient,
+    namespaceName: string,
+    name: string,
+  ): Promise<EndpointReleaseBinding | undefined> {
+    const res = await client.GET(
+      '/api/v1/namespaces/{namespaceName}/endpointreleasebindings/{endpointReleaseBindingName}',
+      { params: { path: { namespaceName, endpointReleaseBindingName: name } } },
+    );
+    if (res.response.status === 404) return undefined;
+    assertApiResponse(res, 'read endpoint release binding');
+    return res.data;
   }
 
   /** The backends a release froze; undefined when there is no such release. */
@@ -456,9 +474,10 @@ export class EndpointTrafficService {
       );
       const problem = splitProblem(toTrafficBackends(backendRefs), shares);
       if (problem) throw new InputError(problem);
-      backendRefs = backendRefs.map(r =>
-        shares[r.name] === undefined ? r : { ...r, weight: shares[r.name] },
-      );
+      backendRefs = backendRefs.map(r => {
+        const v = valueIn(shares, r.name);
+        return v === undefined ? r : { ...r, weight: v };
+      });
     }
     if (backendRefs.every(r => (r.weight ?? 1) === 0)) {
       throw new InputError(
@@ -576,8 +595,24 @@ export class EndpointTrafficService {
           Object.keys(ownMatches(release, kept)).length !==
             Object.keys(ownMatches(release, current)).length;
         if (changed) {
-          await this.putBinding(client, namespaceName, binding, {
-            ...binding.spec,
+          // The PUT replaces the whole spec, so it's written only over the
+          // binding this tidy read: one promoted or edited since is left for
+          // the next tidy. This narrows the window; only a precondition on
+          // the PUT would close it.
+          const now = await this.readBinding(
+            client,
+            namespaceName,
+            binding.metadata.name,
+          );
+          if (
+            !now?.spec ||
+            now.spec.endpointRelease !== pinned ||
+            JSON.stringify(toOverrides(now)) !== JSON.stringify(current)
+          ) {
+            continue;
+          }
+          await this.putBinding(client, namespaceName, now, {
+            ...now.spec,
             backendOverrides: kept,
           });
         }
@@ -622,7 +657,7 @@ export class EndpointTrafficService {
     const problem = splitProblem(toTrafficBackends(refs), request.split);
     if (problem) throw new InputError(problem);
     const backendRefs = refs.map(r => {
-      const v = request.split[r.name];
+      const v = valueIn(request.split, r.name);
       if (v === undefined) return r;
       return r.mirror ? { ...r, mirror: { percent: v } } : { ...r, weight: v };
     });
@@ -660,6 +695,11 @@ export class EndpointTrafficService {
         `${request.endpointName} is not deployed in ${request.environment}; deploy a release there first`,
       );
     }
+    if (request.endpointRelease && request.endpointRelease !== pinned) {
+      throw new ConflictError(
+        `${request.environment} now runs ${pinned}, not ${request.endpointRelease}. Reload and try again.`,
+      );
+    }
     let backendOverrides: EndpointTrafficOverride[] = [];
     if (request.split) {
       const read = await this.readRelease(
@@ -681,17 +721,22 @@ export class EndpointTrafficService {
           throw new InputError(`${name}: ${shape.join('; ')}`);
         }
       }
-      // Copies not given keep what the environment copies now.
-      const split = { ...request.split };
+      // Copies not given keep what the environment copies now. With no
+      // share given, the shares keep the environment's exact weights rather
+      // than the rounded percentages the editor shows.
+      const given = request.split;
+      const sharesGiven = current.some(
+        b => !isMirror(b) && valueIn(given, b.name) !== undefined,
+      );
+      const split: EndpointSplit = { ...given };
       for (const b of current) {
-        if (
-          b.mirror &&
-          !Object.prototype.hasOwnProperty.call(request.split, b.name)
-        ) {
-          split[b.name] = b.mirror.percent;
-        }
+        if (valueIn(given, b.name) !== undefined) continue;
+        if (b.mirror) split[b.name] = b.mirror.percent;
+        else if (!sharesGiven) split[b.name] = b.weight;
       }
-      const problem = splitProblem(release, split);
+      const problem = sharesGiven
+        ? splitProblem(release, split)
+        : splitProblem(release.filter(isMirror), given);
       if (problem) throw new InputError(problem);
       const matches = {
         ...ownMatches(release, heededOverrides(toOverrides(binding), release)),

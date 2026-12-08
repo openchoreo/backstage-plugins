@@ -22,6 +22,7 @@ jest.mock('@openchoreo/openchoreo-client-node', () => ({
 const NS = '/api/v1/namespaces/{namespaceName}';
 const ENDPOINT = `${NS}/endpoints/{endpointName}`;
 const BINDINGS = `${NS}/endpointreleasebindings`;
+const BINDING = `${BINDINGS}/{endpointReleaseBindingName}`;
 const RELEASE = `${NS}/endpointreleases/{endpointReleaseName}`;
 
 const ref = (name: string, weight: number, extra = {}) => ({
@@ -381,9 +382,14 @@ describe('EndpointTrafficService', () => {
   });
 
   describe('tidyOverrides', () => {
-    const tidy = (releaseRefs: unknown[], overrides: unknown[]) => {
+    const tidy = (
+      releaseRefs: unknown[],
+      overrides: unknown[],
+      now = binding('development', overrides),
+    ) => {
       routeGET({
         [BINDINGS]: () => list([binding('development', overrides)]),
+        [BINDING]: () => createOkResponse(now),
         [RELEASE]: () =>
           createOkResponse({ spec: { backendRefs: releaseRefs } }),
       });
@@ -418,6 +424,22 @@ describe('EndpointTrafficService', () => {
         { name: 'trips-stale', weight: 50 },
         { name: 'trips-go', weight: 50 },
       ]);
+    });
+
+    it('leaves a binding promoted since it was read', async () => {
+      const overrides = [
+        { name: 'trips-python', weight: 45 },
+        { name: 'trips-stale', weight: 50 },
+        { name: 'trips-go', weight: 5 },
+      ];
+      const promoted = binding('development', overrides);
+      promoted.spec.endpointRelease = 'trips-8';
+      await tidy(
+        [ref('trips-python', 50), ref('trips-stale', 50)],
+        overrides,
+        promoted,
+      );
+      expect(mockPUT).not.toHaveBeenCalled();
     });
 
     it('leaves an own split that still applies untouched', async () => {
@@ -839,6 +861,91 @@ describe('EndpointTrafficService', () => {
           endpointRelease: 'trips-8',
         },
       });
+    });
+  });
+
+  describe('backends and splits named like object keys', () => {
+    const constructorRefs = () => [
+      ref('trips-python', 100),
+      ref('constructor', 0, { mirror: { percent: 10 } }),
+    ];
+
+    it('leaves an omitted constructor mirror alone in a combined save', async () => {
+      let reads = 0;
+      routeGET({
+        [ENDPOINT]: () =>
+          createOkResponse(
+            endpoint(constructorRefs(), reads++ ? 'trips-8' : 'trips-7'),
+          ),
+        [BINDINGS]: () => list([]),
+      });
+      await service.saveBackend({
+        ...ref0,
+        componentName: 'trips-java',
+        endpoint: 'http',
+        traffic: { kind: 'weight' },
+        split: { 'trips-python': 80, 'trips-java': 20 },
+      });
+      const refs = mockPUT.mock.calls[0][1].body.spec.backendRefs;
+      expect(refs.find((r: any) => r.name === 'constructor')).toEqual(
+        ref('constructor', 0, { mirror: { percent: 10 } }),
+      );
+    });
+
+    it('keeps an omitted constructor mirror’s copy in the default split', async () => {
+      routeGET({
+        [ENDPOINT]: () => createOkResponse(endpoint(constructorRefs())),
+      });
+      await service.setDefaultSplit({
+        ...ref0,
+        split: { 'trips-python': 100 },
+      });
+      const refs = mockPUT.mock.calls[0][1].body.spec.backendRefs;
+      expect(refs[1].mirror).toEqual({ percent: 10 });
+    });
+  });
+
+  describe('an environment edited from a stale read', () => {
+    it('refuses a split for a release the environment no longer runs', async () => {
+      routeGET({ [BINDINGS]: () => list([binding('development')]) });
+      await expect(
+        service.setEnvironmentSplit({
+          ...ref0,
+          environment: 'development',
+          endpointRelease: 'trips-6',
+          split: null,
+        }),
+      ).rejects.toThrow('development now runs trips-7, not trips-6');
+      expect(mockPUT).not.toHaveBeenCalled();
+    });
+
+    it('keeps exact weights when only a condition changes', async () => {
+      routeGET({
+        [BINDINGS]: () =>
+          list([
+            binding('development', [
+              { name: 'trips-python', weight: 1 },
+              { name: 'trips-stale', weight: 9999 },
+            ]),
+          ]),
+        [RELEASE]: () =>
+          createOkResponse({ spec: { backendRefs: tripsRefs() } }),
+      });
+      await service.setEnvironmentSplit({
+        ...ref0,
+        environment: 'development',
+        split: {},
+        matches: { 'trips-go': { path: { value: '/beta' } } },
+      });
+      expect(mockPUT.mock.calls[0][1].body.spec.backendOverrides).toEqual([
+        { name: 'trips-python', weight: 1 },
+        { name: 'trips-stale', weight: 9999 },
+        {
+          name: 'trips-go',
+          weight: 0,
+          match: { path: { type: 'PathPrefix', value: '/beta' } },
+        },
+      ]);
     });
   });
 });

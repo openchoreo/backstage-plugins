@@ -2009,8 +2009,14 @@ export async function createRouter({
   });
 
   router.put('/endpoint-traffic/environment', requireAuth, async (req, res) => {
-    const { namespaceName, endpointName, environment, split, matches } =
-      req.body;
+    const {
+      namespaceName,
+      endpointName,
+      environment,
+      split,
+      matches,
+      endpointRelease,
+    } = req.body;
     if (!namespaceName || !endpointName || !environment) {
       throw new InputError(
         'namespaceName, endpointName and environment are required in request body',
@@ -2028,7 +2034,14 @@ export async function createRouter({
     }
     res.json(
       await endpointTrafficService.setEnvironmentSplit(
-        { namespaceName, endpointName, environment, split, matches },
+        {
+          namespaceName,
+          endpointName,
+          environment,
+          split,
+          matches,
+          ...(typeof endpointRelease === 'string' && { endpointRelease }),
+        },
         getUserTokenFromRequest(req),
       ),
     );
