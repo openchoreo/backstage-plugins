@@ -269,6 +269,7 @@ export {
   moreSpecific,
   overridesFor,
   ownMatches,
+  valueIn,
   sameMatch,
   sameRatio,
   splitOf,

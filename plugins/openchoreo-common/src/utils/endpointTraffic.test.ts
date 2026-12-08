@@ -498,3 +498,78 @@ describe('comparing and checking matches and splits', () => {
     );
   });
 });
+
+describe('an environment’s own split and conditions together', () => {
+  const release = () => [
+    backend('trips-python', 50),
+    backend('trips-go', 50, {
+      match: { headers: [{ name: 'x-preview', value: 'true' }] },
+    }),
+  ];
+
+  it('gives a backend with only an own condition no share in an own split', () => {
+    const own = effectiveBackends(release(), [
+      { name: 'trips-python', weight: 1 },
+      {
+        name: 'trips-go',
+        match: { headers: [{ name: 'x-beta', value: 'yes' }] },
+      },
+    ]);
+    expect(own.map(b => b.weight)).toEqual([1, 0]);
+  });
+
+  it('drops an own split that gave a share to a backend now a mirror', () => {
+    expect(
+      keptOverrides(
+        [
+          backend('trips-python', 50),
+          backend('trips-stale', 50),
+          backend('trips-go', 0, { mirror: { percent: 10 } }),
+        ],
+        [
+          { name: 'trips-python', weight: 10 },
+          { name: 'trips-stale', weight: 0 },
+          { name: 'trips-go', weight: 90 },
+        ],
+      ),
+    ).toEqual([]);
+  });
+
+  it('reads own conditions from their own keys only', () => {
+    const withConstructor = [
+      backend('trips-python', 100),
+      backend('constructor', 0, {
+        match: { headers: [{ name: 'x-preview', value: 'true' }] },
+      }),
+    ];
+    expect(overridesFor(withConstructor, {})).toEqual([]);
+  });
+});
+
+describe('backendMatchProblems bounds', () => {
+  const problems = (m: unknown) => backendMatchProblems(m as never);
+
+  it('takes only the path and header types the CRD takes', () => {
+    expect(
+      problems({ path: { type: 'RegularExpression', value: '/beta' } }),
+    ).toContain('Path type RegularExpression must be PathPrefix or Exact');
+    expect(
+      problems({ headers: [{ name: 'x-beta', type: 'Prefix', value: 'y' }] }),
+    ).toContain(
+      'Header x-beta: type Prefix must be Exact or RegularExpression',
+    );
+  });
+
+  it('refuses a path, header name or header value over the CRD’s length', () => {
+    expect(problems({ path: { value: `/${'a'.repeat(1024)}` } })).toEqual([
+      'A path can be at most 1024 characters',
+    ]);
+    const long = 'x'.repeat(257);
+    expect(problems({ headers: [{ name: long, value: 'y' }] })).toEqual([
+      `Header name ${long} is over 256 characters`,
+    ]);
+    expect(
+      problems({ headers: [{ name: 'x-beta', value: 'v'.repeat(4097) }] }),
+    ).toEqual(["Header x-beta's value is over 4096 characters"]);
+  });
+});

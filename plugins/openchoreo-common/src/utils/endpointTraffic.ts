@@ -62,13 +62,12 @@ export function effectiveBackends(
     if (isMirror(b)) return o.mirror ? { ...b, mirror: o.mirror } : b;
     return {
       ...b,
-      ...(o.weight !== undefined && { weight: o.weight }),
+      weight: o.weight ?? (ownSplit ? 0 : b.weight),
       ...(b.match && o.match && { match: o.match }),
     };
   });
 }
 
-/** A match with the CRD's defaults filled in, so two can be compared. */
 /**
  * A match's path as the controller reads it: a prefix without its trailing
  * slash, and none for the "/" prefix, which selects every request.
@@ -85,24 +84,22 @@ function pathOf(
   return type === 'PathPrefix' && value === '/' ? undefined : { type, value };
 }
 
-function normalMatch(m: EndpointBackendMatch): EndpointBackendMatch {
-  const path = pathOf(m);
-  return {
-    ...(path && { path }),
-    ...(m.headers?.length && {
-      headers: m.headers
-        .map(h => ({
-          name: h.name.toLowerCase(),
-          type: h.type ?? 'Exact',
-          value: h.value,
-        }))
-        .sort((x, y) => x.name.localeCompare(y.name)),
-    }),
-    ...(m.cookies?.length && {
-      cookies: m.cookies.map(c => ({ name: c.name, value: c.value })),
-    }),
-  };
-}
+/**
+ * A match with the CRD's defaults filled in and its headers in name order,
+ * so two that take the same requests compare equal.
+ */
+const canonical = (m: EndpointBackendMatch) =>
+  JSON.stringify({
+    path: pathOf(m),
+    headers: [...(m.headers ?? [])]
+      .map(h => ({
+        name: h.name.toLowerCase(),
+        type: h.type ?? 'Exact',
+        value: h.value,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    cookies: (m.cookies ?? []).map(c => ({ name: c.name, value: c.value })),
+  });
 
 /** Whether two matches take the same requests. */
 export function sameMatch(
@@ -110,7 +107,7 @@ export function sameMatch(
   b: EndpointBackendMatch | undefined,
 ): boolean {
   if (!a || !b) return a === b;
-  return JSON.stringify(normalMatch(a)) === JSON.stringify(normalMatch(b));
+  return canonical(a) === canonical(b);
 }
 
 /** Each backend's value as a percentage: its share, or a mirror's copy. */
@@ -153,9 +150,9 @@ export const labelOf = (backends: EndpointTrafficBackend[], name: string) => {
   return b ? backendLabel(b) : name;
 };
 
-/** A split's value for a backend, read only from the split's own keys. */
-const valueIn = (split: EndpointSplit, name: string) =>
-  Object.prototype.hasOwnProperty.call(split, name) ? split[name] : undefined;
+/** A record's value for a backend, read only from the record's own keys. */
+export const valueIn = <T>(record: Record<string, T>, name: string) =>
+  Object.prototype.hasOwnProperty.call(record, name) ? record[name] : undefined;
 
 /**
  * Why a split can't be saved, or '' when it can: every value is a whole
@@ -218,7 +215,7 @@ export function overridesFor(
         out.push({ name: b.name, mirror: { percent: v } });
       }
     } else {
-      const m = matches[b.name];
+      const m = valueIn(matches, b.name);
       const ownMatch = b.match && m && !sameMatch(m, b.match) ? m : undefined;
       if (!sameShares || ownMatch) {
         out.push({
@@ -265,7 +262,12 @@ export function keptOverrides(
   const matches = ownMatches(release, heeded);
   const lostShare =
     shareLeft ||
-    overrides.some(o => !heeded.includes(o) && (o.weight ?? 0) > 0);
+    // A share is lost when its backend is gone or now only gets copies.
+    overrides.some(
+      o =>
+        (o.weight ?? 0) > 0 &&
+        !release.some(b => b.name === o.name && !isMirror(b)),
+    );
   const own = effectiveBackends(release, heeded);
   const keepSplit =
     !lostShare &&
@@ -367,7 +369,12 @@ export function backendMatchProblems(match: EndpointBackendMatch): string[] {
     problems.push('Add a header, cookie or path');
   }
   if (path) {
-    if (!/^\/[^?#]*$/.test(path.value)) {
+    if (path.type && path.type !== 'PathPrefix' && path.type !== 'Exact') {
+      problems.push(`Path type ${path.type} must be PathPrefix or Exact`);
+    }
+    if (path.value.length > 1024) {
+      problems.push('A path can be at most 1024 characters');
+    } else if (!/^\/[^?#]*$/.test(path.value)) {
       problems.push(`Path ${path.value} must start with / and have no ? or #`);
     } else if (
       path.value.includes('//') ||
@@ -386,7 +393,18 @@ export function backendMatchProblems(match: EndpointBackendMatch): string[] {
     if (!HEADER_NAME.test(h.name)) {
       problems.push(`Header name "${h.name}" is not a valid HTTP header name`);
     }
+    if (h.name.length > 256) {
+      problems.push(`Header name ${h.name} is over 256 characters`);
+    }
+    if (h.type && h.type !== 'Exact' && h.type !== 'RegularExpression') {
+      problems.push(
+        `Header ${h.name}: type ${h.type} must be Exact or RegularExpression`,
+      );
+    }
     if (!h.value) problems.push(`Give a value for ${h.name}`);
+    else if (h.value.length > 4096) {
+      problems.push(`Header ${h.name}'s value is over 4096 characters`);
+    }
     if (seen.has(name)) problems.push(`Header ${h.name} is matched twice`);
     seen.add(name);
     if (name === 'cookie' && cookies.length > 0) {
@@ -405,19 +423,6 @@ export function backendMatchProblems(match: EndpointBackendMatch): string[] {
   }
   return problems;
 }
-
-const canonical = (m: EndpointBackendMatch) =>
-  JSON.stringify({
-    path: pathOf(m),
-    headers: [...(m.headers ?? [])]
-      .map(h => ({
-        name: h.name.toLowerCase(),
-        type: h.type ?? 'Exact',
-        value: h.value,
-      }))
-      .sort((a, b) => a.name.localeCompare(b.name)),
-    cookies: (m.cookies ?? []).map(c => ({ name: c.name, value: c.value })),
-  });
 
 /**
  * Why a backend's match can't be saved among the others, or '': it must be

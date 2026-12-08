@@ -131,6 +131,8 @@ export interface SetEnvironmentSplitRequest extends EndpointRef {
   environment: string;
   split: EndpointSplit | null;
   matches?: Record<string, EndpointBackendMatch>;
+  /** The release the editor showed; the save is refused if another is pinned now. */
+  endpointRelease?: string;
 }
 
 /** Pin a release in an environment, keeping its own split where it still applies. */
