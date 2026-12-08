@@ -128,8 +128,10 @@ export const DeployReleasePanel = ({
         {releasesError && <Alert severity="error">{releasesError}</Alert>}
         <Box className={classes.emptyState}>
           <Typography variant="body2" color="textSecondary">
-            No releases yet. Create your first release to deploy to{' '}
-            {firstEnvironmentName}.
+            No releases yet.
+            {onCreateRelease && canCreateRelease
+              ? ` Create your first release to deploy to ${firstEnvironmentName}.`
+              : null}
           </Typography>
           {onCreateRelease && (
             <Tooltip title={canCreateRelease ? '' : createDisabledReason ?? ''}>

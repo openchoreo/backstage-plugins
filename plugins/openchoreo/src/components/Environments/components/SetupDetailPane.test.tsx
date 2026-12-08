@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { ResponseError } from '@backstage/errors';
 import { TestApiProvider } from '@backstage/test-utils';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
+import { ReleaseLineContext } from '@openchoreo/backstage-plugin-react';
 import {
   createMockOpenChoreoClient,
   mockComponentEntity,
@@ -60,16 +61,20 @@ jest.mock('../hooks/useAutoDeployUpdate', () => ({
 }));
 
 let readinessOverride: any = null;
+const mockRefetchReadiness = jest.fn();
 jest.mock('../hooks/useReleaseReadiness', () => ({
-  useReleaseReadiness: () =>
-    readinessOverride ?? {
-      loading: false,
-      canCreateRelease: true,
-      alertMessage: null,
-      alertSeverity: 'info',
-      hasWorkload: true,
-      isFromSource: false,
-    },
+  useReleaseReadiness: () => ({
+    loading: false,
+    canCreateRelease: true,
+    alertMessage: null,
+    alertSeverity: 'info',
+    needsFirstBuild: false,
+    showBuildLink: false,
+    isWorkloadMissing: false,
+    isFromSource: false,
+    refetch: mockRefetchReadiness,
+    ...readinessOverride,
+  }),
 }));
 
 let releasesOverride: any[] = [];
@@ -173,19 +178,22 @@ const testEntity = mockComponentEntity();
 
 const renderPane = (
   props: Partial<React.ComponentProps<typeof SetupDetailPane>> = {},
+  releaseLinePath?: string,
 ) =>
   render(
     <MemoryRouter>
       <TestApiProvider apis={[[openChoreoClientApiRef, mockClient]]}>
         <EntityProvider entity={testEntity}>
-          <SetupDetailPane
-            environmentsExist
-            isWorkloadEditorSupported
-            loading={false}
-            onConfigureWorkload={jest.fn()}
-            onClose={jest.fn()}
-            {...props}
-          />
+          <ReleaseLineContext.Provider value={{ releaseLinePath }}>
+            <SetupDetailPane
+              environmentsExist
+              isWorkloadEditorSupported
+              loading={false}
+              onConfigureWorkload={jest.fn()}
+              onClose={jest.fn()}
+              {...props}
+            />
+          </ReleaseLineContext.Provider>
         </EntityProvider>
       </TestApiProvider>
     </MemoryRouter>,
@@ -223,14 +231,15 @@ describe('SetupDetailPane', () => {
     expect(onConfigureWorkload).toHaveBeenCalledTimes(1);
   });
 
-  it('disables Create release when readiness blocks it and surfaces the reason', async () => {
+  it('offers Go to Build and disables Create release when no build has succeeded', async () => {
     readinessOverride = {
       loading: false,
       canCreateRelease: false,
       alertMessage:
-        'Build your application first to generate a container image.',
+        'No successful build yet. Check the build status or retry a failed run.',
       alertSeverity: 'warning',
-      hasWorkload: false,
+      showBuildLink: true,
+      isWorkloadMissing: true,
       isFromSource: true,
     };
 
@@ -240,11 +249,13 @@ describe('SetupDetailPane', () => {
       name: /create release/i,
     });
     expect(button).toBeDisabled();
-    expect(
-      screen.getByText(
-        'Build your application first to generate a container image.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Check the build status or retry a failed run.',
+    );
+    expect(screen.getByRole('link', { name: 'Go to Build' })).toHaveAttribute(
+      'href',
+      '/catalog/default/component/test-component/workflows',
+    );
   });
 
   it('enables Create release for an image-based component without a workload', async () => {
@@ -253,7 +264,7 @@ describe('SetupDetailPane', () => {
       canCreateRelease: false,
       alertMessage: 'Configure your workload to enable deployment.',
       alertSeverity: 'info',
-      hasWorkload: false,
+      isWorkloadMissing: true,
       isFromSource: false,
     };
 
@@ -271,7 +282,7 @@ describe('SetupDetailPane', () => {
       canCreateRelease: false,
       alertMessage: 'Configure your workload to enable deployment.',
       alertSeverity: 'info',
-      hasWorkload: false,
+      isWorkloadMissing: true,
       isFromSource: false,
     };
     const onConfigureWorkload = jest.fn();
@@ -284,6 +295,63 @@ describe('SetupDetailPane', () => {
     expect(button).toBeEnabled();
     await user.click(button);
     expect(onConfigureWorkload).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [true, undefined, '/catalog/default/component/test-component/workflows'],
+    [
+      false,
+      '/catalog/default/releaseline/next',
+      '/catalog/default/releaseline/next/workflows',
+    ],
+  ])(
+    'offers the first-build link when auto-deploy is %s',
+    (autoDeploy, releaseLinePath, destination) => {
+      contextOverride = { autoDeploy };
+      permissionOverride = { canConfigureAndDeploy: false, loading: false };
+      readinessOverride = {
+        canCreateRelease: false,
+        alertMessage: 'Run a build to create the workload for this component.',
+        alertSeverity: 'warning',
+        needsFirstBuild: true,
+        showBuildLink: true,
+        isWorkloadMissing: true,
+        isFromSource: true,
+      };
+
+      renderPane({}, releaseLinePath);
+
+      expect(screen.getByRole('link', { name: 'Go to Build' })).toHaveAttribute(
+        'href',
+        destination,
+      );
+      expect(
+        screen.queryByRole('button', {
+          name: /create release|configure & deploy/i,
+        }),
+      ).toBeNull();
+      expect(Boolean(screen.queryByTestId('deploy-release-panel'))).toBe(
+        !autoDeploy,
+      );
+    },
+  );
+
+  it('disables manual workload creation when the workload lookup fails', () => {
+    readinessOverride = {
+      canCreateRelease: false,
+      alertMessage: 'Unable to check the workload. Refresh to try again.',
+      alertSeverity: 'error',
+    };
+
+    renderPane();
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Unable to check the workload',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Create release' }),
+    ).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'Go to Build' })).toBeNull();
   });
 
   it('flips the toggle optimistically on Confirm — dialog closes before the PATCH resolves', async () => {
@@ -551,7 +619,7 @@ describe('SetupDetailPane', () => {
     expect(screen.queryByText(/no release yet/i)).toBeNull();
   });
 
-  it('refresh button refetches both Component status and env list', async () => {
+  it('refresh button refetches component status, environments, and release readiness', async () => {
     const user = userEvent.setup();
     renderPane();
 
@@ -559,6 +627,7 @@ describe('SetupDetailPane', () => {
 
     expect(mockRefetchAutoDeploy).toHaveBeenCalledTimes(1);
     expect(mockRefetchEnvironments).toHaveBeenCalledTimes(1);
+    expect(mockRefetchReadiness).toHaveBeenCalledTimes(1);
   });
 
   it('renders the setup skeleton while auto-deploy is loading', () => {
