@@ -1,5 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { JSONSchema7 } from 'json-schema';
+import { getDefaultFormState } from '@rjsf/utils';
+import validator from '@rjsf/validator-ajv8';
 import { Entity } from '@backstage/catalog-model';
 import { useApi } from '@backstage/core-plugin-api';
 import { useReleaseLine } from '@openchoreo/backstage-plugin-react';
@@ -59,6 +61,7 @@ interface UseOverridesDataReturn {
   setTraitFormDataMap: React.Dispatch<
     React.SetStateAction<Record<string, Record<string, unknown>>>
   >;
+  setTraitFormData: (traitName: string, data: Record<string, unknown>) => void;
   setExpandedSections: React.Dispatch<
     React.SetStateAction<Record<string, boolean>>
   >;
@@ -375,6 +378,35 @@ export function useOverridesData(
   );
 
   /**
+   * Setter for one trait's form data that handles RJSF initialization.
+   * RJSF fills schema defaults (e.g. `enabled: true`) when a trait's form
+   * mounts. When the backend has no overrides for that trait, the first
+   * onChange becomes its initial state so the defaults are not a change.
+   * RJSF only fires that mount onChange when it fills defaults, so a trait
+   * without defaults skips this and its first onChange stays a user edit.
+   */
+  const handleSetTraitFormData = useCallback(
+    (traitName: string, data: Record<string, unknown>) => {
+      const isFirstChange = !formInitFlags.current.traits[traitName];
+      formInitFlags.current.traits[traitName] = true;
+      const schema = traitSchemasMap[traitName];
+      const hasDefaults =
+        !!schema &&
+        Object.keys(getDefaultFormState(validator, schema, {}, schema) ?? {})
+          .length > 0;
+      if (
+        isFirstChange &&
+        hasDefaults &&
+        !hasActualTraitEnvironmentConfigsMap[traitName]
+      ) {
+        setInitialTraitFormDataMap(prev => ({ ...prev, [traitName]: data }));
+      }
+      setTraitFormDataMap(prev => ({ ...prev, [traitName]: data }));
+    },
+    [hasActualTraitEnvironmentConfigsMap, traitSchemasMap],
+  );
+
+  /**
    * Wrapper setter for workload form data that handles RJSF initialization.
    */
   const handleSetWorkloadFormData = useCallback(
@@ -412,6 +444,7 @@ export function useOverridesData(
     expandedSections,
     setComponentTypeFormData: handleSetComponentTypeFormData,
     setTraitFormDataMap,
+    setTraitFormData: handleSetTraitFormData,
     setExpandedSections,
     setWorkloadFormData: handleSetWorkloadFormData,
     reload: loadSchemaAndBinding,

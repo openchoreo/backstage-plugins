@@ -185,6 +185,7 @@ export const EnvironmentOverridesPage = ({
     formState,
     setComponentTypeFormData,
     setTraitFormDataMap,
+    setTraitFormData,
     setWorkloadFormData,
     reload,
   } = useOverridesData(
@@ -841,6 +842,8 @@ export const EnvironmentOverridesPage = ({
 
         return (
           <OverrideContent
+            // Remount per trait so RJSF fills each trait's schema defaults
+            key={traitName}
             title={`${traitName} Trait`}
             contentTitle={
               <>
@@ -865,17 +868,10 @@ export const EnvironmentOverridesPage = ({
             }
             schema={traitSchema}
             formData={formState.traitFormDataMap[traitName] || {}}
-            onChange={newData =>
-              setTraitFormDataMap(prev => ({
-                ...prev,
-                [traitName]: newData,
-              }))
-            }
+            onChange={newData => setTraitFormData(traitName, newData)}
             onDelete={() => handleDeleteClick(traitName)}
             hasInitialData={
-              !!formState.initialTraitFormDataMap[traitName] &&
-              Object.keys(formState.initialTraitFormDataMap[traitName]).length >
-                0
+              formState.hasActualTraitEnvironmentConfigsMap[traitName] || false
             }
             disabled={saving || deleting}
             showValidation
