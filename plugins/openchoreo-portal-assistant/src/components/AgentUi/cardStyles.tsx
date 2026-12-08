@@ -58,6 +58,8 @@ export const useCardStyles = makeStyles(theme => ({
   },
   section: {
     display: 'grid',
+    // One column as wide as the card: a long line wraps rather than widening it.
+    gridTemplateColumns: 'minmax(0, 1fr)',
     gap: theme.spacing(1),
     padding: theme.spacing(1.25, 1.75, 1.5),
     '& + &': { borderTop: `1px solid ${theme.palette.divider}` },
@@ -71,19 +73,32 @@ export const useCardStyles = makeStyles(theme => ({
     textTransform: 'uppercase',
     color: theme.palette.text.secondary,
   },
+  // Label and value side by side. A long value (a list fact's items) wraps
+  // under itself rather than squeezing the label or widening the card.
   line: {
     display: 'flex',
     justifyContent: 'space-between',
     gap: theme.spacing(1.5),
   },
-  lineLabel: { color: theme.palette.text.secondary, minWidth: 0 },
+  lineLabel: {
+    color: theme.palette.text.secondary,
+    flexShrink: 0,
+    maxWidth: '45%',
+    overflowWrap: 'anywhere',
+  },
   lineValue: {
-    whiteSpace: 'nowrap',
     fontWeight: 600,
     color: theme.palette.text.primary,
+    overflowWrap: 'anywhere',
   },
   // A test result's value: ticked or crossed, with what the rule wants.
-  lineEnd: { display: 'grid', justifyItems: 'end', textAlign: 'right' },
+  lineEnd: {
+    display: 'grid',
+    justifyItems: 'end',
+    textAlign: 'right',
+    minWidth: 0,
+  },
+  hint: { overflowWrap: 'anywhere' },
   mark: { fontSize: 16, marginLeft: 4, verticalAlign: 'text-bottom' },
   pass: { color: theme.palette.success.main },
   fail: { color: theme.palette.error.main },
