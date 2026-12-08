@@ -302,7 +302,8 @@ export const BackendPage = ({
   /** Focus this backend's share field. */
   focusShare?: boolean;
   /** Leaves the page, with the saved change when there is one. */
-  onBack: (change?: EndpointBackendChange, baseline?: string) => void;
+  /** `baseline` is null when the release before saving couldn't be read. */
+  onBack: (change?: EndpointBackendChange, baseline?: string | null) => void;
 }) => {
   const classes = useStyles();
   const { entity } = useEntity();
@@ -366,7 +367,7 @@ export const BackendPage = ({
   const name =
     existing?.name ?? (target ? uniqueBackendName(backends, target) : '');
   const match = toMatch(rows);
-  const copyValue = Number(copy);
+  const copyValue = copy.trim() === '' ? NaN : Number(copy);
 
   let problem = '';
   if (!target) problem = 'Pick a workload endpoint';
@@ -449,10 +450,12 @@ export const BackendPage = ({
     setError(null);
     try {
       // The release before saving: the Deploy tab waits until it moves on.
+      // Null when it can't be read, so the wait never ends on a release
+      // that predates this change.
       const baseline = await client
         .fetchEndpointEnvironmentInfo(entity)
-        .then(envs => envs[0]?.latestRelease)
-        .catch(() => undefined);
+        .then(envs => (envs.length > 0 ? envs[0].latestRelease : null))
+        .catch(() => null);
       const { backendName } = await client.saveEndpointBackend(entity, {
         ...target,
         traffic,
@@ -622,7 +625,12 @@ export const BackendPage = ({
               aria-label="How it gets traffic"
             >
               {(['weight', 'match', 'mirror'] as Kind[]).map(k => (
-                <ToggleButton key={k} value={k} aria-label={KIND_LABEL[k]}>
+                <ToggleButton
+                  key={k}
+                  value={k}
+                  aria-label={KIND_LABEL[k]}
+                  disabled={saving}
+                >
                   {KIND_LABEL[k]}
                 </ToggleButton>
               ))}

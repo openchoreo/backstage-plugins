@@ -193,4 +193,24 @@ describe('EndpointBackendsSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(refetch).toHaveBeenCalled();
   });
+
+  it('closes the removal when a refresh fails', () => {
+    const info: EndpointTrafficInfo = {
+      backends: [backend('primary', 100), backend('canary', 0)],
+      environments: [],
+    };
+    const section = (error: Error | null) => (
+      <EndpointTrafficProvider
+        value={{ info, loading: false, error, refetch: jest.fn() }}
+      >
+        <EndpointBackendsSection awaiting={false} onChanged={jest.fn()} />
+      </EndpointTrafficProvider>
+    );
+    const { rerender } = render(section(null));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove canary' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('remove canary');
+
+    rerender(section(new Error('forbidden')));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
 });

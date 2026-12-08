@@ -338,7 +338,13 @@ export const EndpointEnvironmentOverridesPage = ({
           effectiveRelease,
         );
       }
-      if (isDeployMode || hasChanges) await persist(overrides);
+      if (isDeployMode || hasChanges) {
+        await persist(overrides);
+        // Stored now, so a retry after a failed traffic save still sees
+        // any later change to the configuration.
+        setInitialOverrides(overrides);
+        setHasActualOverrides(Object.keys(overrides).length > 0);
+      }
       if (traffic.dirty) await traffic.save();
       notification.showSuccess(
         isDeployMode
@@ -372,7 +378,11 @@ export const EndpointEnvironmentOverridesPage = ({
     setClearing(true);
     setSaveError(null);
     try {
-      if (hasActualOverrides) await persist({});
+      if (hasActualOverrides) {
+        await persist({});
+        setInitialOverrides({});
+        setHasActualOverrides(false);
+      }
       if (traffic.own) await traffic.reset();
       notification.showSuccess(`Cleared overrides for ${envDisplayName}.`);
       setConfirmingClear(false);

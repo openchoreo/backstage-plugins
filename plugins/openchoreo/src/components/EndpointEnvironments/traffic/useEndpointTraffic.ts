@@ -22,6 +22,8 @@ export interface EndpointTrafficState {
   refetch: () => Promise<void>;
 }
 
+const keyOf = (e: Entity) => `${e.metadata.namespace}/${e.metadata.name}`;
+
 /** Reads an Endpoint's traffic: its backends and environments. */
 export function useEndpointTraffic(entity: Entity): EndpointTrafficState {
   const client = useApi(openChoreoClientApiRef);
@@ -29,11 +31,17 @@ export function useEndpointTraffic(entity: Entity): EndpointTrafficState {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  // Only the latest read updates the state, so a slow earlier one can't
-  // overwrite a newer answer.
+  // Only the latest read of the current Endpoint updates the state, so a
+  // slow earlier one, or one for an Endpoint shown before, can't overwrite
+  // a newer answer. A refreshed entity with the same name is the same
+  // Endpoint.
   const latest = useRef(0);
+  const currentKey = useRef(keyOf(entity));
+  currentKey.current = keyOf(entity);
   const refetch = useCallback(async () => {
+    if (keyOf(entity) !== currentKey.current) return;
     const read = ++latest.current;
+    setLoading(true);
     try {
       const next = await client.fetchEndpointTraffic(entity);
       if (read !== latest.current) return;

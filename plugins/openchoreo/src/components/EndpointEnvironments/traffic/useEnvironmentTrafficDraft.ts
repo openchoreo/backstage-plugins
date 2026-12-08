@@ -107,9 +107,20 @@ export function useEnvironmentTrafficDraft(entity: Entity, envName: string) {
   const own = Boolean(env && env.overrides.length > 0);
   const applies = Boolean(env?.endpointRelease) && release.length > 1;
 
+  // Unchanged shares are left out, so the environment keeps its exact
+  // weights instead of the rounded percentages shown.
+  const sharesChanged = served.some(
+    b => !isMirror(b) && split[b.name] !== initialSplit[b.name],
+  );
+  const pinned = env?.endpointRelease;
   const save = useCallback(async () => {
+    const sent = sharesChanged
+      ? split
+      : Object.fromEntries(
+          served.filter(isMirror).map(b => [b.name, split[b.name]]),
+        );
     try {
-      await client.setEnvironmentSplit(entity, envName, split, matches);
+      await client.setEnvironmentSplit(entity, envName, sent, matches, pinned);
     } catch (e: unknown) {
       // 501: the shares and copies were saved but the control plane dropped
       // the conditions. Read what is stored now, so the form shows it.
@@ -118,7 +129,17 @@ export function useEnvironmentTrafficDraft(entity: Entity, envName: string) {
       }
       throw e;
     }
-  }, [client, entity, envName, split, matches, refetch]);
+  }, [
+    client,
+    entity,
+    envName,
+    split,
+    matches,
+    refetch,
+    sharesChanged,
+    served,
+    pinned,
+  ]);
   const reset = useCallback(
     () => client.setEnvironmentSplit(entity, envName, null),
     [client, entity, envName],

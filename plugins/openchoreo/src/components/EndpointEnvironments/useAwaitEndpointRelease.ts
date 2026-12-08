@@ -64,11 +64,13 @@ export function useAwaitEndpointRelease({
   unconfirmed: boolean;
   /**
    * `baseline` is the latest release before the change, when the caller
-   * saved it elsewhere; otherwise the one reported now.
+   * saved it elsewhere; otherwise the one reported now. Null when the caller
+   * couldn't read it: the first release reported then becomes the baseline,
+   * so the wait never ends on a release from before the change.
    */
   beginAwaitingNewRelease: (
     change: EndpointBackendChange,
-    baseline?: string,
+    baseline?: string | null,
   ) => void;
   /** Polls again for an unconfirmed change. */
   retryAwait: () => void;
@@ -76,7 +78,7 @@ export function useAwaitEndpointRelease({
   stopAwaiting: () => void;
 } {
   const [pending, setPending] = useState<{
-    baseline: string | undefined;
+    baseline: string | undefined | null;
     change: EndpointBackendChange;
   } | null>(null);
   const [timedOut, setTimedOut] = useState(false);
@@ -88,8 +90,11 @@ export function useAwaitEndpointRelease({
   refreshRef.current = refreshEntity;
 
   const beginAwaitingNewRelease = useCallback(
-    (change: EndpointBackendChange, baseline?: string) => {
-      setPending({ baseline: baseline ?? latestRelease, change });
+    (change: EndpointBackendChange, baseline?: string | null) => {
+      setPending({
+        baseline: baseline === undefined ? latestRelease : baseline,
+        change,
+      });
       setTimedOut(false);
     },
     [latestRelease],
@@ -102,6 +107,10 @@ export function useAwaitEndpointRelease({
 
   useEffect(() => {
     if (!pending) return;
+    if (pending.baseline === null) {
+      if (latestRelease) setPending({ ...pending, baseline: latestRelease });
+      return;
+    }
     if (
       latestRelease &&
       latestRelease !== pending.baseline &&

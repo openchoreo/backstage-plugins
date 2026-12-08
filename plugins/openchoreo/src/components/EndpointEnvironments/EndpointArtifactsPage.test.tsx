@@ -17,8 +17,11 @@ jest.mock('@openchoreo/backstage-plugin-react', () => ({
   ),
 }));
 
+const mockPoll: { current?: () => void } = {};
 jest.mock('../Environments/hooks', () => ({
-  useEnvironmentPolling: () => {},
+  useEnvironmentPolling: (_pending: boolean, refetch: () => void) => {
+    mockPoll.current = refetch;
+  },
 }));
 
 // The tree has its own tests; this stand-in reads events through the client
@@ -131,5 +134,45 @@ describe('EndpointArtifactsPage', () => {
     expect(
       await screen.findByText('No release data available for this environment'),
     ).toBeInTheDocument();
+  });
+
+  it('commits a slow load even when a poll starts after it', async () => {
+    let answer: (envs: unknown) => void = () => {};
+    const client = {
+      fetchEndpointResourceTree: jest
+        .fn()
+        .mockResolvedValue({ renderedReleases: [{ name: 'trips-dev-rr' }] }),
+      fetchEndpointEnvironmentInfo: jest
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise(resolve => {
+              answer = resolve;
+            }),
+        )
+        // The poll's load never answers.
+        .mockImplementation(() => new Promise(() => {})),
+    };
+    renderPage(client);
+    await waitFor(() =>
+      expect(client.fetchEndpointEnvironmentInfo).toHaveBeenCalledTimes(1),
+    );
+
+    mockPoll.current?.();
+    answer([
+      {
+        name: 'Development',
+        resourceName: 'development',
+        bindingName: 'trips-development',
+      },
+    ]);
+
+    expect(
+      await screen.findByText('binding trips-development'),
+    ).toBeInTheDocument();
+    expect(client.fetchEndpointEnvironmentInfo).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
+      'Development',
+    );
   });
 });

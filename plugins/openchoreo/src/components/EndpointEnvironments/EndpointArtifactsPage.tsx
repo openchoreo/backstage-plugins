@@ -58,12 +58,16 @@ export const EndpointArtifactsPage = () => {
   const [tree, setTree] = useState<any>(null);
   const [envLabel, setEnvLabel] = useState(envName);
 
-  const latest = useRef(0);
+  // Loads are numbered as they start; one that lands commits unless a newer
+  // one has already committed, so starting a poll never discards an earlier
+  // load that can still answer.
+  const started = useRef(0);
+  const committed = useRef(0);
   // Set until a load lands; a refresh that lands first then answers for it.
   const firstPending = useRef(true);
   const load = useCallback(
     async (initial: boolean) => {
-      const read = ++latest.current;
+      const read = ++started.current;
       if (initial) {
         firstPending.current = true;
         setLoading(true);
@@ -85,12 +89,14 @@ export const EndpointArtifactsPage = () => {
         const nextTree = match
           ? await client.fetchEndpointResourceTree(namespaceName, match.name)
           : { renderedReleases: [] };
-        if (read !== latest.current) return;
+        if (read < committed.current) return;
+        committed.current = read;
+        setEnvLabel(env?.name ?? envName);
         setBinding(match);
         setTree(nextTree);
         setError(null);
       } catch (err) {
-        if (read !== latest.current) return;
+        if (read < committed.current) return;
         if (!initial && !firstPending.current) throw err;
         setError(
           isForbiddenError(err)
@@ -98,7 +104,7 @@ export const EndpointArtifactsPage = () => {
             : getErrorMessage(err),
         );
       } finally {
-        if (read === latest.current) {
+        if (read >= committed.current) {
           firstPending.current = false;
           setLoading(false);
         }
@@ -110,16 +116,6 @@ export const EndpointArtifactsPage = () => {
   useEffect(() => {
     void load(true);
   }, [load]);
-
-  useEffect(() => {
-    client
-      .fetchEndpointEnvironmentInfo(entity)
-      .then(envs => {
-        const env = envs.find(e => e.resourceName === envName);
-        if (env?.name) setEnvLabel(env.name);
-      })
-      .catch(() => {});
-  }, [client, entity, envName]);
 
   useEnvironmentPolling(
     Boolean(envName),

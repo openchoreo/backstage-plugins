@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import {
   Box,
   Button,
@@ -106,6 +106,10 @@ export const EndpointBackendsSection = ({
     useResourceDefinitionPermission();
   const [removing, setRemoving] = useState<EndpointTrafficBackend | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  // A failed refresh closes the removal, so it never acts on stale backends.
+  useEffect(() => {
+    if (trafficError) setRemoving(null);
+  }, [trafficError]);
 
   const permitted = canUpdate && !loading;
   // A failed refresh may leave what's shown out of date, so changes wait

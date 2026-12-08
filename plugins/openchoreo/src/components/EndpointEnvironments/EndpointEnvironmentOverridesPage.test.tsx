@@ -50,14 +50,32 @@ jest.mock('@openchoreo/backstage-plugin-react', () => ({
 jest.mock('@openchoreo/backstage-design-system', () => ({
   ...jest.requireActual('@openchoreo/backstage-design-system'),
   RjsfForm: ({ onChange }: any) => (
-    <button
-      data-testid="rjsf-change"
-      onClick={() => onChange({ formData: { hostname: 'new.example.com' } })}
-    >
-      change
-    </button>
+    <>
+      <button
+        data-testid="rjsf-change"
+        onClick={() => onChange({ formData: { hostname: 'new.example.com' } })}
+      >
+        change
+      </button>
+      <button
+        data-testid="rjsf-restore"
+        onClick={() => onChange({ formData: { hostname: 'old.example.com' } })}
+      >
+        restore
+      </button>
+    </>
   ),
 }));
+
+// A test may stand in its own traffic draft; the others use the real one.
+const mockDraft: { current: unknown } = { current: undefined };
+jest.mock('./traffic/useEnvironmentTrafficDraft', () => {
+  const actual = jest.requireActual('./traffic/useEnvironmentTrafficDraft');
+  return {
+    useEnvironmentTrafficDraft: (...args: [any, string]) =>
+      mockDraft.current ?? actual.useEnvironmentTrafficDraft(...args),
+  };
+});
 
 const SCHEMA = {
   success: true,
@@ -66,6 +84,7 @@ const SCHEMA = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockDraft.current = undefined;
   mockClient.fetchEndpointReleaseSchema.mockResolvedValue(SCHEMA);
   mockClient.updateEndpointReleaseBinding.mockResolvedValue({});
   mockClient.deployEndpointRelease.mockResolvedValue({});
@@ -179,5 +198,65 @@ describe('EndpointEnvironmentOverridesPage', () => {
     expect(await screen.findByText(/denied/)).toBeInTheDocument();
     expect(mockClient.updateEndpointReleaseBinding).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('saves the configuration again after a failed traffic save when it is changed back', async () => {
+    mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([
+      {
+        name: 'Staging',
+        resourceName: 'staging',
+        bindingName: 'orders-api-staging',
+        endpointRelease: 'orders-api-r1',
+        latestRelease: 'orders-api-r1',
+        endpointTypeEnvironmentConfigs: { hostname: 'old.example.com' },
+      },
+    ]);
+    const save = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('traffic refused'))
+      .mockResolvedValue(undefined);
+    mockDraft.current = {
+      applies: false,
+      changes: [],
+      dirty: true,
+      env: undefined,
+      error: null,
+      loading: false,
+      own: false,
+      problem: '',
+      reset: jest.fn(),
+      save,
+    };
+    render(
+      <MemoryRouter>
+        <EndpointEnvironmentOverridesPage
+          envName="staging"
+          onBack={jest.fn()}
+          onSaved={jest.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    const saveAndConfirm = async () => {
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
+      fireEvent.click(screen.getByRole('button', { name: /save overrides/i }));
+      fireEvent.click(screen.getByRole('button', { name: /confirm save/i }));
+    };
+    fireEvent.click(await screen.findByTestId('rjsf-change'));
+    await saveAndConfirm();
+    expect(await screen.findByText(/traffic refused/)).toBeInTheDocument();
+
+    // The new hostname is stored now, so going back to the old one is a
+    // change that must be written.
+    fireEvent.click(screen.getByTestId('rjsf-restore'));
+    await saveAndConfirm();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(mockClient.updateEndpointReleaseBinding).toHaveBeenLastCalledWith(
+      entity,
+      'staging',
+      { endpointTypeEnvironmentConfigs: { hostname: 'old.example.com' } },
+    );
   });
 });

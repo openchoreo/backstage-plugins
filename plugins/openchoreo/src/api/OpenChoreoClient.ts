@@ -796,10 +796,17 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
     environment: string,
     split: EndpointSplit | null,
     matches?: Record<string, EndpointBackendMatch>,
+    endpointRelease?: string,
   ): Promise<void> {
     await this.apiFetch(`${API_ENDPOINTS.ENDPOINT_TRAFFIC}/environment`, {
       method: 'PUT',
-      body: { ...endpointRefBody(entity), environment, split, matches },
+      body: {
+        ...endpointRefBody(entity),
+        environment,
+        split,
+        matches,
+        endpointRelease,
+      },
     });
   }
 

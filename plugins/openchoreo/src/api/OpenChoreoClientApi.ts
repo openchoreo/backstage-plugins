@@ -939,6 +939,8 @@ export interface OpenChoreoClientApi {
     split: EndpointSplit | null,
     /** The environment's own conditions, by backend name. */
     matches?: Record<string, EndpointBackendMatch>,
+    /** The release the editor showed; the save is refused if another is pinned now. */
+    endpointRelease?: string,
   ): Promise<void>;
 
   /** Deploy or promote a release to an environment, keeping its own split where it applies. */

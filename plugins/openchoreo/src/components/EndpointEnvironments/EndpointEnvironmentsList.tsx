@@ -208,7 +208,7 @@ export const EndpointEnvironmentsList = () => {
   const { backendChange, baseline } =
     (location.state as {
       backendChange?: EndpointBackendChange;
-      baseline?: string;
+      baseline?: string | null;
     } | null) ?? {};
   useEffect(() => {
     if (!backendChange) return;
