@@ -17,3 +17,4 @@
 export { OpenChoreoAuthModule, OpenChoreoAuthModule as default } from './auth';
 export { openChoreoAuthenticator } from './oidcAuthenticator';
 export * from './jwtUtils';
+export { OpenChoreoTokenAuthModule } from './tokenProvider';

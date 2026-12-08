@@ -6,12 +6,8 @@ import {
   authProvidersExtensionPoint,
   createOAuthProviderFactory,
 } from '@backstage/plugin-auth-node';
-import {
-  stringifyEntityRef,
-  DEFAULT_NAMESPACE,
-} from '@backstage/catalog-model';
 import { openChoreoAuthenticator } from './oidcAuthenticator';
-import { decodeJwtUnsafe } from './jwtUtils';
+import { resolveOpenChoreoSignIn } from './signIn';
 
 /**
  * OpenChoreo authentication backend module for Backstage.
@@ -73,107 +69,15 @@ export const OpenChoreoAuthModule = createBackendModule({
           factory: createOAuthProviderFactory({
             authenticator: openChoreoAuthenticator,
             signInResolver: async (info, ctx) => {
-              const { profile } = info;
-
-              // Handle case where profile might be undefined
-              if (!profile || !profile.email) {
-                throw new Error(
-                  'User profile/email is undefined. Check if the identity provider is returning user info correctly.',
-                );
-              }
-
-              // Extract groups from access token (where the group claim is located)
-              const accessToken = (info.result as any).session?.accessToken;
-
-              let groups: string[] = [];
-              if (accessToken) {
-                const payload = decodeJwtUnsafe(accessToken);
-                if (payload?.groups && Array.isArray(payload.groups)) {
-                  groups = payload.groups;
-                } else if (!payload) {
-                  logger.warn(
-                    'Failed to decode access token for group extraction',
-                  );
-                }
-              }
-
-              // Also check userinfo for groups (OIDC standard)
-              const userinfo = (info.result as any).fullProfile?.userinfo;
-              if (userinfo?.groups && Array.isArray(userinfo.groups)) {
-                groups = [...new Set([...groups, ...userinfo.groups])];
-              } else if (
-                userinfo?.group &&
-                typeof userinfo.group === 'string'
-              ) {
-                groups = [...new Set([...groups, userinfo.group])];
-              }
-
-              // Build entity references
-              const userEntityRef = stringifyEntityRef({
-                kind: 'User',
-                namespace: DEFAULT_NAMESPACE,
-                name: profile.email,
-              });
-
-              const ownershipEntityRefs = [
-                userEntityRef,
-                ...groups.map(group =>
-                  stringifyEntityRef({
-                    kind: 'Group',
-                    namespace: DEFAULT_NAMESPACE,
-                    name: group.toLowerCase(),
-                  }),
-                ),
-              ];
-
-              // Pre-cache capabilities for permission checks
-              // This ensures capabilities are available even for internal service calls
-              if (accessToken) {
-                try {
-                  const permissionBaseUrl = await discovery.getBaseUrl(
-                    'permission',
-                  );
-                  // Authenticate this inter-plugin call with a service token:
-                  // with the default auth policy enforced, an unauthenticated
-                  // POST is rejected with 401 and the pre-cache silently fails.
-                  const { token: serviceToken } =
-                    await auth.getPluginRequestToken({
-                      onBehalfOf: await auth.getOwnServiceCredentials(),
-                      targetPluginId: 'permission',
-                    });
-                  const response = await fetch(
-                    `${permissionBaseUrl}/cache-capabilities`,
-                    {
-                      method: 'POST',
-                      headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${serviceToken}`,
-                      },
-                      body: JSON.stringify({ userEntityRef, accessToken }),
-                    },
-                  );
-                  if (response.ok) {
-                    logger.info(`Pre-cached capabilities for ${userEntityRef}`);
-                  } else {
-                    logger.warn(
-                      `Failed to pre-cache capabilities: ${response.status} ${response.statusText}`,
-                    );
-                  }
-                } catch (error) {
-                  // Log but don't fail sign-in if caching fails
-                  logger.warn(
-                    `Failed to pre-cache capabilities for ${userEntityRef}: ${error}`,
-                  );
-                }
-              }
-
-              // Issue token with user and group ownership
-              return ctx.issueToken({
-                claims: {
-                  sub: userEntityRef,
-                  ent: ownershipEntityRefs,
+              const claims = await resolveOpenChoreoSignIn(
+                {
+                  email: info.profile?.email,
+                  accessToken: (info.result as any).session?.accessToken,
+                  userinfo: (info.result as any).fullProfile?.userinfo,
                 },
-              });
+                { logger, discovery, auth },
+              );
+              return ctx.issueToken({ claims });
             },
           }),
         });
