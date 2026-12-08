@@ -1,6 +1,6 @@
-# OpenChoreo Backstage Plugins
+# OpenRiti Backstage Plugins
 
-This repository contains Backstage plugins for integrating with [OpenChoreo](https://openchoreo.dev), providing a developer portal for cloud-native application management, deployment visualization, and observability.
+This repository contains Backstage plugins for integrating with [OpenRiti](https://openriti.dev) (formerly OpenChoreo), providing a developer portal for cloud-native application management, deployment visualization, and observability.
 
 ## Features
 
@@ -15,7 +15,7 @@ This repository contains Backstage plugins for integrating with [OpenChoreo](htt
 
 ### OpenChoreo Setup
 
-Follow the setup [guide](https://openchoreo.dev/docs/getting-started/quick-start-guide/)
+Follow the setup [guide](https://openriti.dev/docs/getting-started/quick-start-guide/)
 
 ## Local Domain Configuration
 
@@ -72,7 +72,7 @@ yarn install
 
 If you're running OpenChoreo locally and want to connect Backstage (running at localhost:3000/7007) to it:
 
-**Note:** The following steps are for the [single cluster setup](https://openchoreo.dev/docs/getting-started/try-it-out/on-your-environment/).
+**Note:** The following steps are for the [single cluster setup](https://openriti.dev/docs/getting-started/try-it-out/on-your-environment/).
 
 ```bash
 helm upgrade openchoreo-control-plane oci://cr.openchoreo.dev/openchoreo/helm-charts/openchoreo-control-plane \
@@ -260,7 +260,7 @@ yarn workspace backend add \
   @openchoreo/backstage-plugin-catalog-backend-module
 ```
 
-See the [installation guide](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/) for the full wiring, including the optional tab packs.
+See the [installation guide](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/) for the full wiring, including the optional tab packs.
 
 The backend packages also work under Backstage's backend feature discovery. Opting in takes two things — `backend.add(discoveryFeatureLoader)` in `packages/backend/src/index.ts`, **and** `backend.packages` in your config. The loader returns nothing at all when that config key is absent, so adding it alone is silently inert:
 
@@ -659,7 +659,7 @@ When annotations are present, you'll see:
 - **Status cards** on the component Overview page (replaces the Workflows card when external CI is configured)
 - **Dedicated tabs** (Jenkins, GitHub Actions, or GitLab) with full build history
 
-For detailed setup instructions, see the [External CI Integration Guide](https://openchoreo.dev/docs/platform-engineer-guide/workflows/external-ci/).
+For detailed setup instructions, see the [External CI Integration Guide](https://openriti.dev/docs/platform-engineer-guide/workflows/external-ci/).
 
 ## Contributing
 
