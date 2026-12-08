@@ -3,7 +3,7 @@ kind: Template
 metadata:
   name: create-openchoreo-clusterworkflow
   title: ClusterWorkflow
-  description: Define a cluster-wide workflow template for building and automating tasks across all namespaces in OpenChoreo.
+  description: Define a cluster-wide workflow template for building and automating tasks across all namespaces in OpenRiti.
 spec:
   owner: openchoreo-users
   type: ClusterWorkflow
@@ -51,7 +51,7 @@ spec:
               mask: '(YAML definition provided)'
   steps:
     - id: create-openchoreo-clusterworkflow
-      name: Create OpenChoreo ClusterWorkflow
+      name: Create OpenRiti ClusterWorkflow
       action: openchoreo:clusterworkflow-definition:create
       input:
         yamlContent: ${{ parameters.yaml_definition }}

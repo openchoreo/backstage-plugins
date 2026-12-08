@@ -21,7 +21,7 @@ spec:
           ui:field: EnvironmentFormWithYaml
   steps:
     - id: create-openchoreo-environment
-      name: Create OpenChoreo Environment
+      name: Create OpenRiti Environment
       action: openchoreo:environment:create
       input:
         namespaceName: ${{ parameters.environmentConfig.namespace_name }}

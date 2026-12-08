@@ -45,7 +45,7 @@ spec:
               mask: '(YAML definition provided)'
   steps:
     - id: create-openchoreo-clusterprojecttype
-      name: Create OpenChoreo ClusterProjectType
+      name: Create OpenRiti ClusterProjectType
       action: openchoreo:clusterprojecttype-definition:create
       input:
         yamlContent: ${{ parameters.yaml_definition }}

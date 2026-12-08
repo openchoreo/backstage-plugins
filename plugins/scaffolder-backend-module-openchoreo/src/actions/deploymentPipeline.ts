@@ -15,7 +15,7 @@ export const createDeploymentPipelineAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:deployment-pipeline:create',
-    description: 'Create OpenChoreo Deployment Pipeline',
+    description: 'Create OpenRiti Deployment Pipeline',
     schema: {
       input: {
         namespaceName: z =>

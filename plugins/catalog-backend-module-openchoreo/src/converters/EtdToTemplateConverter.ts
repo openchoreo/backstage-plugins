@@ -252,7 +252,7 @@ export class EtdToTemplateConverter {
     return [
       {
         id: 'create-endpoint',
-        name: 'Create OpenChoreo Endpoint',
+        name: 'Create OpenRiti Endpoint',
         action: 'openchoreo:endpoint:create',
         input: {
           namespaceName: '${{ parameters.project_namespace.namespace_name }}',

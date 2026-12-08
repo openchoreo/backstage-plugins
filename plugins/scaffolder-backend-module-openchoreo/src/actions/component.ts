@@ -60,7 +60,7 @@ export const createComponentAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:component:create',
-    description: 'Create OpenChoreo Component',
+    description: 'Create OpenRiti Component',
     // Note on .passthrough(): the legacy v2 input schema wrapped the
     // whole object in zImpl.object({...}).passthrough(), allowing CTD
     // params, workflow params, traits, etc. to pass through. The v4

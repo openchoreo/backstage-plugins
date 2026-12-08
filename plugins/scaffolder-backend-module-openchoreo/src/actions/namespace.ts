@@ -19,7 +19,7 @@ export const createNamespaceAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:namespace:create',
-    description: 'Create OpenChoreo Namespace',
+    description: 'Create OpenRiti Namespace',
     schema: {
       input: {
         namespaceName: z =>

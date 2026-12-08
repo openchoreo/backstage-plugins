@@ -16,7 +16,7 @@ export const createProjectTypeDefinitionAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:projecttype-definition:create',
-    description: 'Create OpenChoreo ProjectType',
+    description: 'Create OpenRiti ProjectType',
     schema: {
       input: {
         namespaceName: z =>

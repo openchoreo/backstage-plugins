@@ -52,7 +52,7 @@ spec:
               mask: '(YAML definition provided)'
   steps:
     - id: create-openchoreo-resourcetype
-      name: Create OpenChoreo ResourceType
+      name: Create OpenRiti ResourceType
       action: openchoreo:resourcetype-definition:create
       input:
         namespaceName: ${{ parameters.namespace_name }}

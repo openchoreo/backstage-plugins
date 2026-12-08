@@ -194,7 +194,7 @@ export const createProjectAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:project:create',
-    description: 'Create OpenChoreo Project',
+    description: 'Create OpenRiti Project',
     schema: {
       input: {
         namespaceName: z =>

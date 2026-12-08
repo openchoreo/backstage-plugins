@@ -82,9 +82,9 @@ export function createOpenChoreoBuildFactRetriever(
   return {
     id: OPENCHOREO_BUILD_FACT_RETRIEVER_ID,
     version: '0.2.0',
-    title: 'OpenChoreo Build',
+    title: 'OpenRiti Build',
     description:
-      "How the builds of an OpenChoreo component's main line or of a release line went, read from the line's workflow runs.",
+      "How the builds of an OpenRiti component's main line or of a release line went, read from the line's workflow runs.",
     entityFilter: [{ kind: 'component' }, { kind: 'releaseline' }],
     schema,
     handler: context =>

@@ -1,13 +1,13 @@
 # {{name}}
 
-Your custom [OpenChoreo](https://openchoreo.dev) Portal — a thin
+Your custom [OpenRiti](https://openchoreo.dev) Portal — a thin
 [Backstage](https://backstage.io) app built on the published
 `@openchoreo/backstage-portal-app` and `@openchoreo/backstage-portal-backend`
 packages, pinned to portal release `{{version}}` (the `resolutions` in the
 root `package.json` hold every `@openchoreo/*` package to it).
 
 You own this repository: add plugins, replace pages, and re-brand without
-forking the OpenChoreo monorepo.
+forking the OpenRiti portal monorepo.
 
 ## Prerequisites
 
@@ -31,12 +31,12 @@ yarn start   # frontend on :3000, backend on :7007
 Local settings live in `app-config.local.yaml` (gitignored; the scaffold
 seeded it from `app-config.local.yaml.example`). Point `openchoreo.baseUrl`,
 `thunder.baseUrl`, and the `auth.providers.openchoreo-auth` URLs at your
-OpenChoreo control plane — the defaults target a local k3d install on
+OpenRiti control plane — the defaults target a local k3d install on
 `*.openchoreo.localhost:8080`.
 
 ## Adding plugins
 
-Optional OpenChoreo plugins, community Backstage plugins, and your in-house
+Optional OpenRiti plugins, community Backstage plugins, and your in-house
 plugins are all the same thing: packages this portal depends on.
 
 - **Frontend**: `yarn workspace app add <package>`. That's the whole
@@ -52,7 +52,7 @@ plugins are all the same thing: packages this portal depends on.
 
 ## Customizing the portal
 
-Everything the portal shell and the OpenChoreo plugins contribute is a
+Everything the portal shell and the OpenRiti plugins contribute is a
 Backstage [New Frontend System](https://backstage.io/docs/frontend-system/)
 extension, so most changes are configuration, not code:
 
@@ -103,9 +103,9 @@ export default createApp({
 The new extension replaces the original completely, so set any of its
 parameters you still want (such as `filter` or `group`).
 
-Optional OpenChoreo capabilities are switched with
+Optional OpenRiti capabilities are switched with
 `openchoreo.features.*.enabled` in `app-config.yaml`; keep them in sync with
-what your OpenChoreo control plane actually runs.
+what your OpenRiti control plane actually runs.
 
 ## Branding
 
@@ -139,7 +139,7 @@ docker build . -f packages/backend/Dockerfile \
   -t registry.example.com/acme/portal:0.1.0
 ```
 
-Deploy it by pointing the OpenChoreo Helm chart at your image:
+Deploy it by pointing the OpenRiti Helm chart at your image:
 
 ```sh
 helm upgrade openchoreo-control-plane … \

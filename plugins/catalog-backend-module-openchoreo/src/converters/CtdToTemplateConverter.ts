@@ -461,7 +461,7 @@ export class CtdToTemplateConverter {
     return [
       {
         id: 'create-component',
-        name: 'Create OpenChoreo Component',
+        name: 'Create OpenRiti Component',
         action: 'openchoreo:component:create',
         input: {
           // Component Metadata (from section 3)

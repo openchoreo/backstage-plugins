@@ -52,7 +52,7 @@ spec:
               mask: '(YAML definition provided)'
   steps:
     - id: create-openchoreo-componenttype
-      name: Create OpenChoreo ComponentType
+      name: Create OpenRiti ComponentType
       action: openchoreo:componenttype-definition:create
       input:
         namespaceName: ${{ parameters.namespace_name }}

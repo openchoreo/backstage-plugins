@@ -46,7 +46,7 @@ export const PlatformAboutCard = () => {
 
   if (loading) {
     return (
-      <InfoCard title="OpenChoreo Version" variant="gridItem">
+      <InfoCard title="OpenRiti Version" variant="gridItem">
         <Progress />
       </InfoCard>
     );
@@ -54,7 +54,7 @@ export const PlatformAboutCard = () => {
 
   if (error) {
     return (
-      <InfoCard title="OpenChoreo Version" variant="gridItem">
+      <InfoCard title="OpenRiti Version" variant="gridItem">
         <ErrorState
           title="Failed to fetch platform version"
           message={error.message}
@@ -78,7 +78,7 @@ export const PlatformAboutCard = () => {
   ];
 
   return (
-    <InfoCard title="OpenChoreo Version" variant="gridItem">
+    <InfoCard title="OpenRiti Version" variant="gridItem">
       <dl className={classes.list}>
         {rows.map(([label, value]) => (
           <Typography

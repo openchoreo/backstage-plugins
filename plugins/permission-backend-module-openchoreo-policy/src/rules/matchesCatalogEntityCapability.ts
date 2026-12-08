@@ -376,7 +376,7 @@ function buildScopeFilter(
 export const matchesCatalogEntityCapability = createCatalogPermissionRule({
   name: 'MATCHES_CATALOG_ENTITY_CAPABILITY',
   description:
-    'Allow if entity kind matches and user has OpenChoreo capability for this resource scope',
+    'Allow if entity kind matches and user has OpenRiti capability for this resource scope',
   resourceType: RESOURCE_TYPE_CATALOG_ENTITY,
   paramsSchema: z.object({
     kindCapabilitiesJson: z.string(),

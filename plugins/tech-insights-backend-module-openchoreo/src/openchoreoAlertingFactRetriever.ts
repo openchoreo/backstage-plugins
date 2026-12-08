@@ -420,7 +420,7 @@ const schema: FactRetriever['schema'] = {
   openchoreoAlertingResolved: {
     type: 'boolean',
     description:
-      'Whether the component, and for a release line the line, was found in OpenChoreo. When false, every other fact is left out. Components the OpenChoreo catalog provider did not create get no facts.',
+      'Whether the component, and for a release line the line, was found in OpenRiti. When false, every other fact is left out. Components the OpenRiti catalog provider did not create get no facts.',
   },
   openchoreoConfiguredAlertRuleCount: {
     type: 'integer',
@@ -452,9 +452,9 @@ export function createOpenChoreoAlertingFactRetriever(
   return {
     id: OPENCHOREO_ALERTING_FACT_RETRIEVER_ID,
     version: '0.1.0',
-    title: 'OpenChoreo Alerts and Incidents',
+    title: 'OpenRiti Alerts and Incidents',
     description:
-      "The alert rules configured on an OpenChoreo component's main line or a release line, and the alerts and incidents of the last 30 days in each environment it's bound to, read from the OpenChoreo API and each environment's observer.",
+      "The alert rules configured on an OpenRiti component's main line or a release line, and the alerts and incidents of the last 30 days in each environment it's bound to, read from the OpenRiti API and each environment's observer.",
     entityFilter: [{ kind: 'component' }, { kind: 'releaseline' }],
     schema,
     handler: context =>

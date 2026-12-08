@@ -52,7 +52,7 @@ spec:
               mask: '(YAML definition provided)'
   steps:
     - id: create-openchoreo-trait
-      name: Create OpenChoreo Trait
+      name: Create OpenRiti Trait
       action: openchoreo:trait-definition:create
       input:
         namespaceName: ${{ parameters.namespace_name }}

@@ -21,7 +21,7 @@ spec:
           ui:field: DeploymentPipelineFormWithYaml
   steps:
     - id: create-openchoreo-deploymentpipeline
-      name: Create OpenChoreo Deployment Pipeline
+      name: Create OpenRiti Deployment Pipeline
       action: openchoreo:deployment-pipeline:create
       input:
         namespaceName: ${{ parameters.deploymentPipelineConfig.namespace_name }}

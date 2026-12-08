@@ -45,7 +45,7 @@ spec:
               mask: '(YAML definition provided)'
   steps:
     - id: create-openchoreo-clustertrait
-      name: Create OpenChoreo ClusterTrait
+      name: Create OpenRiti ClusterTrait
       action: openchoreo:clustertrait-definition:create
       input:
         yamlContent: ${{ parameters.yaml_definition }}

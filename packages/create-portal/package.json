@@ -1,7 +1,7 @@
 {
   "name": "@openchoreo/create-portal",
   "version": "1.4.0-m.3",
-  "description": "CLI that scaffolds a custom OpenChoreo Portal on the published @openchoreo/* portal packages",
+  "description": "CLI that scaffolds a custom OpenRiti Portal on the published @openchoreo/* portal packages",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",

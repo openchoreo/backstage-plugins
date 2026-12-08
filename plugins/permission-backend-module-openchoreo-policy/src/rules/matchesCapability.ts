@@ -188,8 +188,7 @@ export function matchesScope(
  */
 export const matchesCapability = createPermissionRule({
   name: 'MATCHES_CAPABILITY',
-  description:
-    'Allow if user has OpenChoreo capability for this resource scope',
+  description: 'Allow if user has OpenRiti capability for this resource scope',
   resourceRef: openchoreoNamespacedResourceRef,
   paramsSchema: z.object({
     action: z.string(),

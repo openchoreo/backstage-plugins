@@ -3,11 +3,11 @@ import { ConfigApi, configApiRef, useApi } from '@backstage/core-plugin-api';
 import { BrandPaletteOverrides } from './brand';
 
 /** Product name used when `app.branding.name` is not configured. */
-export const DEFAULT_BRAND_NAME = 'OpenChoreo';
+export const DEFAULT_BRAND_NAME = 'OpenRiti';
 
 /**
  * The portal's `app.branding.*` configuration (see `config.d.ts`). Every
- * field is optional; an empty object means the stock OpenChoreo look.
+ * field is optional; an empty object means the stock OpenRiti look.
  *
  * @public
  */
@@ -74,7 +74,7 @@ export function useBranding(): BrandingConfig {
 }
 
 /**
- * The configured product name, falling back to "OpenChoreo".
+ * The configured product name, falling back to "OpenRiti".
  *
  * @public
  */

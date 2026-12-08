@@ -294,7 +294,7 @@ function EntityChrome({ routes }: OpenChoreoCatalogEntityPageContentProps) {
                       }" is marked for deletion and will be permanently removed soon.`
                     : `The ${entityTypeLabel.toLowerCase()} "${
                         entity.metadata.name
-                      }" could not be found in OpenChoreo. It may have been deleted.`)
+                      }" could not be found in OpenRiti. It may have been deleted.`)
                 }
               />
             </Box>

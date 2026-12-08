@@ -137,7 +137,7 @@ const openChoreoAuthApi = ApiBlueprint.make({
           configApi,
           provider: {
             id: 'openchoreo-auth',
-            title: 'OpenChoreo',
+            title: 'OpenRiti',
             icon: () => null,
           },
           environment: env,

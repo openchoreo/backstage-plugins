@@ -289,7 +289,7 @@ export class PtdToTemplateConverter {
     return [
       {
         id: 'create-project',
-        name: 'Create OpenChoreo Project',
+        name: 'Create OpenRiti Project',
         action: 'openchoreo:project:create',
         input: {
           namespaceName: '${{ parameters.namespace_name }}',

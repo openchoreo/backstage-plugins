@@ -120,7 +120,7 @@ export function useEntityExistsCheck(entity: Entity): EntityExistsCheckResult {
         if (is404) {
           return {
             status: 'not-found',
-            message: `The ${entityTypeLabel} "${entityName}" could not be found in OpenChoreo. It may have been deleted.`,
+            message: `The ${entityTypeLabel} "${entityName}" could not be found in OpenRiti. It may have been deleted.`,
           };
         }
 

@@ -45,7 +45,7 @@ spec:
               mask: '(YAML definition provided)'
   steps:
     - id: create-openchoreo-clustercomponenttype
-      name: Create OpenChoreo ClusterComponentType
+      name: Create OpenRiti ClusterComponentType
       action: openchoreo:clustercomponenttype-definition:create
       input:
         yamlContent: ${{ parameters.yaml_definition }}

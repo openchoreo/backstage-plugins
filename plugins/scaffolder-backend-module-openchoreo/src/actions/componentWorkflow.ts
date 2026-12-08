@@ -17,7 +17,7 @@ export const createComponentWorkflowDefinitionAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:componentworkflow-definition:create',
-    description: 'Create OpenChoreo Workflow',
+    description: 'Create OpenRiti Workflow',
     schema: {
       input: {
         namespaceName: z =>

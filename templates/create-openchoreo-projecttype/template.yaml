@@ -52,7 +52,7 @@ spec:
               mask: '(YAML definition provided)'
   steps:
     - id: create-openchoreo-projecttype
-      name: Create OpenChoreo ProjectType
+      name: Create OpenRiti ProjectType
       action: openchoreo:projecttype-definition:create
       input:
         namespaceName: ${{ parameters.namespace_name }}

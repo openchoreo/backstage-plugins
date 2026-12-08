@@ -32,7 +32,7 @@ export const createEndpointAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:endpoint:create',
-    description: 'Create OpenChoreo Endpoint',
+    description: 'Create OpenRiti Endpoint',
     schema: {
       input: {
         namespaceName: z =>

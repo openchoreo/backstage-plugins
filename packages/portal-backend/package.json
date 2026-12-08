@@ -1,7 +1,7 @@
 {
   "name": "@openchoreo/backstage-portal-backend",
   "version": "1.4.0-m.3",
-  "description": "The OpenChoreo Portal's backend composition as a reusable bundle: all portal backend plugins, modules, and service factories plus the IDP token root-router middleware",
+  "description": "The OpenRiti Portal's backend composition as a reusable bundle: all portal backend plugins, modules, and service factories plus the IDP token root-router middleware",
   "license": "Apache-2.0",
   "main": "src/index.ts",
   "types": "src/index.ts",

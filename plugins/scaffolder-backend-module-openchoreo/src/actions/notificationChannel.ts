@@ -18,7 +18,7 @@ export const createNotificationChannelAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:notificationchannel:create',
-    description: 'Create OpenChoreo Notification Channel',
+    description: 'Create OpenRiti Notification Channel',
     schema: {
       input: {
         namespaceName: z =>

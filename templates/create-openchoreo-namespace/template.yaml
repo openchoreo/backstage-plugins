@@ -33,7 +33,7 @@ spec:
           description: Help others understand what this namespace is for
   steps:
     - id: create-openchoreo-namespace
-      name: Create OpenChoreo Namespace
+      name: Create OpenRiti Namespace
       action: openchoreo:namespace:create
       input:
         namespaceName: ${{ parameters.namespace_name }}

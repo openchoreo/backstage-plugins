@@ -333,7 +333,7 @@ const ENVIRONMENT_DEPLOYMENT_ENTRIES = {
   isOnLatestRelease: {
     type: 'boolean',
     description:
-      "Whether the binding is on the line's latest release, regardless of readiness. Left out when OpenChoreo records no latest release, which it does only with autoDeploy on, and for Observe bindings.",
+      "Whether the binding is on the line's latest release, regardless of readiness. Left out when OpenRiti records no latest release, which it does only with autoDeploy on, and for Observe bindings.",
   },
   plainTextSecretEnvVarCount: {
     type: 'integer',
@@ -361,12 +361,12 @@ const schema: FactRetriever['schema'] = {
   openchoreoComponentResolved: {
     type: 'boolean',
     description:
-      'Whether the component was found in OpenChoreo. When false, every other fact is null. Components the OpenChoreo catalog provider did not create get no facts.',
+      'Whether the component was found in OpenRiti. When false, every other fact is null. Components the OpenRiti catalog provider did not create get no facts.',
   },
   openchoreoEnvironmentDeployments: {
     type: 'set',
     description:
-      "One entry per active release binding of the line, the main line's for a component, describing the environment and the release deployed there. Select entries with a condition's path and the everyFact: or someFact: operators, e.g. path $[?(@.isProduction)].isReady with everyFact:equal true. Reported only when the portal service credentials can read every binding of the component and every environment in its namespace, and left out for a line with no active binding, so its checks show no result. A field whose source can't be read is left out of its entry. A binding the OpenChoreo API reports in Observe mode renders nothing from its release, so its entry leaves out isOnLatestRelease, plainTextSecretEnvVarCount, isImagePinned and imageRegistry.",
+      "One entry per active release binding of the line, the main line's for a component, describing the environment and the release deployed there. Select entries with a condition's path and the everyFact: or someFact: operators, e.g. path $[?(@.isProduction)].isReady with everyFact:equal true. Reported only when the portal service credentials can read every binding of the component and every environment in its namespace, and left out for a line with no active binding, so its checks show no result. A field whose source can't be read is left out of its entry. A binding the OpenRiti API reports in Observe mode renders nothing from its release, so its entry leaves out isOnLatestRelease, plainTextSecretEnvVarCount, isImagePinned and imageRegistry.",
     metadata: { entries: ENVIRONMENT_DEPLOYMENT_ENTRIES },
   },
   openchoreoReleasesResolved: {
@@ -384,9 +384,9 @@ export function createOpenChoreoDeploymentFactRetriever(
   return {
     id: OPENCHOREO_DEPLOYMENT_FACT_RETRIEVER_ID,
     version: '0.3.0',
-    title: 'OpenChoreo Deployment',
+    title: 'OpenRiti Deployment',
     description:
-      "Where an OpenChoreo component's main line or a release line is deployed and what each environment runs, read from the line's release bindings, their ComponentReleases and the line's Endpoints.",
+      "Where an OpenRiti component's main line or a release line is deployed and what each environment runs, read from the line's release bindings, their ComponentReleases and the line's Endpoints.",
     entityFilter: [{ kind: 'component' }, { kind: 'releaseline' }],
     schema,
     handler: context =>

@@ -16,7 +16,7 @@
 enableExperimentalRedirectFlow: true
 
 app:
-  title: OpenChoreo Portal
+  title: OpenRiti Portal
   # Environment variable is injected by Helm chart (see https://github.com/openchoreo/openchoreo install/helm/openchoreo/templates/backstage/deployment.yaml)
   # For local k3d: http://openchoreo.localhost (set via https://github.com/openchoreo/openchoreo install/dev/openchoreo-values.yaml)
   # For production: external ingress URL (set via https://github.com/openchoreo/openchoreo install/helm/openchoreo/values.yaml backstage.baseUrl)
@@ -170,7 +170,7 @@ app:
                 - ReleaseLine
 
 organization:
-  name: OpenChoreo
+  name: OpenRiti
 
 backend:
   # Used for enabling authentication, secret is shared by all backend plugins

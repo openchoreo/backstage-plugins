@@ -15,7 +15,7 @@ export const createEnvironmentAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:environment:create',
-    description: 'Create OpenChoreo Environment',
+    description: 'Create OpenRiti Environment',
     schema: {
       input: {
         namespaceName: z =>

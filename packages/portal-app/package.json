@@ -1,7 +1,7 @@
 {
   "name": "@openchoreo/backstage-portal-app",
   "version": "1.4.0-m.3",
-  "description": "The OpenChoreo Portal's frontend shell as composable building blocks (app assembly, sign-in, navigation, pages, scaffolder fields)",
+  "description": "The OpenRiti Portal's frontend shell as composable building blocks (app assembly, sign-in, navigation, pages, scaffolder fields)",
   "license": "Apache-2.0",
   "main": "src/index.ts",
   "types": "src/index.ts",

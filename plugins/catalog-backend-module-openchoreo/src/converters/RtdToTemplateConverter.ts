@@ -241,7 +241,7 @@ export class RtdToTemplateConverter {
     return [
       {
         id: 'create-resource',
-        name: 'Create OpenChoreo Resource',
+        name: 'Create OpenRiti Resource',
         action: 'openchoreo:resource:create',
         input: {
           namespaceName: '${{ parameters.project_namespace.namespace_name }}',

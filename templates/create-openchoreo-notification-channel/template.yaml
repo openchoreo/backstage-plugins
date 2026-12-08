@@ -3,7 +3,7 @@ kind: Template
 metadata:
   name: create-openchoreo-notification-channel
   title: Notification Channel
-  description: Create a channel (email or webhook) that OpenChoreo alert rules can send notifications to.
+  description: Create a channel (email or webhook) that OpenRiti alert rules can send notifications to.
 spec:
   owner: openchoreo-users
   type: ObservabilityAlertsNotificationChannel
@@ -21,7 +21,7 @@ spec:
           ui:field: NotificationChannelFormWithYaml
   steps:
     - id: create-openchoreo-notification-channel
-      name: Create OpenChoreo Notification Channel
+      name: Create OpenRiti Notification Channel
       action: openchoreo:notificationchannel:create
       input:
         namespaceName: ${{ parameters.channelConfig.namespace_name }}

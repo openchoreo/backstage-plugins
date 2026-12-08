@@ -38,7 +38,7 @@ export const createResourceAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:resource:create',
-    description: 'Create OpenChoreo Resource',
+    description: 'Create OpenRiti Resource',
     schema: {
       input: {
         namespaceName: z =>

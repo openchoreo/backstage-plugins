@@ -4,7 +4,7 @@
 enableExperimentalRedirectFlow: ${OPENCHOREO_FEATURES_AUTH_REDIRECT_FLOW_ENABLED}
 
 app:
-  title: OpenChoreo Portal
+  title: OpenRiti Portal
   # Should be the same as backend.baseUrl when using the `app-backend` plugin.
   # Environment variable is injected by Helm chart (see https://github.com/openchoreo/openchoreo install/helm/openchoreo/templates/backstage/deployment.yaml)
   # For local k3d: http://openchoreo.localhost (set via https://github.com/openchoreo/openchoreo install/dev/openchoreo-values.yaml)

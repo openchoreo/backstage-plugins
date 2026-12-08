@@ -3,7 +3,7 @@ kind: Template
 metadata:
   name: create-openchoreo-componentworkflow
   title: Workflow
-  description: Define a template for running standalone automation tasks in OpenChoreo
+  description: Define a template for running standalone automation tasks in OpenRiti
 spec:
   owner: openchoreo-users
   type: Workflow
@@ -58,7 +58,7 @@ spec:
               mask: '(YAML definition provided)'
   steps:
     - id: create-openchoreo-componentworkflow
-      name: Create OpenChoreo Workflow
+      name: Create OpenRiti Workflow
       action: openchoreo:componentworkflow-definition:create
       input:
         namespaceName: ${{ parameters.namespace_name }}
