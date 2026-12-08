@@ -141,6 +141,9 @@ export function generateRouteDiagram(
       },
     }));
     if (!branches.length) return;
+    // Labels tell backends apart, so lines are labelled whenever more than
+    // one backend is drawn, even when they all share one line.
+    const drawn = [...byNode.values()].reduce((n, same) => n + same.length, 0);
 
     const down = sources.some(source => source.side === 'top');
     const entry = down && branches.length === 1 ? 'top' : 'left';
@@ -192,7 +195,7 @@ export function generateRouteDiagram(
         outPort,
         port,
       );
-      link.label = branches.length > 1 ? branch.label : undefined;
+      link.label = drawn > 1 ? branch.label : undefined;
       link.faded = branch.faded;
       link.copy = branch.copy;
       data.routeLinks.set(link.getID(), link);

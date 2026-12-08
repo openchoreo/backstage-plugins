@@ -105,6 +105,20 @@ describe('routes in the project diagram', () => {
     expect(data.links.routeLinks.size).toBe(3);
   });
 
+  it('keeps the joined label when two backends share the only node', () => {
+    const data = getDiagramDataFromProject(
+      project([
+        reviewsApi({ componentId: 'storefront' }, [
+          { componentId: 'reviews', label: '100%' },
+          { componentId: 'reviews', label: 'if cookie beta=yes' },
+        ]),
+      ]),
+    );
+    expect(labels(data.links.routeLinks)).toEqual([
+      '100% · if cookie beta=yes',
+    ]);
+  });
+
   it('keeps a backend that also calls the Endpoint', () => {
     const data = getDiagramDataFromProject(
       project(
