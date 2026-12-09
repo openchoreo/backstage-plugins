@@ -38,7 +38,7 @@ describe('useAwaitEndpointRelease', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  function setup() {
+  function setup({ initialRelease = 'rel-1' as string | null } = {}) {
     const refetchEnvironments = jest.fn();
     const refreshEntity = jest.fn();
     const hook = renderHook(
@@ -51,7 +51,7 @@ describe('useAwaitEndpointRelease', () => {
         }),
       {
         initialProps: {
-          latestRelease: 'rel-1' as string | undefined,
+          latestRelease: initialRelease ?? undefined,
           backends: [{ name: 'primary' }] as { name: string }[],
         },
       },
@@ -148,5 +148,80 @@ describe('useAwaitEndpointRelease', () => {
       jest.advanceTimersByTime(10000);
     });
     expect(refetchEnvironments).toHaveBeenCalledTimes(calls);
+  });
+
+  it('takes the first release reported as the baseline when the caller couldn’t read one', () => {
+    // A fresh mount: no release reported yet.
+    const { result, rerender } = setup({ initialRelease: null });
+    const backends = [{ name: 'primary' }];
+
+    act(() =>
+      result.current.beginAwaitingNewRelease(
+        { kind: 'add', backendName: 'primary' },
+        null,
+      ),
+    );
+    // The release from before the change, reported after a fresh mount.
+    rerender({ latestRelease: 'rel-1', backends });
+    expect(result.current.awaitingNewRelease).toBe(true);
+
+    rerender({ latestRelease: 'rel-2', backends });
+    expect(result.current.awaitingNewRelease).toBe(false);
+  });
+
+  it('ends on the release the save cut, even when it is reported first', () => {
+    const { result, rerender } = setup({ initialRelease: null });
+    const backends = [{ name: 'primary' }];
+
+    act(() =>
+      result.current.beginAwaitingNewRelease(
+        { kind: 'add', backendName: 'primary' },
+        null,
+        'rel-2',
+      ),
+    );
+    rerender({ latestRelease: 'rel-1', backends });
+    expect(result.current.awaitingNewRelease).toBe(true);
+
+    rerender({ latestRelease: 'rel-2', backends });
+    expect(result.current.awaitingNewRelease).toBe(false);
+  });
+
+  it('ends on the cut release when it is the first one reported', () => {
+    const { result, rerender } = setup({ initialRelease: null });
+
+    act(() =>
+      result.current.beginAwaitingNewRelease(
+        { kind: 'add', backendName: 'primary' },
+        null,
+        'rel-2',
+      ),
+    );
+    rerender({ latestRelease: 'rel-2', backends: [{ name: 'primary' }] });
+    expect(result.current.awaitingNewRelease).toBe(false);
+  });
+
+  it('keeps the cut release once seen while the backend is still to show up', () => {
+    const { result, rerender } = setup({ initialRelease: null });
+
+    act(() =>
+      result.current.beginAwaitingNewRelease(
+        { kind: 'add', backendName: 'canary' },
+        null,
+        'rel-2',
+      ),
+    );
+    // The release is cut before the catalog lists the backend.
+    rerender({ latestRelease: 'rel-2', backends: [{ name: 'primary' }] });
+    expect(result.current.awaitingNewRelease).toBe(true);
+    // Another save cuts a release before the catalog catches up.
+    rerender({ latestRelease: 'rel-3', backends: [{ name: 'primary' }] });
+    expect(result.current.awaitingNewRelease).toBe(true);
+
+    rerender({
+      latestRelease: 'rel-3',
+      backends: [{ name: 'primary' }, { name: 'canary' }],
+    });
+    expect(result.current.awaitingNewRelease).toBe(false);
   });
 });

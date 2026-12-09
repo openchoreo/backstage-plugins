@@ -62,15 +62,29 @@ export function useAwaitEndpointRelease({
   awaitingNewRelease: boolean;
   /** Polling gave up before the change showed up. */
   unconfirmed: boolean;
-  beginAwaitingNewRelease: (change: EndpointBackendChange) => void;
+  /**
+   * `baseline` is the latest release before the change, when the caller
+   * saved it elsewhere; otherwise the one reported now. Null when the caller
+   * couldn't read it: the first release reported then becomes the baseline,
+   * so the wait never ends on a release from before the change. `target` is
+   * the release the change cut, when the save saw it; reporting it ends the
+   * wait whatever the baseline.
+   */
+  beginAwaitingNewRelease: (
+    change: EndpointBackendChange,
+    baseline?: string | null,
+    target?: string,
+  ) => void;
   /** Polls again for an unconfirmed change. */
   retryAwait: () => void;
   /** Stops waiting for an unconfirmed change. */
   stopAwaiting: () => void;
 } {
   const [pending, setPending] = useState<{
-    baseline: string | undefined;
+    baseline: string | undefined | null;
     change: EndpointBackendChange;
+    target?: string;
+    reached?: boolean;
   } | null>(null);
   const [timedOut, setTimedOut] = useState(false);
 
@@ -81,8 +95,16 @@ export function useAwaitEndpointRelease({
   refreshRef.current = refreshEntity;
 
   const beginAwaitingNewRelease = useCallback(
-    (change: EndpointBackendChange) => {
-      setPending({ baseline: latestRelease, change });
+    (
+      change: EndpointBackendChange,
+      baseline?: string | null,
+      target?: string,
+    ) => {
+      setPending({
+        baseline: baseline === undefined ? latestRelease : baseline,
+        change,
+        target,
+      });
       setTimedOut(false);
     },
     [latestRelease],
@@ -95,13 +117,22 @@ export function useAwaitEndpointRelease({
 
   useEffect(() => {
     if (!pending) return;
-    if (
-      latestRelease &&
-      latestRelease !== pending.baseline &&
-      backendsReflect(pending.change, backends)
-    ) {
+    // Once the release the change cut is reported, only the backends are
+    // left to catch up, whatever release is reported after it.
+    const reached =
+      pending.reached ||
+      (latestRelease !== undefined && latestRelease === pending.target);
+    const moved =
+      Boolean(latestRelease) &&
+      pending.baseline !== null &&
+      latestRelease !== pending.baseline;
+    if ((reached || moved) && backendsReflect(pending.change, backends)) {
       setPending(null);
       setTimedOut(false);
+    } else if (reached && !pending.reached) {
+      setPending({ ...pending, reached: true });
+    } else if (pending.baseline === null && latestRelease && !pending.target) {
+      setPending({ ...pending, baseline: latestRelease });
     }
   }, [pending, latestRelease, backends]);
 
