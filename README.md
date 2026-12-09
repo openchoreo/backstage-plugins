@@ -1,6 +1,6 @@
-# OpenChoreo Backstage Plugins
+# OpenRiti Backstage Plugins
 
-This repository contains Backstage plugins for integrating with [OpenChoreo](https://openchoreo.dev), providing a developer portal for cloud-native application management, deployment visualization, and observability.
+This repository contains Backstage plugins for integrating with [OpenRiti](https://openriti.dev) (formerly OpenChoreo), providing a developer portal for cloud-native application management, deployment visualization, and observability.
 
 ## Features
 
@@ -15,7 +15,7 @@ This repository contains Backstage plugins for integrating with [OpenChoreo](htt
 
 ### OpenChoreo Setup
 
-Follow the setup [guide](https://openchoreo.dev/docs/getting-started/quick-start-guide/)
+Follow the setup [guide](https://openriti.dev/docs/getting-started/quick-start-guide/)
 
 ## Local Domain Configuration
 
@@ -57,8 +57,9 @@ However, the `/etc/hosts` approach is recommended for its simplicity and reliabi
 
 ### Required Tools
 
-- Node.js 22
-- Yarn 4.4.1
+- Node.js 24.15+ or 26.13+
+- Yarn 4.18.0 (pinned in `.yarn/releases`; run `corepack enable`, after
+  `npm install -g corepack` on Node 26)
 - Docker
 
 ### 1. Install Dependencies
@@ -71,7 +72,7 @@ yarn install
 
 If you're running OpenChoreo locally and want to connect Backstage (running at localhost:3000/7007) to it:
 
-**Note:** The following steps are for the [single cluster setup](https://openchoreo.dev/docs/getting-started/try-it-out/on-your-environment/).
+**Note:** The following steps are for the [single cluster setup](https://openriti.dev/docs/getting-started/try-it-out/on-your-environment/).
 
 ```bash
 helm upgrade openchoreo-control-plane oci://cr.openchoreo.dev/openchoreo/helm-charts/openchoreo-control-plane \
@@ -219,6 +220,23 @@ For day-to-day development commands (test, lint, build, plugin development workf
 - **`@openchoreo/backstage-design-system`** - Design system primitives
 - **`@openchoreo/backstage-plugin-catalog-backend-module`** - Catalog entity provider
 - **`@openchoreo/backstage-plugin-scaffolder-backend-module`** - Scaffolder actions
+- **`@openchoreo/backstage-portal-app`** - The complete portal frontend shell (`createPortalApp`)
+- **`@openchoreo/backstage-portal-backend`** - The complete portal backend (`portalBackendFeatures`)
+- **`@openchoreo/create-portal`** - CLI that scaffolds a custom portal on the two packages above
+
+## Building a Custom Portal
+
+To run your own OpenChoreo Portal — your plugins, pages, and branding on top
+of the full OpenChoreo experience — scaffold one instead of forking this repo:
+
+```bash
+npx @openchoreo/create-portal
+```
+
+The result is a standard Backstage app pinned to one OpenChoreo release,
+with a Dockerfile whose image drops into the OpenChoreo Helm chart in place of
+the stock portal. See [`packages/create-portal`](packages/create-portal/README.md)
+and [`packages/portal-app`](packages/portal-app/README.md) for details.
 
 ## Installation
 
@@ -242,7 +260,7 @@ yarn workspace backend add \
   @openchoreo/backstage-plugin-catalog-backend-module
 ```
 
-See the [installation guide](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/) for the full wiring, including the optional tab packs.
+See the [installation guide](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/) for the full wiring, including the optional tab packs.
 
 The backend packages also work under Backstage's backend feature discovery. Opting in takes two things — `backend.add(discoveryFeatureLoader)` in `packages/backend/src/index.ts`, **and** `backend.packages` in your config. The loader returns nothing at all when that config key is absent, so adding it alone is silently inert:
 
@@ -302,7 +320,14 @@ const app = createApp({
 
 [Feature discovery](https://backstage.io/docs/frontend-system/building-apps/installing-plugins) — `app.packages: all`, the default in new apps — works too: adding the package as a dependency is enough. The `/alpha` default export is a feature loader carrying both the plugin and the `openChoreoAppModule` it depends on, so discovery cannot pick up one without the other. Add `openChoreoEntityGroupsModule` explicitly if you want OpenChoreo's canonical entity tab order.
 
-If you want the entire OpenChoreo portal (custom pages, sign-in, catalog view, everything), install `@openchoreo/backstage-portal-app` instead — that package composes all of the above plus a lot more:
+If you want the entire OpenChoreo portal (custom pages, sign-in, catalog view, everything), install `@openchoreo/backstage-portal-app` instead — that package composes all of the above plus a lot more. Its `/alpha` default export is a feature loader too, so with discovery on, the dependency is the whole installation:
+
+```yaml
+app:
+  packages: all
+```
+
+Or call it directly, if you would rather not configure anything:
 
 ```ts
 import { createPortalApp } from '@openchoreo/backstage-portal-app';
@@ -634,7 +659,7 @@ When annotations are present, you'll see:
 - **Status cards** on the component Overview page (replaces the Workflows card when external CI is configured)
 - **Dedicated tabs** (Jenkins, GitHub Actions, or GitLab) with full build history
 
-For detailed setup instructions, see the [External CI Integration Guide](https://openchoreo.dev/docs/platform-engineer-guide/workflows/external-ci/).
+For detailed setup instructions, see the [External CI Integration Guide](https://openriti.dev/docs/platform-engineer-guide/workflows/external-ci/).
 
 ## Contributing
 

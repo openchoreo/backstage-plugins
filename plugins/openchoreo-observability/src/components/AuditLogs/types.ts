@@ -33,11 +33,32 @@ export interface AuditLogResource {
   environment?: string;
   project?: string;
   component?: string;
+  /** Absent for components without release lines. */
+  release_line?: string;
   resource?: string;
   /** Absent when the operation returned no object — a delete, or a non-CRUD mutation. */
   uid?: string;
   name?: string;
   metadata?: Record<string, unknown>;
+}
+
+/** What an `access` read was asked for. Present on a denied read too. */
+export interface AuditLogRequest {
+  parameters?: Record<string, unknown>;
+}
+
+export interface AuditLogReturnedItem {
+  type: string;
+  namespace?: string;
+  name: string;
+  uid?: string;
+}
+
+/** What the operation handed back, never the content. Present only on success. */
+export interface AuditLogReturned {
+  /** Entries returned. Greater than the number of `items` when the list was cut. */
+  count: number;
+  items?: AuditLogReturnedItem[];
 }
 
 /** Where the record was collected, as stamped by the collector. */
@@ -69,6 +90,10 @@ export interface AuditLogRecord {
   http?: AuditLogHttpInfo;
   /** `null` on an event with no resource — the key is published either way. */
   resource?: AuditLogResource | null;
+  /** From schema 1.1. */
+  request?: AuditLogRequest;
+  /** From schema 1.1. */
+  returned?: AuditLogReturned;
   metadata?: Record<string, unknown>;
   collector?: AuditLogCollectorInfo;
   /** The raw collected line, when the storage backend retains it. */
@@ -98,6 +123,7 @@ export interface AuditLogsResourceFilter {
   environment?: string[];
   project?: string[];
   component?: string[];
+  release_line?: string[];
   /**
    * The OpenChoreo Resource in the hierarchy, the sibling of `component`. On a
    * release or binding this is the parent Resource, not the object `name`
@@ -105,6 +131,15 @@ export interface AuditLogsResourceFilter {
    */
   resource?: string[];
   name?: string[];
+}
+
+/** A storage module older than schema 1.1 ignores this filter. */
+export interface AuditLogsReturnedItemsFilter {
+  name?: string[];
+}
+
+export interface AuditLogsReturnedFilter {
+  items?: AuditLogsReturnedItemsFilter;
 }
 
 export type AuditSortOrder = 'asc' | 'desc';
@@ -136,6 +171,7 @@ export interface AuditLogsQueryRequest {
   timelineInterval?: string;
   actor?: AuditLogsActorFilter;
   resource?: AuditLogsResourceFilter;
+  returned?: AuditLogsReturnedFilter;
   action?: string[];
   category?: AuditCategory[];
   result?: AuditResult[];
@@ -212,6 +248,7 @@ export const AUDIT_PICKABLE_FILTERS = [
   'resource.environment',
   'resource.project',
   'resource.component',
+  'resource.release_line',
   'resource.resource',
   'resource.name',
   'action',
@@ -227,11 +264,16 @@ export const AUDIT_PICKABLE_FILTERS = [
 export type AuditPickableFilter = (typeof AUDIT_PICKABLE_FILTERS)[number];
 
 /**
- * Filters the query accepts but `/filter-values` cannot list: both are
- * near-unique per record, so there is no list to pick from — a caller filters
- * them by an exact value already in hand, off a log line or another record.
+ * Filters the query accepts but `/filter-values` cannot list, so there is no
+ * list to pick from — a caller filters them by an exact value already in hand,
+ * off a log line or another record. `event_id` and `request_id` are near-unique
+ * per record; `returned.items.name` is outside the endpoint's filter enum.
  */
-export const AUDIT_EXACT_ONLY_FILTERS = ['event_id', 'request_id'] as const;
+export const AUDIT_EXACT_ONLY_FILTERS = [
+  'event_id',
+  'request_id',
+  'returned.items.name',
+] as const;
 
 export type AuditExactOnlyFilter = (typeof AUDIT_EXACT_ONLY_FILTERS)[number];
 
@@ -267,6 +309,7 @@ export const AUDIT_FILTER_DESCRIPTIONS: Record<AuditFilterPath, string> = {
     'namespace-qualified environment, e.g. default/production',
   'resource.project': 'the project the decision was authorized at',
   'resource.component': 'the component the decision was authorized at',
+  'resource.release_line': 'the release line of the component',
   'resource.resource':
     'the Resource the decision was authorized at, the sibling of component',
   'resource.name': 'name the handler recorded',
@@ -280,6 +323,7 @@ export const AUDIT_FILTER_DESCRIPTIONS: Record<AuditFilterPath, string> = {
   user_agent: 'the client as it identified itself — a claim, not proof',
   event_id: 'a record’s own id, for fetching one you already know',
   request_id: 'correlation id shared with the access log line',
+  'returned.items.name': 'name of an object a read returned, e.g. a secret',
 };
 
 /**
@@ -315,7 +359,7 @@ export const AUDIT_COLUMNS: AuditColumn[] = [
   {
     id: 'scope',
     label: 'Scope',
-    field: 'resource.namespace / project / component',
+    field: 'resource.namespace / project / component / release_line',
     defaultOn: true,
   },
   { id: 'result', label: 'Result', field: 'result', fixed: true },

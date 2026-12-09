@@ -572,6 +572,8 @@ export interface ReleaseBindingResponse {
   namespaceName: string;
   environment: string;
   releaseName: string;
+  /** Release line the binding belongs to, absent for components without release lines */
+  releaseLine?: string;
   componentTypeEnvironmentConfigs?: {
     [key: string]: unknown;
   };
@@ -647,6 +649,29 @@ export interface ResourceReleaseBindingResponse {
   statusMessage?: string;
   conditions?: ReleaseBindingCondition[];
   outputs?: ResolvedResourceOutput[];
+}
+
+/** In-cluster address a backend resolved to in one environment. */
+export interface EndpointServiceURL {
+  scheme?: string;
+  host?: string;
+  port?: number;
+  path?: string;
+}
+
+/**
+ * How one of an Endpoint's backends resolved in a binding's environment. An
+ * unresolved backend carries the reason, e.g. its component is not deployed
+ * there or its workload endpoint is not internal/external.
+ */
+export interface ResolvedEndpointBackend {
+  name: string;
+  kind: string;
+  weight?: number;
+  resolved: boolean;
+  serviceURL?: EndpointServiceURL;
+  reason?: string;
+  message?: string;
 }
 
 export interface ProjectReleaseBindingResponse {
@@ -829,11 +854,28 @@ export interface SecretKeyRef {
   key: string;
 }
 
+export type WorkloadEndpointProtocol =
+  | 'TCP'
+  | 'UDP'
+  | 'HTTP'
+  | 'gRPC'
+  | 'Websocket'
+  | 'GraphQL';
+
 export interface WorkloadEndpoint {
-  /** @description Access scope for the endpoint. */
+  /**
+   * @description Access scope for the endpoint.
+   * @deprecated Exposure belongs on an Endpoint's visibility. Still honoured by
+   * ComponentType templates, and kept for endpoints no Endpoint exposes.
+   */
   visibility?: ('project' | 'namespace' | 'internal' | 'external')[];
-  /** @enum {string} */
-  type: 'TCP' | 'UDP' | 'HTTP' | 'gRPC' | 'Websocket' | 'GraphQL';
+  /** Protocol the endpoint serves. Replaces type; the API keeps them equal. */
+  protocol?: WorkloadEndpointProtocol;
+  /**
+   * @deprecated Use protocol. Read through endpointProtocol(), which falls back
+   * to it for workloads written before protocol existed.
+   */
+  type?: WorkloadEndpointProtocol;
   port: number;
   schema?: Schema;
 }
@@ -843,6 +885,8 @@ export interface Dependency {
   project?: string;
   /** Target component name */
   component: string;
+  /** Target component's release line. Omitted targets its main line. */
+  releaseLine?: string;
   /** Target endpoint name on the target component */
   name: string;
   /** Visibility level at which this dependency consumes the endpoint */
@@ -865,6 +909,7 @@ export interface DependencyEnvBindings {
 export interface WorkloadOwner {
   projectName: string;
   componentName: string;
+  releaseLine?: string;
 }
 
 export interface Schema {
@@ -882,7 +927,9 @@ export interface SecretReferenceTargetPlane {
     | 'WorkflowPlane'
     | 'ClusterWorkflowPlane'
     | 'DataPlane'
-    | 'ClusterDataPlane';
+    | 'ClusterDataPlane'
+    | 'ObservabilityPlane'
+    | 'ClusterObservabilityPlane';
   /** @description Name of the target plane resource. */
   name: string;
 }
@@ -994,6 +1041,7 @@ export interface ReleaseStatus {
 export interface ReleaseOwner {
   projectName: string;
   componentName: string;
+  releaseLine?: string;
 }
 
 export interface Resource {
@@ -1068,4 +1116,62 @@ export interface PatchReleaseBindingRequest {
 
 export interface CreateComponentReleaseRequest {
   releaseName?: string;
+}
+
+/** An environment a release line is deployed to. */
+export interface ReleaseLineEnvironmentSummary {
+  environment: string;
+  releaseBinding: string;
+  release?: string;
+  ready?: boolean;
+}
+
+/** A line of a component: its implicit main line, or a ReleaseLine. */
+export interface ReleaseLineSummary {
+  name: string;
+  /** The component's implicit main line, which is not a ReleaseLine resource */
+  isMain?: boolean;
+  /** From the `openchoreo.dev/description` annotation, as for components */
+  description?: string;
+  latestRelease?: string;
+  environments: ReleaseLineEnvironmentSummary[];
+  createdAt?: string;
+  /** Overrides the component's autoDeploy, when set */
+  autoDeploy?: boolean;
+  /** Top-level component parameters the line overrides */
+  parameterOverrides?: string[];
+  /** Instance names of the traits the line adds or overrides */
+  traitOverrides?: string[];
+  /** Whether the line overrides the component's workflow parameters */
+  workflowOverride?: boolean;
+}
+
+/** The overrides a release line applies to its component. */
+export interface ReleaseLineOverrides {
+  autoDeploy?: boolean;
+  parameters?: Record<string, unknown>;
+  traits?: Array<{
+    kind?: string;
+    name: string;
+    instanceName: string;
+    parameters?: Record<string, unknown>;
+  }>;
+  workflow?: { parameters?: Record<string, unknown> };
+}
+
+/** A release line resource, as the release line endpoints serve it. */
+export interface ReleaseLineResource {
+  apiVersion?: string;
+  kind?: string;
+  metadata: {
+    name: string;
+    namespace?: string;
+    creationTimestamp?: string;
+    annotations?: Record<string, string>;
+    [key: string]: unknown;
+  };
+  spec?: ReleaseLineOverrides & {
+    owner: { projectName: string; componentName: string };
+  };
+  status?: Record<string, unknown>;
 }

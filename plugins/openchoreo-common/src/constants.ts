@@ -16,6 +16,10 @@ export const CHOREO_ANNOTATIONS = {
   PROJECT_UID: 'openchoreo.io/project-uid',
   COMPONENT_TYPE: 'openchoreo.io/component-type',
   COMPONENT_TYPE_KIND: 'openchoreo.io/component-type-kind',
+  // Release lines: set on components with release lines besides the main line, and on
+  // ReleaseLine entities to name the line.
+  HAS_RELEASE_LINES: 'openchoreo.io/has-release-lines',
+  RELEASE_LINE: 'openchoreo.io/release-line',
   RESOURCE: 'openchoreo.io/resource',
   RESOURCE_UID: 'openchoreo.io/resource-uid',
   RESOURCE_TYPE: 'openchoreo.io/resource-type',
@@ -26,6 +30,18 @@ export const CHOREO_ANNOTATIONS = {
   ENDPOINT_TYPE: 'openchoreo.io/endpoint-type',
   ENDPOINT_PORT: 'openchoreo.io/endpoint-port',
   ENDPOINT_VISIBILITY: 'openchoreo.io/endpoint-visibility',
+  // Endpoint entity (the OpenChoreo Endpoint CR). ENDPOINT carries the CR
+  // name; ENDPOINT_TYPE above is taken by a workload endpoint's protocol type
+  // on API entities, so the (Cluster)EndpointType reference uses its own keys.
+  ENDPOINT_UID: 'openchoreo.io/endpoint-uid',
+  ENDPOINTTYPE: 'openchoreo.io/endpointtype',
+  ENDPOINTTYPE_KIND: 'openchoreo.io/endpointtype-kind',
+  // The component owning an Endpoint (its spec.owner.componentName); absent
+  // when the project owns it.
+  ENDPOINT_OWNER_COMPONENT: 'openchoreo.io/endpoint-owner-component',
+  // The release line of that component owning the Endpoint (its
+  // spec.owner.releaseLineName); absent when the component or project owns it.
+  ENDPOINT_OWNER_RELEASE_LINE: 'openchoreo.io/endpoint-owner-release-line',
   // Component Type Definition (CTD) annotations
   CTD_NAME: 'openchoreo.io/ctd-name',
   CTD_DISPLAY_NAME: 'openchoreo.io/ctd-display-name',
@@ -42,6 +58,14 @@ export const CHOREO_ANNOTATIONS = {
   RTD_DISPLAY_NAME: 'openchoreo.io/rtd-display-name',
   RTD_GENERATED: 'openchoreo.io/rtd-generated',
   RTD_KIND: 'openchoreo.io/rtd-kind',
+  // (Cluster)EndpointType Definition (ETD) annotations
+  // Umbrella prefix `ETD` mirrors `RTD`/`CTD`: marks scaffolder Templates
+  // generated per (Cluster)EndpointType so the Endpoint-creation browse view
+  // (`?view=endpoints`) can list them. The kind is carried in ETD_KIND.
+  ETD_NAME: 'openchoreo.io/etd-name',
+  ETD_DISPLAY_NAME: 'openchoreo.io/etd-display-name',
+  ETD_GENERATED: 'openchoreo.io/etd-generated',
+  ETD_KIND: 'openchoreo.io/etd-kind',
   // (Cluster)ProjectType Definition (PTD) annotations
   // Umbrella prefix `PTD` mirrors `RTD`/`CTD`: marks scaffolder Templates
   // generated per (Cluster)ProjectType so the Project-creation browse view
@@ -78,9 +102,25 @@ export const CHOREO_LABELS = {
   SYSTEM: 'openchoreo.io/system',
   WORKFLOW_PROJECT: 'openchoreo.dev/project',
   WORKFLOW_COMPONENT: 'openchoreo.dev/component',
+  WORKFLOW_RELEASE_LINE: 'openchoreo.dev/release-line',
   WORKFLOW_TYPE: 'openchoreo.dev/workflow-type',
   // Marks a SecretReference's category (e.g. git credentials).
   SECRET_TYPE: 'openchoreo.dev/secret-type',
+  // Set on catalog Endpoint entities: whether a component owns the Endpoint
+  // or its project does. See {@link ENDPOINT_SCOPE}.
+  ENDPOINT_SCOPE: 'openchoreo.io/endpoint-scope',
+} as const;
+
+/**
+ * Values of the {@link CHOREO_LABELS.ENDPOINT_SCOPE} label. A component-scoped
+ * Endpoint is owned by a component (`spec.owner.componentName`), shows on its
+ * configure page and is deleted with it; a project-scoped one is managed from
+ * the project. The label is always set, because the catalog can't filter on a
+ * missing field.
+ */
+export const ENDPOINT_SCOPE = {
+  COMPONENT: 'component',
+  PROJECT: 'project',
 } as const;
 
 /**
@@ -199,6 +239,18 @@ export const RELATION_NOTIFIES = 'notifies';
  * RELATION_NOTIFIES.
  */
 export const RELATION_NOTIFIED_BY = 'notifiedBy';
+
+/**
+ * A relation indicating that an Endpoint routes traffic to a Component.
+ * The source is the Endpoint, the target is a backend Component.
+ */
+export const RELATION_ROUTES_TO = 'routesTo';
+
+/**
+ * A relation indicating that a Component receives traffic through an
+ * Endpoint. This is the inverse of RELATION_ROUTES_TO.
+ */
+export const RELATION_ROUTED_BY = 'routedBy';
 
 /**
  * Header carrying the user's OpenChoreo IDP access token from the browser to

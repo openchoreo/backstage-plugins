@@ -3,6 +3,7 @@ import type { ObservabilityComponents } from '@openchoreo/openchoreo-client-node
 import type {
   WorkloadResource,
   ReleaseBindingCondition,
+  ResolvedEndpointBackend,
 } from '@openchoreo/backstage-plugin-common';
 import type { ModelsSecretReferences } from './services/SecretReferencesService/SecretReferencesService';
 import type {
@@ -26,20 +27,14 @@ export interface EnvironmentService {
     projectName: string;
     componentName: string;
     namespaceName: string;
-  }): Promise<Environment[]>;
-
-  promoteComponent(request: {
-    sourceEnvironment: string;
-    targetEnvironment: string;
-    componentName: string;
-    projectName: string;
-    namespaceName: string;
+    releaseLine?: string;
   }): Promise<Environment[]>;
 
   updateComponentBinding(request: {
     componentName: string;
     projectName: string;
     namespaceName: string;
+    releaseLine?: string;
     bindingName: string;
     releaseState: 'Active' | 'Suspend' | 'Undeploy';
   }): Promise<Environment[]>;
@@ -48,12 +43,14 @@ export interface EnvironmentService {
     resourceName: string;
     projectName: string;
     namespaceName: string;
+    releaseLine?: string;
   }): Promise<ResourceEnvironment[]>;
 
   updateResourceReleaseBinding(request: {
     resourceName: string;
     projectName: string;
     namespaceName: string;
+    releaseLine?: string;
     environment: string;
     releaseName: string;
     retainPolicy?: 'Delete' | 'Retain';
@@ -64,21 +61,30 @@ export interface EnvironmentService {
     resourceName: string;
     projectName: string;
     namespaceName: string;
+    releaseLine?: string;
     environment: string;
   }): Promise<unknown>;
 
   fetchProjectEnvironmentInfo(request: {
     projectName: string;
     namespaceName: string;
+    releaseLine?: string;
   }): Promise<ProjectEnvironment[]>;
 
   updateProjectReleaseBinding(request: {
     projectName: string;
     namespaceName: string;
+    releaseLine?: string;
     environment: string;
     releaseName: string;
     environmentConfigs?: any;
   }): Promise<unknown>;
+}
+
+/** Security an Endpoint's type declares for one of its URLs. */
+export interface EndpointURLSecurity {
+  scheme: 'none' | 'apiKey' | 'oauth2' | 'basicAuth';
+  apiKey?: { in: 'header' | 'query'; name: string };
 }
 
 export interface EndpointURLDetails {
@@ -86,6 +92,16 @@ export interface EndpointURLDetails {
   path?: string;
   port: number;
   scheme: string;
+  /** Present for URLs that come from an Endpoint's status.urls. */
+  security?: EndpointURLSecurity;
+}
+
+/** An Endpoint's resolved URLs in one environment, per visibility. */
+export interface EndpointInvokeURLs {
+  project?: EndpointURLDetails;
+  namespace?: EndpointURLDetails;
+  internal?: EndpointURLDetails;
+  external?: EndpointURLDetails;
 }
 
 export interface EndpointInfo {
@@ -93,7 +109,16 @@ export interface EndpointInfo {
   type?: string;
   externalURLs?: Record<string, EndpointURLDetails>;
   internalURLs?: Record<string, EndpointURLDetails>;
+  /** Namespace-visibility URLs; only an Endpoint resolves them. */
+  namespaceURLs?: Record<string, EndpointURLDetails>;
   serviceURL?: EndpointURLDetails;
+  /** The project-visibility URL an Endpoint resolved; preferred over serviceURL. */
+  projectURL?: EndpointURLDetails;
+  /**
+   * The component's Endpoint the URLs come from. Unset when they come from
+   * the component's ReleaseBinding.
+   */
+  endpointName?: string;
 }
 
 export interface Environment {
@@ -164,6 +189,39 @@ export interface ResourceEnvironment {
     resourceName?: string;
   }[];
   /** Latest ResourceRelease cut by the Resource controller, if any. */
+  latestRelease?: string;
+}
+
+/**
+ * Per-environment view of an Endpoint's deploy state. One entry per
+ * environment in the project's deployment pipeline, including environments
+ * where no EndpointReleaseBinding exists yet (so the UI can render a Deploy
+ * affordance against them).
+ */
+export interface EndpointEnvironment {
+  uid?: string;
+  name: string;
+  resourceName?: string;
+  dataPlaneRef?: string;
+  dataPlaneKind?: 'DataPlane' | 'ClusterDataPlane';
+  bindingName?: string;
+  /** The EndpointRelease pinned to this environment (binding.spec.endpointRelease). */
+  endpointRelease?: string;
+  /** Per-environment values for the type's environmentConfigs schema. */
+  endpointTypeEnvironmentConfigs?: Record<string, unknown>;
+  status?: 'Ready' | 'NotReady' | 'Failed';
+  statusReason?: string;
+  statusMessage?: string;
+  lastDeployed?: string;
+  /** How each backend resolved in this environment. */
+  backends?: ResolvedEndpointBackend[];
+  /** The URLs the Endpoint is invoked at here, per visibility. */
+  urls?: EndpointInvokeURLs;
+  promotionTargets?: {
+    name: string;
+    resourceName?: string;
+  }[];
+  /** Latest EndpointRelease cut by the Endpoint controller, if any. */
   latestRelease?: string;
 }
 
@@ -271,6 +329,7 @@ export interface WorkloadService {
       projectName: string;
       componentName: string;
       namespaceName: string;
+      releaseLine?: string;
     },
     token?: string,
   ): Promise<WorkloadResource | null>;
@@ -280,6 +339,7 @@ export interface WorkloadService {
       projectName: string;
       componentName: string;
       namespaceName: string;
+      releaseLine?: string;
       workload: WorkloadResource;
       isNew: boolean;
     },

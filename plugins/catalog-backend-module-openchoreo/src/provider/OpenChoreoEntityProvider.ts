@@ -33,6 +33,8 @@ import {
   RemoteTemplateFetcher,
 } from '../converters/RemoteTemplateFetcher';
 import { RtdToTemplateConverter } from '../converters/RtdToTemplateConverter';
+import { EtdToTemplateConverter } from '../converters/EtdToTemplateConverter';
+import { buildEndpointTypeTemplate } from './endpointTypeTemplates';
 import {
   PtdToTemplateConverter,
   ProjectTypeCRD,
@@ -46,8 +48,10 @@ import {
   extractWorkloadDependencies,
   extractWorkloadResourceDependencies,
   filterDependenciesWithSchema,
+  findMainWorkload,
   resolveComponentOwner,
   resolveProvidesAndConsumes,
+  withoutMainReleaseLine,
 } from '../utils/helpers';
 import {
   NewApiTranslatorContext,
@@ -70,7 +74,11 @@ import {
   translateNewClusterProjectTypeToEntity,
   translateNewProjectTypeToEntity,
   translateNewResourceToEntity,
+  translateNewReleaseLineToEntity,
   translateNewResourceTypeToEntity,
+  translateNewEndpointToEntities,
+  translateNewEndpointTypeToEntity,
+  translateNewClusterEndpointTypeToEntity,
   translateNewTraitToEntity,
   translateNewWorkflowPlaneToEntity,
   translateNewWorkflowToEntity,
@@ -98,6 +106,11 @@ type NewProjectType = OpenChoreoComponents['schemas']['ProjectType'];
 type NewClusterProjectType =
   OpenChoreoComponents['schemas']['ClusterProjectType'];
 type NewResource = OpenChoreoComponents['schemas']['ResourceInstance'];
+type NewReleaseLine = OpenChoreoComponents['schemas']['ReleaseLine'];
+type NewEndpoint = OpenChoreoComponents['schemas']['Endpoint'];
+type NewEndpointType = OpenChoreoComponents['schemas']['EndpointType'];
+type NewClusterEndpointType =
+  OpenChoreoComponents['schemas']['ClusterEndpointType'];
 type NewTrait = OpenChoreoComponents['schemas']['Trait'];
 type NewClusterComponentType =
   OpenChoreoComponents['schemas']['ClusterComponentType'];
@@ -123,6 +136,7 @@ export class OpenChoreoEntityProvider implements EntityProvider {
   private readonly defaultOwner: string;
   private readonly ctdConverter: CtdToTemplateConverter;
   private readonly rtdConverter: RtdToTemplateConverter;
+  private readonly etdConverter: EtdToTemplateConverter;
   private readonly ptdConverter: PtdToTemplateConverter;
   private readonly componentTypeUtils: ComponentTypeUtils;
   private readonly tokenService?: OpenChoreoTokenService;
@@ -164,6 +178,11 @@ export class OpenChoreoEntityProvider implements EntityProvider {
     this.rtdConverter = new RtdToTemplateConverter({
       defaultOwner: this.defaultOwner,
     });
+    // Initialize ETD to Template converter — generates per-type Endpoint
+    // wizards from (Cluster)EndpointType entities.
+    this.etdConverter = new EtdToTemplateConverter({
+      defaultOwner: this.defaultOwner,
+    });
     // Initialize PTD to Template converter — generates per-type Project
     // wizards from (Cluster)ProjectType entities.
     this.ptdConverter = new PtdToTemplateConverter({
@@ -192,6 +211,7 @@ export class OpenChoreoEntityProvider implements EntityProvider {
       getConnection: () => this.connection,
       ctdConverter: this.ctdConverter,
       rtdConverter: this.rtdConverter,
+      etdConverter: this.etdConverter,
       ptdConverter: this.ptdConverter,
       remoteTemplateFetcher: this.remoteTemplateFetcher,
       catalogService,
@@ -281,11 +301,15 @@ export class OpenChoreoEntityProvider implements EntityProvider {
           'openchoreo.resourcetype',
           'openchoreo.projecttype',
           'openchoreo.resource',
+          'openchoreo.releaseline',
+          'openchoreo.endpoint',
+          'openchoreo.endpointtype',
           'openchoreo.trait',
           'openchoreo.workflow',
           'openchoreo.workload',
           'openchoreo.clustercomponenttype',
           'openchoreo.clusterresourcetype',
+          'openchoreo.clusterendpointtype',
           'openchoreo.clusterprojecttype',
           'openchoreo.clustertrait',
           'openchoreo.clusterworkflow',
@@ -758,7 +782,9 @@ export class OpenChoreoEntityProvider implements EntityProvider {
                     );
                   }
 
-                  const workloadData = workloadListData?.items?.[0];
+                  const workloadData = findMainWorkload(
+                    workloadListData?.items,
+                  );
                   const allEndpoints = workloadData
                     ? extractAllWorkloadEndpoints(workloadData)
                     : {};
@@ -850,6 +876,13 @@ export class OpenChoreoEntityProvider implements EntityProvider {
               nsName,
             );
 
+            const releaseLineEntities = await this.fetchReleaseLineEntities(
+              client,
+              nsName,
+              component,
+              resolvedOwner,
+            );
+
             const componentEntity = translateNewComponentToEntity(
               component,
               nsName,
@@ -860,8 +893,9 @@ export class OpenChoreoEntityProvider implements EntityProvider {
               consumesApis,
               workloadName,
               dependsOn,
+              releaseLineEntities.length > 0,
             );
-            allEntities.push(componentEntity);
+            allEntities.push(componentEntity, ...releaseLineEntities);
 
             // Create API entities from schema endpoints. We only emit
             // API entities when there's a Workload (the schemas live on
@@ -1333,6 +1367,118 @@ export class OpenChoreoEntityProvider implements EntityProvider {
         }
       }
 
+      // Get endpoint types for each namespace
+      for (const ns of namespaces) {
+        const nsName = getName(ns)!;
+        try {
+          const endpointTypes = await fetchAllPages<NewEndpointType>(cursor =>
+            client
+              .GET('/api/v1/namespaces/{namespaceName}/endpointtypes', {
+                params: {
+                  path: { namespaceName: nsName },
+                  query: { limit: 100, cursor },
+                },
+              })
+              .then(res => {
+                if (res.error)
+                  throw new Error(
+                    `Failed to fetch endpoint types for ${nsName}`,
+                  );
+                return res.data;
+              }),
+          );
+
+          this.logger.debug(
+            `Found ${endpointTypes.length} endpoint types in namespace: ${nsName}`,
+          );
+
+          const etEntities: Entity[] = endpointTypes
+            .map(et => {
+              try {
+                return translateNewEndpointTypeToEntity(
+                  et,
+                  nsName,
+                  this.translatorContext,
+                ) as Entity;
+              } catch (err) {
+                this.logger.warn(
+                  `Failed to translate EndpointType ${getName(et)}: ${err}`,
+                );
+                return null;
+              }
+            })
+            .filter((e): e is Entity => e !== null);
+          allEntities.push(...etEntities);
+
+          // One create-Endpoint wizard per EndpointType.
+          const etTemplates = await Promise.all(
+            endpointTypes.map(et =>
+              buildEndpointTypeTemplate({
+                client,
+                converter: this.etdConverter,
+                type: et,
+                namespaceName: nsName,
+                locationKey: `provider:${this.getProviderName()}`,
+                logger: this.logger,
+              }),
+            ),
+          );
+          allEntities.push(
+            ...etTemplates.filter((e): e is Entity => e !== undefined),
+          );
+        } catch (error) {
+          this.logger.warn(
+            `Failed to fetch endpoint types for namespace ${nsName}: ${error}`,
+          );
+        }
+      }
+
+      // Get endpoints for each namespace. Each Endpoint yields its own
+      // entity plus, when it declares a schema, an API entity.
+      for (const ns of namespaces) {
+        const nsName = getName(ns)!;
+        try {
+          const endpoints = await fetchAllPages<NewEndpoint>(cursor =>
+            client
+              .GET('/api/v1/namespaces/{namespaceName}/endpoints', {
+                params: {
+                  path: { namespaceName: nsName },
+                  query: { limit: 100, cursor },
+                },
+              })
+              .then(res => {
+                if (res.error)
+                  throw new Error(`Failed to fetch endpoints for ${nsName}`);
+                return res.data;
+              }),
+          );
+
+          this.logger.debug(
+            `Found ${endpoints.length} endpoints in namespace: ${nsName}`,
+          );
+
+          for (const endpoint of endpoints) {
+            try {
+              allEntities.push(
+                ...translateNewEndpointToEntities(
+                  endpoint,
+                  nsName,
+                  this.translatorContext,
+                ),
+              );
+            } catch (err) {
+              this.logger.warn(
+                `Failed to translate Endpoint ${getName(endpoint)}: ${err}`,
+              );
+            }
+          }
+        } catch (error) {
+          this.logger.warn(
+            `Failed to fetch endpoints for namespace ${nsName}: ${error}`,
+          );
+        }
+      }
+
       // Get workflows for each namespace
       for (const ns of namespaces) {
         const nsName = getName(ns)!;
@@ -1626,6 +1772,62 @@ export class OpenChoreoEntityProvider implements EntityProvider {
         this.logger.warn(`Failed to fetch cluster resource types: ${error}`);
       }
 
+      // Fetch cluster endpoint types (once, not per namespace)
+      try {
+        const clusterEndpointTypes =
+          await fetchAllPages<NewClusterEndpointType>(cursor =>
+            client
+              .GET('/api/v1/clusterendpointtypes', {
+                params: { query: { limit: 100, cursor } },
+              })
+              .then(res => {
+                if (res.error)
+                  throw new Error('Failed to fetch cluster endpoint types');
+                return res.data;
+              }),
+          );
+
+        this.logger.debug(
+          `Found ${clusterEndpointTypes.length} cluster endpoint types`,
+        );
+
+        const cetEntities: Entity[] = clusterEndpointTypes
+          .map(cet => {
+            try {
+              return translateNewClusterEndpointTypeToEntity(
+                cet,
+                this.translatorContext,
+              ) as Entity;
+            } catch (err) {
+              this.logger.warn(
+                `Failed to translate ClusterEndpointType ${getName(
+                  cet,
+                )}: ${err}`,
+              );
+              return null;
+            }
+          })
+          .filter((e): e is Entity => e !== null);
+        allEntities.push(...cetEntities);
+
+        const cetTemplates = await Promise.all(
+          clusterEndpointTypes.map(cet =>
+            buildEndpointTypeTemplate({
+              client,
+              converter: this.etdConverter,
+              type: cet,
+              locationKey: `provider:${this.getProviderName()}`,
+              logger: this.logger,
+            }),
+          ),
+        );
+        allEntities.push(
+          ...cetTemplates.filter((e): e is Entity => e !== undefined),
+        );
+      } catch (error) {
+        this.logger.warn(`Failed to fetch cluster endpoint types: ${error}`);
+      }
+
       // Fetch cluster project types (once, not per namespace)
       try {
         const clusterProjectTypes = await fetchAllPages<NewClusterProjectType>(
@@ -1913,6 +2115,55 @@ export class OpenChoreoEntityProvider implements EntityProvider {
     }
   }
 
+  /**
+   * Translates the release lines of a component, leaving out its implicit main line.
+   * A failure leaves the component's lines out of this sync instead of
+   * failing the whole sync.
+   */
+  private async fetchReleaseLineEntities(
+    client: Awaited<ReturnType<typeof createAuthenticatedOpenChoreoApiClient>>,
+    namespaceName: string,
+    component: NewComponent,
+    owner: string,
+  ): Promise<Entity[]> {
+    const componentName = getName(component)!;
+    try {
+      const releaseLines = await fetchAllPages<NewReleaseLine>(cursor =>
+        client
+          .GET(
+            '/api/v1/namespaces/{namespaceName}/components/{componentName}/releaselines',
+            {
+              params: {
+                path: { namespaceName, componentName },
+                query: { limit: 100, cursor },
+              },
+            },
+          )
+          .then(res => {
+            if (res.error)
+              throw new Error(
+                `Failed to fetch release lines for component ${componentName}`,
+              );
+            return res.data;
+          }),
+      );
+      return withoutMainReleaseLine(releaseLines).map(line =>
+        translateNewReleaseLineToEntity(
+          line,
+          namespaceName,
+          owner,
+          this.translatorContext,
+          component,
+        ),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Failed to fetch release lines for component ${componentName} in namespace ${namespaceName}: ${error}`,
+      );
+      return [];
+    }
+  }
+
   private logEntityCounts(allEntities: Entity[], domainCount: number): void {
     const systemCount = allEntities.filter(e => e.kind === 'System').length;
     const componentCount = allEntities.filter(
@@ -1950,6 +2201,13 @@ export class OpenChoreoEntityProvider implements EntityProvider {
       e => e.kind === 'ProjectType',
     ).length;
     const resourceCount = allEntities.filter(e => e.kind === 'Resource').length;
+    const endpointTypeCount = allEntities.filter(
+      e => e.kind === 'EndpointType',
+    ).length;
+    const clusterEndpointTypeCount = allEntities.filter(
+      e => e.kind === 'ClusterEndpointType',
+    ).length;
+    const endpointCount = allEntities.filter(e => e.kind === 'Endpoint').length;
     const clusterComponentTypeCount = allEntities.filter(
       e => e.kind === 'ClusterComponentType',
     ).length;
@@ -1976,7 +2234,7 @@ export class OpenChoreoEntityProvider implements EntityProvider {
       e => e.kind === 'ClusterWorkflow',
     ).length;
     this.logger.info(
-      `Successfully processed ${allEntities.length} entities (${domainCount} domains, ${systemCount} systems, ${componentCount} components, ${apiCount} apis, ${environmentCount} environments, ${notificationChannelCount} notification channels, ${dataplaneCount} dataplanes, ${workflowplaneCount} workflowplanes, ${observabilityplaneCount} observabilityplanes, ${pipelineCount} deployment pipelines, ${componentTypeCount} component types, ${traitTypeCount} trait types, ${resourceTypeCount} resource types, ${projectTypeCount} project types, ${resourceCount} resources, ${clusterComponentTypeCount} cluster component types, ${clusterResourceTypeCount} cluster resource types, ${clusterProjectTypeCount} cluster project types, ${clusterTraitTypeCount} cluster trait types, ${clusterDataplaneCount} cluster dataplanes, ${clusterObservabilityPlaneCount} cluster observability planes, ${clusterWorkflowPlaneCount} cluster workflow planes, ${workflowCount} workflows, ${clusterWorkflowCount} cluster workflows)`,
+      `Successfully processed ${allEntities.length} entities (${domainCount} domains, ${systemCount} systems, ${componentCount} components, ${apiCount} apis, ${environmentCount} environments, ${notificationChannelCount} notification channels, ${dataplaneCount} dataplanes, ${workflowplaneCount} workflowplanes, ${observabilityplaneCount} observabilityplanes, ${pipelineCount} deployment pipelines, ${componentTypeCount} component types, ${traitTypeCount} trait types, ${resourceTypeCount} resource types, ${projectTypeCount} project types, ${resourceCount} resources, ${endpointTypeCount} endpoint types, ${clusterEndpointTypeCount} cluster endpoint types, ${endpointCount} endpoints, ${clusterComponentTypeCount} cluster component types, ${clusterResourceTypeCount} cluster resource types, ${clusterProjectTypeCount} cluster project types, ${clusterTraitTypeCount} cluster trait types, ${clusterDataplaneCount} cluster dataplanes, ${clusterObservabilityPlaneCount} cluster observability planes, ${clusterWorkflowPlaneCount} cluster workflow planes, ${workflowCount} workflows, ${clusterWorkflowCount} cluster workflows)`,
     );
   }
 }

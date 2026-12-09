@@ -19,12 +19,17 @@ import {
   ForbiddenState,
   useProjectEnvironments,
 } from '@openchoreo/backstage-plugin-react';
-import { EnvironmentsStatusNotice } from '../common';
+import { EnvironmentsStatusNotice, ReleaseLineFilter } from '../common';
+import {
+  componentDefaultReleaseLine,
+  useSelectedReleaseLine,
+} from '../../hooks/useSelectedReleaseLine';
 import { RefreshOverlay } from '@openchoreo/backstage-design-system';
 import { useRuntimeLogsStyles } from './styles';
 import { LOG_LEVELS } from './types';
 import type { RenderLogRowAction } from './LogEntry';
 import { logRowActionRendererApiRef } from '../../api/LogRowActionRendererApi';
+import { entityKindNoun, entityResourceName } from '../../utils/entityResource';
 
 export interface ObservabilityRuntimeLogsPageProps {
   renderRowAction?: RenderLogRowAction;
@@ -46,8 +51,15 @@ const ObservabilityRuntimeLogsContent = ({
     status: environmentsStatus,
   } = useProjectEnvironments(project, namespace);
 
-  const { filters, updateFilters } = useUrlFiltersForRuntimeLogs({
+  // Every line of a component with release lines shows each entry's line.
+  const defaultReleaseLine = componentDefaultReleaseLine(entity);
+  const selectedReleaseLine = useSelectedReleaseLine(defaultReleaseLine);
+  const releaseLineColumn =
+    defaultReleaseLine !== undefined && selectedReleaseLine === undefined;
+
+  const { filters, updateFilters, fieldOptions } = useUrlFiltersForRuntimeLogs({
     environments,
+    releaseLineColumn,
   });
 
   const selectedEnvironment = environments.find(
@@ -67,6 +79,8 @@ const ObservabilityRuntimeLogsContent = ({
   // Get component name from entity annotations
   const componentName =
     entity.metadata.annotations?.[CHOREO_ANNOTATIONS.COMPONENT];
+  // Row actions, such as the assistant's, investigate component logs.
+  const rowAction = entityResourceName(entity) ? undefined : renderRowAction;
 
   // Track last updated time
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
@@ -198,7 +212,9 @@ const ObservabilityRuntimeLogsContent = ({
       >
         <Typography variant="body1">
           {isObservabilityDisabled
-            ? 'Observability is not enabled for this component in the current environment. Enable observability to view runtime logs.'
+            ? `Observability is not enabled for this ${entityKindNoun(
+                entity,
+              )} in the current environment. Enable observability to view runtime logs.`
             : error}
         </Typography>
         {!isObservabilityDisabled && (
@@ -236,6 +252,16 @@ const ObservabilityRuntimeLogsContent = ({
         environments={environments}
         environmentsLoading={environmentsLoading}
         disabled={logsLoading}
+        fieldOptions={fieldOptions}
+        releaseLineFilter={
+          <ReleaseLineFilter
+            gridItem
+            defaultLine={defaultReleaseLine}
+            namespace={namespace}
+            component={componentName}
+            disabled={logsLoading}
+          />
+        }
       />
 
       {logsError && renderError(logsError)}
@@ -270,7 +296,7 @@ const ObservabilityRuntimeLogsContent = ({
             }
             projectName={project}
             componentName={componentName}
-            renderRowAction={renderRowAction}
+            renderRowAction={rowAction}
           />
         </>
       )}

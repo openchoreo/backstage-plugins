@@ -206,6 +206,8 @@ describe('CtdToTemplateConverter', () => {
       expect(options.namespaceName).toBe('test-org');
       expect(options.workloadType).toBe('deployment');
       expect(options.ctdDisplayName).toBe('Web Service');
+      // Endpoints are defined on the configure page, not at creation
+      expect(options).not.toHaveProperty('allowedEndpoints');
 
       // Check CTD schema is passed through
       expect(options.ctdSchema).toBeDefined();
@@ -481,6 +483,32 @@ describe('CtdToTemplateConverter', () => {
       const options = parameters[2].properties.workloadDetails['ui:options'];
       expect(options.ctdSchema).toBeDefined();
       expect(options.ctdSchema.properties).toEqual({});
+    });
+  });
+
+  describe('release lines', () => {
+    it('creates the component without release lines', () => {
+      const result = converter.convertCtdToTemplateEntity(
+        {
+          metadata: {
+            workloadType: 'deployment',
+            createdAt: '2025-01-01T00:00:00Z',
+            name: 'release-line-service',
+          },
+          spec: { inputParametersSchema: { type: 'object', properties: {} } },
+        },
+        'test-org',
+      );
+      const parameters = result.spec?.parameters as any[];
+
+      expect(parameters.map(p => p.title)).toEqual([
+        'Component Metadata',
+        'Build & Deploy',
+        'Release Line Service Details',
+      ]);
+      const input = (result.spec?.steps as any[])[0].input;
+      expect(input).not.toHaveProperty('releaseLinesEnabled');
+      expect(input).not.toHaveProperty('releaseLineName');
     });
   });
 

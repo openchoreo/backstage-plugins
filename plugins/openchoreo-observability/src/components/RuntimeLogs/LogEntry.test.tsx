@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderInTestApp } from '@backstage/test-utils';
 import { LogEntry } from './LogEntry';
 import { LogEntryField } from './types';
 import { LogEntry as LogEntryType } from './types';
@@ -97,6 +98,121 @@ describe('LogEntry', () => {
     expect(screen.getByText('api-service')).toBeInTheDocument();
   });
 
+  it('shows the component name as plain text without a logs link builder', () => {
+    renderLogEntry({
+      selectedFields: [...allFields, LogEntryField.ComponentName],
+    });
+
+    expect(screen.queryByRole('link', { name: 'api-service' })).toBeNull();
+  });
+
+  it("links the component name to the component's logs", async () => {
+    await renderInTestApp(
+      <LogEntry
+        log={sampleLog}
+        selectedFields={[...allFields, LogEntryField.ComponentName]}
+        expanded={false}
+        onToggleExpand={() => {}}
+        getComponentLogsUrl={name =>
+          `/catalog/default/component/${name}/runtime-logs?timeRange=1h`
+        }
+      />,
+    );
+
+    expect(screen.getByRole('link', { name: 'api-service' })).toHaveAttribute(
+      'href',
+      '/catalog/default/component/api-service/runtime-logs?timeRange=1h',
+    );
+  });
+
+  it("scopes the component link to the entry's release line", async () => {
+    const getComponentLogsUrl = jest.fn(
+      (name: string, releaseLineName?: string) =>
+        `/catalog/default/component/${name}/runtime-logs${
+          releaseLineName ? `?releaseLine=${releaseLineName}` : ''
+        }`,
+    );
+    await renderInTestApp(
+      <LogEntry
+        log={{
+          ...sampleLog,
+          metadata: { ...sampleLog.metadata, releaseLineName: 'next' },
+        }}
+        selectedFields={[...allFields, LogEntryField.ComponentName]}
+        expanded={false}
+        onToggleExpand={() => {}}
+        getComponentLogsUrl={getComponentLogsUrl}
+      />,
+    );
+
+    const link = screen.getByRole('link', { name: 'api-service' });
+    expect(getComponentLogsUrl).toHaveBeenCalledWith('api-service', 'next');
+    expect(link).toHaveAttribute(
+      'href',
+      '/catalog/default/component/api-service/runtime-logs?releaseLine=next',
+    );
+    expect(link).toHaveAttribute('title', 'View logs for api-service (next)');
+  });
+
+  it('passes no release line for a main-line entry', async () => {
+    const getComponentLogsUrl = jest.fn(
+      (name: string) => `/catalog/default/component/${name}/runtime-logs`,
+    );
+    await renderInTestApp(
+      <LogEntry
+        log={sampleLog}
+        selectedFields={[...allFields, LogEntryField.ComponentName]}
+        expanded={false}
+        onToggleExpand={() => {}}
+        getComponentLogsUrl={getComponentLogsUrl}
+      />,
+    );
+
+    expect(getComponentLogsUrl).toHaveBeenCalledWith('api-service', undefined);
+    expect(screen.getByRole('link', { name: 'api-service' })).toHaveAttribute(
+      'title',
+      'View logs for api-service',
+    );
+  });
+
+  it('does not expand the row when the component link is clicked', async () => {
+    const user = userEvent.setup();
+    const onToggleExpand = jest.fn();
+    await renderInTestApp(
+      <LogEntry
+        log={sampleLog}
+        selectedFields={[...allFields, LogEntryField.ComponentName]}
+        expanded={false}
+        onToggleExpand={onToggleExpand}
+        getComponentLogsUrl={name => `/catalog/default/component/${name}`}
+      />,
+    );
+
+    await user.click(screen.getByRole('link', { name: 'api-service' }));
+
+    expect(onToggleExpand).not.toHaveBeenCalled();
+  });
+
+  it('renders the release line when ReleaseLine field is selected', () => {
+    renderLogEntry({
+      log: {
+        ...sampleLog,
+        metadata: { ...sampleLog.metadata, releaseLineName: 'canary' },
+      },
+      selectedFields: [...allFields, LogEntryField.ReleaseLine],
+    });
+
+    expect(screen.getByText('canary')).toBeInTheDocument();
+  });
+
+  it('names the main line for an entry without a release line', () => {
+    renderLogEntry({
+      selectedFields: [...allFields, LogEntryField.ReleaseLine],
+    });
+
+    expect(screen.getByText('main')).toBeInTheDocument();
+  });
+
   it('expands to show metadata on row click', async () => {
     const user = userEvent.setup();
     renderLogEntry();
@@ -187,5 +303,27 @@ describe('LogEntry', () => {
     expect(screen.getByText('staging')).toBeInTheDocument();
     expect(screen.getByText('fallback-project')).toBeInTheDocument();
     expect(screen.getByText('fallback-component')).toBeInTheDocument();
+  });
+
+  it('shows the Resource of a resource-scoped entry', () => {
+    renderLogEntry({
+      expanded: true,
+      componentName: undefined,
+      log: {
+        ...sampleLog,
+        metadata: {
+          projectName: 'my-project',
+          environmentName: 'development',
+          resourceName: 'cache',
+          resourceUid: 'res-uid-1',
+          podName: 'cache-abc123',
+        },
+      },
+    });
+
+    expect(screen.getByText('Resource Name:')).toBeInTheDocument();
+    expect(screen.getByText('cache')).toBeInTheDocument();
+    expect(screen.getByText('res-uid-1')).toBeInTheDocument();
+    expect(screen.queryByText('Component Name:')).not.toBeInTheDocument();
   });
 });

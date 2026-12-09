@@ -1,5 +1,73 @@
 # @openchoreo/backstage-plugin-openchoreo-portal-assistant
 
+## 1.4.0-m.3
+
+### Patch Changes
+
+- Updated dependencies [9e4993f]
+- Updated dependencies [6268316]
+- Updated dependencies [6268316]
+- Updated dependencies [0ab9c7d]
+- Updated dependencies [7deefba]
+- Updated dependencies [86d3c99]
+- Updated dependencies [bff9b10]
+- Updated dependencies [bff9b10]
+- Updated dependencies [be71fce]
+- Updated dependencies [be71fce]
+- Updated dependencies [bff9b10]
+- Updated dependencies [bff9b10]
+- Updated dependencies [8aa6389]
+- Updated dependencies [6268316]
+- Updated dependencies [2369911]
+- Updated dependencies [bcbd114]
+- Updated dependencies [6ac94f5]
+- Updated dependencies [3b1ea56]
+- Updated dependencies [c3b4e34]
+- Updated dependencies [02c5a87]
+- Updated dependencies [72a8302]
+- Updated dependencies [3f66cba]
+  - @openchoreo/backstage-plugin@1.4.0-m.3
+  - @openchoreo/backstage-plugin-common@1.4.0-m.3
+  - @openchoreo/backstage-plugin-react@1.4.0-m.3
+  - @openchoreo/backstage-plugin-openchoreo-observability@1.4.0-m.3
+  - @openchoreo/backstage-plugin-openchoreo-ci@1.4.0-m.3
+
+## 1.4.0-m.2
+
+### Patch Changes
+
+- Updated dependencies [1cec15b]
+  - @openchoreo/backstage-plugin@1.4.0-m.2
+  - @openchoreo/backstage-plugin-openchoreo-ci@1.4.0-m.2
+  - @openchoreo/backstage-plugin-openchoreo-observability@1.4.0-m.2
+  - @openchoreo/backstage-plugin-common@1.4.0-m.2
+  - @openchoreo/backstage-plugin-react@1.4.0-m.2
+
+## 1.4.0-m.1
+
+### Patch Changes
+
+- Updated dependencies [d19949b]
+- Updated dependencies [92134d1]
+- Updated dependencies [a9b2476]
+- Updated dependencies [ac1813b]
+- Updated dependencies [127f3d0]
+- Updated dependencies [c15ee42]
+- Updated dependencies [9e3a840]
+- Updated dependencies [f5ca212]
+- Updated dependencies [f5ca212]
+- Updated dependencies [44795b9]
+- Updated dependencies [c67978a]
+- Updated dependencies [14f0837]
+- Updated dependencies [11907a6]
+- Updated dependencies [cdc4c6e]
+- Updated dependencies [3275f94]
+  - @openchoreo/backstage-plugin@1.4.0-m.1
+  - @openchoreo/backstage-plugin-openchoreo-observability@1.4.0-m.1
+  - @openchoreo/backstage-plugin-common@1.4.0-m.1
+  - @openchoreo/backstage-plugin-react@1.4.0-m.1
+  - @openchoreo/backstage-plugin-openchoreo-ci@1.4.0-m.1
+
 ## 1.3.0
 
 ### Patch Changes

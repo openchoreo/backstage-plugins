@@ -89,6 +89,7 @@ function transformWorkflowRun(run: any): import('../types').WorkflowRun {
     createdAt: run.metadata?.creationTimestamp,
     finishedAt: run.status?.completedAt,
     conditions: run.status?.conditions,
+    labels: run.metadata?.labels,
   };
 }
 

@@ -28,7 +28,14 @@
       "@openchoreo/backstage-plugin-thunder-idp-client-node",
       "@openchoreo/backstage-plugin-catalog-backend-module-openchoreo-users",
       "@openchoreo/cell-diagram",
-      "@openchoreo/backstage-portal-backend"
+      "@openchoreo/backstage-portal-backend",
+      "@openchoreo/backstage-portal-app",
+      "@openchoreo/create-portal",
+      "@openchoreo/backstage-plugin-tech-insights-dynamic-checks-common",
+      "@openchoreo/backstage-plugin-tech-insights-backend-module-dynamic-checks",
+      "@openchoreo/backstage-plugin-tech-insights-scorecards",
+      "@openchoreo/backstage-plugin-tech-insights-backend-module-github",
+      "@openchoreo/backstage-plugin-tech-insights-backend-module-openchoreo"
     ]
   ],
   "access": "public",

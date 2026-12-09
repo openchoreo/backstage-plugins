@@ -20,11 +20,19 @@ import { useEntity, catalogApiRef } from '@backstage/plugin-catalog-react';
 import { useApi } from '@backstage/core-plugin-api';
 import {
   type WorkloadResource,
+  type ReleaseLineOverrides,
   CHOREO_ANNOTATIONS,
+  diffOverrides,
+  diffTraits,
+  isInheritedTrait,
+  mergeOverrides,
+  mergeTraits,
+  workloadEndpointsForSave,
 } from '@openchoreo/backstage-plugin-common';
 import {
   DetailPageLayout,
   UnsavedChangesDialog,
+  useReleaseLine,
 } from '@openchoreo/backstage-plugin-react';
 import { openChoreoClientApiRef } from '../../../api/OpenChoreoClientApi';
 import { getErrorMessage } from '../../../utils/errorUtils';
@@ -40,6 +48,39 @@ import { CreateReleaseDialog } from '../components/CreateReleaseDialog';
 import { useReleases } from '../hooks/useReleases';
 import { useEnvironmentsContext } from '../EnvironmentsContext';
 import { useNotification } from '../../../hooks';
+import { pickOverridableProperties } from '../../ReleaseLines/releaseLineUtils';
+import { useComponentEndpoints } from './hooks/useComponentEndpoints';
+import {
+  endpointChangeList,
+  exposedEndpointNames,
+  planEndpointChanges,
+} from './componentEndpointDrafts';
+
+/**
+ * The workload with the given rows' visibilities beyond project dropped
+ * (their Endpoints carry them, and the rows keep the project scope of the
+ * saved workload) and protocol set on every row. In the legacy form no row
+ * is exposed through an Endpoint, so all visibility is kept.
+ */
+function workloadForSave(
+  resource: WorkloadResource | null,
+  exposedThroughEndpoint: string[],
+  saved?: WorkloadResource | null,
+): WorkloadResource | null {
+  const endpoints = resource?.spec?.endpoints;
+  if (!resource || !endpoints) return resource;
+  return {
+    ...resource,
+    spec: {
+      ...resource.spec,
+      endpoints: workloadEndpointsForSave(
+        endpoints,
+        exposedThroughEndpoint,
+        saved?.spec?.endpoints ?? {},
+      ),
+    },
+  } as WorkloadResource;
+}
 
 /** Stable empty array to avoid unnecessary rerenders in WorkloadProvider */
 const EMPTY_BUILDS: never[] = [];
@@ -88,6 +129,7 @@ export const WorkloadConfigPage = ({
 }: WorkloadConfigPageProps) => {
   const classes = useStyles();
   const client = useApi(openChoreoClientApiRef);
+  const { releaseLine } = useReleaseLine();
   const catalogApi = useApi(catalogApiRef);
   const { entity } = useEntity();
   const {
@@ -134,6 +176,17 @@ export const WorkloadConfigPage = ({
     name: string;
   }> | null>(null);
   const [traitsLoadError, setTraitsLoadError] = useState<string | null>(null);
+
+  // On a release line: the component's own traits and parameters, which the
+  // line inherits, and the line's current overrides. The editors show the
+  // merged values; saving writes back only what differs from the component.
+  const [inheritedTraits, setInheritedTraits] =
+    useState<ComponentTrait[]>(EMPTY_TRAITS);
+  const [inheritedParameters, setInheritedParameters] = useState<
+    Record<string, unknown>
+  >({});
+  const [releaseLineOverrides, setReleaseLineOverrides] =
+    useState<ReleaseLineOverrides | null>(null);
 
   // Traits management via usePendingChanges
   const {
@@ -210,6 +263,81 @@ export const WorkloadConfigPage = ({
   // Calculate workload changes — compares full resources
   const workloadChanges = useWorkloadChanges(initialResource, workloadResource);
 
+  // The component's own Endpoints, staged with the workload and saved after
+  // it, so they can route to workload endpoints added or renamed here.
+  // Batch workloads have no endpoints to expose.
+  const workloadType = (
+    entity.metadata.annotations?.[CHOREO_ANNOTATIONS.COMPONENT_TYPE] ?? ''
+  ).split('/')[0];
+  const componentEndpoints = useComponentEndpoints(entity, {
+    skip: workloadType === 'cronjob' || workloadType === 'job',
+    releaseLine,
+  });
+  const workloadEndpoints = workloadResource?.spec?.endpoints;
+  const {
+    allowedEndpoints,
+    choices: endpointChoices,
+    originals: endpointOriginals,
+    renames: endpointRenames,
+    mode: endpointMode,
+  } = componentEndpoints;
+  const endpointPlanInput = useMemo(
+    () => ({
+      mode: endpointMode,
+      endpoints: workloadEndpoints ?? {},
+      allowedEndpoints,
+      choices: endpointChoices,
+      originals: endpointOriginals,
+      renames: endpointRenames,
+    }),
+    [
+      endpointMode,
+      workloadEndpoints,
+      allowedEndpoints,
+      endpointChoices,
+      endpointOriginals,
+      endpointRenames,
+    ],
+  );
+  const endpointChanges = useMemo(
+    () => planEndpointChanges(endpointPlanInput),
+    [endpointPlanInput],
+  );
+  const endpointChangeItems = useMemo(
+    () => endpointChangeList(endpointChanges),
+    [endpointChanges],
+  );
+  const hasEndpointChanges = endpointChanges.length > 0;
+
+  // The workload as on the server; the form shows rows with their
+  // Endpoint's visibility merged in, which the saved workload does not carry.
+  const serverResourceRef = useRef<WorkloadResource | null>(null);
+
+  // Once the workload and the component's Endpoints have both loaded, show
+  // each row with the visibility its Endpoint carries.
+  const endpointsPreparedRef = useRef(false);
+  const { loading: endpointsLoading, prepare } = componentEndpoints;
+  // The editor waits for the component's Endpoints too: they decide the
+  // Endpoints tab's form and the rows' visibility, and the form's baseline is
+  // set once they're in, so an edit made before then would be taken as saved.
+  const pageLoading = isLoading || endpointsLoading;
+  useEffect(() => {
+    if (endpointsPreparedRef.current || endpointsLoading || isLoading) return;
+    if (!workloadResource) return;
+    endpointsPreparedRef.current = true;
+    const rows = workloadResource.spec?.endpoints;
+    if (!rows) {
+      prepare({});
+      return;
+    }
+    const prepared = {
+      ...workloadResource,
+      spec: { ...workloadResource.spec, endpoints: prepare(rows) },
+    } as WorkloadResource;
+    setWorkloadResource(prepared);
+    setInitialResource(JSON.parse(JSON.stringify(prepared)));
+  }, [endpointsLoading, isLoading, workloadResource, prepare]);
+
   // Fetch workload and component config
   useEffect(() => {
     const fetchData = async () => {
@@ -218,13 +346,14 @@ export const WorkloadConfigPage = ({
 
         // Fetch workload and traits in parallel
         const [workloadResult, traitsResult] = await Promise.allSettled([
-          client.fetchWorkloadInfo(entity),
+          client.fetchWorkloadInfo(entity, releaseLine),
           client.fetchComponentTraits(entity),
         ]);
 
         // Handle workload result
         if (workloadResult.status === 'fulfilled') {
           const resource = workloadResult.value;
+          serverResourceRef.current = JSON.parse(JSON.stringify(resource));
           setWorkloadResource(resource);
           setInitialResource(JSON.parse(JSON.stringify(resource)));
           setIsNewWorkload(false);
@@ -235,14 +364,22 @@ export const WorkloadConfigPage = ({
             );
           } else {
             setIsNewWorkload(true);
+            // On a release line page the entity is the line, so the component
+            // comes from its annotation, and the backend names the line's workload.
+            const componentName =
+              entity.metadata.annotations?.[CHOREO_ANNOTATIONS.COMPONENT] ||
+              entity.metadata.name;
             const defaultResource: WorkloadResource = {
-              metadata: { name: entity.metadata.name },
+              metadata: {
+                name: releaseLine ? '' : entity.metadata.name,
+              },
               spec: {
                 owner: {
                   projectName:
                     entity.metadata.annotations?.[CHOREO_ANNOTATIONS.PROJECT] ||
                     '',
-                  componentName: entity.metadata.name,
+                  componentName,
+                  ...(releaseLine ? { releaseLine } : {}),
                 },
                 container: {
                   image: '',
@@ -255,8 +392,10 @@ export const WorkloadConfigPage = ({
         }
 
         // Handle traits result
+        let componentTraits: ComponentTrait[] = [];
         if (traitsResult.status === 'fulfilled') {
-          setInitialTraits(traitsResult.value);
+          componentTraits = traitsResult.value;
+          setInitialTraits(componentTraits);
           setTraitsLoadError(null);
         } else {
           setTraitsLoadError(
@@ -323,6 +462,7 @@ export const WorkloadConfigPage = ({
           }
         }
 
+        let componentParams: Record<string, unknown> = {};
         try {
           const componentDetails = await client.getComponentDetails(entity);
           const params = componentDetails?.parameters;
@@ -331,11 +471,34 @@ export const WorkloadConfigPage = ({
             typeof params === 'object' &&
             Object.keys(params).length > 0
           ) {
+            componentParams = params;
             setComponentParameters(params);
             setInitialParameters(JSON.parse(JSON.stringify(params)));
           }
         } catch {
           // Component details fetch failure is non-critical for parameters
+        }
+
+        if (releaseLine) {
+          const line = await client.fetchReleaseLine(entity, releaseLine);
+          const overrides = pickOverridableProperties(
+            line.spec as Record<string, unknown> | undefined,
+          );
+          const effectiveParams = mergeOverrides(
+            componentParams,
+            overrides.parameters,
+          );
+          setReleaseLineOverrides(overrides);
+          setInheritedTraits(componentTraits);
+          setInheritedParameters(componentParams);
+          setInitialTraits(
+            mergeTraits(
+              componentTraits,
+              (overrides.traits ?? []) as ComponentTrait[],
+            ),
+          );
+          setComponentParameters(effectiveParams);
+          setInitialParameters(JSON.parse(JSON.stringify(effectiveParams)));
         }
       } catch (e) {
         setLoadError('Failed to load configuration');
@@ -356,27 +519,41 @@ export const WorkloadConfigPage = ({
       setInitialParameters({});
       setAllowedTraits(null);
       setTraitsLoadError(null);
+      setInheritedTraits(EMPTY_TRAITS);
+      setInheritedParameters({});
+      setReleaseLineOverrides(null);
     };
-  }, [entity, client, catalogApi]);
+  }, [entity, client, catalogApi, releaseLine]);
 
   // Retry fetching traits when initial load failed
   const retryTraitsFetch = useCallback(async () => {
     try {
       setTraitsLoadError(null);
       const traits = await client.fetchComponentTraits(entity);
-      setInitialTraits(traits);
+      if (releaseLine) {
+        setInheritedTraits(traits);
+        setInitialTraits(
+          mergeTraits(
+            traits,
+            (releaseLineOverrides?.traits ?? []) as ComponentTrait[],
+          ),
+        );
+      } else {
+        setInitialTraits(traits);
+      }
     } catch {
       setTraitsLoadError(
         'Failed to load traits. Trait editing is disabled until traits are loaded.',
       );
     }
-  }, [client, entity]);
+  }, [client, entity, releaseLine, releaseLineOverrides]);
 
   // Combined unsaved state
   const hasUnsavedWork =
     workloadChanges.hasChanges ||
     hasTraitChanges ||
     hasParameterChanges ||
+    hasEndpointChanges ||
     isEditing;
 
   // Warn user before leaving page with unsaved changes (browser navigation/tab close)
@@ -443,8 +620,9 @@ export const WorkloadConfigPage = ({
   const spec = workloadResource?.spec;
   const hasImage = !!spec?.container?.image?.trim();
 
-  const hasAnyChanges =
+  const hasComponentChanges =
     workloadChanges.hasChanges || hasTraitChanges || hasParameterChanges;
+  const hasAnyChanges = hasComponentChanges || hasEndpointChanges;
 
   const handleSave = async () => {
     if (!workloadResource) {
@@ -456,19 +634,62 @@ export const WorkloadConfigPage = ({
     }
     setIsProcessing(true);
     setSaveError(null);
+    // The workload as saved: in the Endpoints form, rows exposed through an
+    // Endpoint keep only the project scope the server copy gives them, since
+    // their Endpoint carries the visibility the form shows; in the legacy
+    // form every row keeps its visibility. It is compared with the server
+    // copy rather than the form, since switching forms changes the workload
+    // without changing what the form shows.
+    const toSave = workloadForSave(
+      workloadResource,
+      exposedEndpointNames(endpointPlanInput),
+      serverResourceRef.current,
+    );
+    const workloadDirty =
+      isNewWorkload ||
+      deepCompareObjects(
+        workloadForSave(serverResourceRef.current, []) ?? {},
+        workloadForSave(toSave, []) ?? {},
+      ).length > 0;
+    const componentChanged =
+      workloadDirty || hasTraitChanges || hasParameterChanges;
     try {
-      if (workloadChanges.hasChanges) {
+      if (workloadDirty && toSave) {
         const result = await client.applyWorkload(
           entity,
-          workloadResource,
+          toSave,
           isNewWorkload,
+          releaseLine,
         );
-        setWorkloadResource(result);
-        setInitialResource(JSON.parse(JSON.stringify(result)));
+        serverResourceRef.current = JSON.parse(JSON.stringify(result));
+        // The form keeps its rows (with Endpoint visibility) as the new
+        // baseline, so a retry after an Endpoint failure plans the same calls.
+        // It takes the saved metadata, though: a release line's first
+        // workload gets its name from the server, and a later save updates
+        // it by that name.
+        const saved = {
+          ...workloadResource,
+          metadata: result.metadata ?? workloadResource.metadata,
+        } as WorkloadResource;
+        setWorkloadResource(saved);
+        setInitialResource(JSON.parse(JSON.stringify(saved)));
         setIsNewWorkload(false);
       }
 
-      if (hasTraitChanges || hasParameterChanges) {
+      if ((hasTraitChanges || hasParameterChanges) && releaseLine) {
+        // Save the line's overrides: what differs from the component, keeping
+        // the overrides edited elsewhere (autoDeploy, build parameters).
+        const overrides: ReleaseLineOverrides = {
+          ...releaseLineOverrides,
+          parameters: diffOverrides(
+            getParametersForSave(),
+            inheritedParameters,
+          ),
+          traits: diffTraits(getTraitsForSave(), inheritedTraits),
+        };
+        await client.updateReleaseLine(entity, releaseLine, overrides);
+        setReleaseLineOverrides(overrides);
+      } else if (hasTraitChanges || hasParameterChanges) {
         await client.updateComponentConfig(
           entity,
           hasTraitChanges ? getTraitsForSave() : undefined,
@@ -476,8 +697,28 @@ export const WorkloadConfigPage = ({
         );
       }
 
+      if (hasEndpointChanges) {
+        await componentEndpoints.apply(
+          workloadResource.spec?.endpoints ?? {},
+          !!autoDeployEnabled,
+        );
+        // A visibility change shows on the workload rows but is saved on the
+        // Endpoint, so the workload wasn't saved above. The form is now saved
+        // as it is: make it the baseline, or the page would still report
+        // unsaved changes.
+        if (!workloadDirty) {
+          setInitialResource(JSON.parse(JSON.stringify(workloadResource)));
+        }
+      }
+
       setIsProcessing(false);
-      if (autoDeployEnabled) {
+      if (autoDeployEnabled && !componentChanged) {
+        // Only Endpoints changed: the component gets no new release, and each
+        // Endpoint deploys its own new release.
+        allowNavigationRef.current = true;
+        notification.showSuccess('Endpoints saved.');
+        onReleaseCreated();
+      } else if (autoDeployEnabled) {
         // Auto-deploy controller will create a ComponentRelease itself; manual
         // creation here would be a redundant sibling release that's never bound.
         // We're about to navigate via onReleaseCreated, so disarm the
@@ -516,8 +757,8 @@ export const WorkloadConfigPage = ({
   };
 
   const enableNext = isFromSource
-    ? hasImage && !isLoading
-    : !isLoading && !!spec?.container?.image?.trim();
+    ? hasImage && !pageLoading
+    : !pageLoading && !!spec?.container?.image?.trim();
 
   const getAlertMessage = () => {
     if (isFromSource && !hasImage) {
@@ -572,17 +813,18 @@ export const WorkloadConfigPage = ({
     (hasTraitChanges
       ? traitsState.filter(t => t.state !== 'original').length
       : 0) +
-    parameterChanges.length;
+    parameterChanges.length +
+    endpointChangeItems.length;
 
   // Header actions - Next/Save & Next button
-  const headerActions = !isLoading ? (
+  const headerActions = !pageLoading ? (
     <Button
       variant="contained"
       color="primary"
       onClick={handleButtonClick}
       disabled={
         isProcessing ||
-        isLoading ||
+        pageLoading ||
         autoDeployLoading ||
         !enableNext ||
         isEditing
@@ -608,8 +850,18 @@ export const WorkloadConfigPage = ({
     [editTrait],
   );
   const handleDeleteTrait = useCallback(
-    (instanceName: string) => deleteTrait(instanceName),
-    [deleteTrait],
+    (instanceName: string) => {
+      const trait = traitsState.find(t => t.instanceName === instanceName);
+      // A release line can override an inherited trait but not drop it.
+      if (releaseLine && trait && isInheritedTrait(trait, inheritedTraits)) {
+        setSaveError(
+          `The ${instanceName} trait is inherited from the component and cannot be removed on a release line. Remove it on the component's Definition page, or edit it here to override its configuration.`,
+        );
+        return;
+      }
+      deleteTrait(instanceName);
+    },
+    [deleteTrait, traitsState, releaseLine, inheritedTraits],
   );
   const handleUndoDeleteTrait = useCallback(
     (instanceName: string) => undoDelete(instanceName),
@@ -639,7 +891,7 @@ export const WorkloadConfigPage = ({
       onBack={handleBackClick}
       actions={headerActions}
     >
-      {isLoading && (
+      {pageLoading && (
         <Box className={classes.loadingContainer}>
           <Skeleton variant="rect" width="100%" height={200} />
           <Skeleton variant="rect" width="100%" height={100} />
@@ -647,13 +899,13 @@ export const WorkloadConfigPage = ({
         </Box>
       )}
 
-      {loadError && !isLoading && (
+      {loadError && !pageLoading && (
         <Box className={classes.errorContainer}>
           <Typography variant="body1">{loadError}</Typography>
         </Box>
       )}
 
-      {saveError && !isLoading && (
+      {saveError && !pageLoading && (
         <Box mb={2}>
           <Alert severity="error" onClose={() => setSaveError(null)}>
             {saveError}
@@ -661,7 +913,18 @@ export const WorkloadConfigPage = ({
         </Box>
       )}
 
-      {!isLoading && !loadError && isNewWorkload && (
+      {!pageLoading && !loadError && releaseLine && (
+        <Box mb={2}>
+          <Alert severity="info">
+            Showing the component's configuration with the {releaseLine} release
+            line's overrides applied. Parameter and trait changes are saved as
+            overrides on {releaseLine}; the component itself is edited on its
+            Definition page.
+          </Alert>
+        </Box>
+      )}
+
+      {!pageLoading && !loadError && isNewWorkload && (
         <Box mb={2}>
           <Alert severity="info">
             Configure your workload below to enable deployment.
@@ -669,7 +932,7 @@ export const WorkloadConfigPage = ({
         </Box>
       )}
 
-      {!isLoading && !loadError && !isNewWorkload && !enableNext && (
+      {!pageLoading && !loadError && !isNewWorkload && !enableNext && (
         <Box mb={2}>
           <Alert severity={isFromSource && !hasImage ? 'warning' : 'info'}>
             {getAlertMessage()}
@@ -677,12 +940,12 @@ export const WorkloadConfigPage = ({
         </Box>
       )}
 
-      {!isLoading && !loadError && (
+      {!pageLoading && !loadError && (
         <WorkloadProvider
           builds={EMPTY_BUILDS}
           workloadResource={workloadResource}
           setWorkloadResource={setWorkloadResource}
-          isDeploying={isProcessing || isLoading}
+          isDeploying={isProcessing || pageLoading}
           initialResource={initialResource}
           onEditingChange={setIsEditing}
         >
@@ -709,6 +972,8 @@ export const WorkloadConfigPage = ({
             hasParameterChanges={hasParameterChanges}
             workloadChanges={workloadChanges}
             parameterChangesCount={parameterChanges.length}
+            componentEndpoints={componentEndpoints}
+            endpointChangesCount={endpointChangeItems.length}
           />
         </WorkloadProvider>
       )}
@@ -721,6 +986,7 @@ export const WorkloadConfigPage = ({
         saving={isProcessing}
         traitsState={hasTraitChanges ? traitsState : undefined}
         parameterChanges={parameterChanges}
+        endpointChanges={endpointChangeItems}
         autoDeploy={autoDeployEnabled}
         lowestEnvironmentName={lowestEnvironment}
       />

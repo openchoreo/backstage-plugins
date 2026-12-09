@@ -7,6 +7,7 @@ export type {
   PromotionPath,
   TargetEnvironmentRef,
 } from './DeploymentPipelineEntityV1alpha1';
+export type { ReleaseLineEntityV1alpha1 } from './ReleaseLineEntityV1alpha1';
 export type { ComponentTypeEntityV1alpha1 } from './ComponentTypeEntityV1alpha1';
 export type { TraitTypeEntityV1alpha1 } from './TraitTypeEntityV1alpha1';
 export type { WorkflowEntityV1alpha1 } from './WorkflowEntityV1alpha1';
@@ -20,6 +21,12 @@ export type { ClusterResourceTypeEntityV1alpha1 } from './ClusterResourceTypeEnt
 export type { ResourceTypeEntityV1alpha1 } from './ResourceTypeEntityV1alpha1';
 export type { ClusterProjectTypeEntityV1alpha1 } from './ClusterProjectTypeEntityV1alpha1';
 export type { ProjectTypeEntityV1alpha1 } from './ProjectTypeEntityV1alpha1';
+export type {
+  EndpointEntityV1alpha1,
+  EndpointBackendV1alpha1,
+} from './EndpointEntityV1alpha1';
+export type { EndpointTypeEntityV1alpha1 } from './EndpointTypeEntityV1alpha1';
+export type { ClusterEndpointTypeEntityV1alpha1 } from './ClusterEndpointTypeEntityV1alpha1';
 export type {
   ObservabilityAlertsNotificationChannelEntityV1alpha1,
   NotificationSecretKeyRef,

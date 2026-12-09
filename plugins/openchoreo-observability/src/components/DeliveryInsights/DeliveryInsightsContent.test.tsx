@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { renderInTestApp } from '@backstage/test-utils';
 import { DeliveryInsightsContent } from './DeliveryInsightsContent';
 import { InsightsLevel } from './useDoraBreakdown';
@@ -38,13 +38,26 @@ jest.mock('../CostInsights/useNamespaceEnvironments', () => ({
   useNamespaceEnvironments: () => ({ environments: [] }),
 }));
 
+let releaseLines: string[] = [];
+jest.mock('../../hooks/useComponentReleaseLines', () => ({
+  useComponentReleaseLines: () => releaseLines,
+}));
+
+// The provider renders its children so the page's own filters, which sit among
+// the scope controls, are still exercised here.
 jest.mock('../ScopeFilters', () => ({
-  ScopeFilters: () => <div data-testid="scope-filters" />,
+  ScopeFilterProvider: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="scope-filters">{children}</div>
+  ),
+  NamespaceFilter: () => <div data-testid="namespace-filter" />,
+  ProjectFilter: () => <div data-testid="project-filter" />,
+  ComponentFilter: () => <div data-testid="component-filter" />,
 }));
 
 beforeEach(() => {
   insightsResult.error = null;
   breakdownResult.error = null;
+  releaseLines = [];
 });
 
 const render = (envFilter: string, level: InsightsLevel = 'domain') =>
@@ -59,6 +72,7 @@ const render = (envFilter: string, level: InsightsLevel = 'domain') =>
       onRangeDaysChange={() => {}}
       onGranularityChange={() => {}}
       onEnvFilterChange={() => {}}
+      onReleaseLineChange={() => {}}
     />,
   );
 
@@ -131,5 +145,107 @@ describe('DeliveryInsightsContent observability notice', () => {
     expect(
       screen.getByText('Nothing to break down in this scope yet.'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('DeliveryInsightsContent release line filter', () => {
+  const renderComponent = (onReleaseLineChange = jest.fn()) =>
+    renderInTestApp(
+      <DeliveryInsightsContent
+        scope={{ namespace: 'default', project: 'p', component: 'hello' }}
+        level="component"
+        onScopeChange={() => {}}
+        rangeDays={30}
+        granularity="daily"
+        envFilter="development"
+        onRangeDaysChange={() => {}}
+        onGranularityChange={() => {}}
+        onEnvFilterChange={() => {}}
+        onReleaseLineChange={onReleaseLineChange}
+      />,
+    );
+
+  it('is hidden for a component without release lines', async () => {
+    await renderComponent();
+    expect(screen.queryByLabelText('Release line')).not.toBeInTheDocument();
+  });
+
+  it('lists the component release lines and reports a selection', async () => {
+    releaseLines = ['canary', 'next'];
+    const onReleaseLineChange = jest.fn();
+    await renderComponent(onReleaseLineChange);
+
+    fireEvent.mouseDown(screen.getByLabelText('Release line'));
+    expect(
+      screen.getAllByRole('option').map(option => option.textContent),
+    ).toEqual(['All lines', 'main', 'canary', 'next']);
+    fireEvent.click(screen.getByRole('option', { name: 'next' }));
+    expect(onReleaseLineChange).toHaveBeenCalledWith('next');
+  });
+});
+
+// The bar puts the filters that choose WHICH data is shown -- namespace,
+// environment, project, component, release line -- before the ones that choose
+// HOW it is drawn. Getting that wrong breaks nothing, so nothing else would
+// catch it: the page still renders and every filter still works. Hence this.
+//
+// Document order is asserted, not visual order, because it is also the tab
+// order; a CSS-only reorder would pass a screenshot and fail a keyboard user.
+describe('DeliveryInsightsContent filter bar order', () => {
+  // The scope controls are mocked, so each is read by its test id and the
+  // page's own filters by their label. An outlined MUI field repeats its label
+  // in the notch, so <label> elements are read rather than every node with the
+  // text.
+  const filterBarOrder = () => {
+    const bar = screen.getByTestId('scope-filters').parentElement!;
+    return Array.from(bar.querySelectorAll('label, [data-testid]'))
+      .map(node =>
+        node.tagName === 'LABEL'
+          ? node.textContent
+          : node.getAttribute('data-testid'),
+      )
+      .filter(name => name && name !== 'scope-filters');
+  };
+
+  const renderBar = () =>
+    renderInTestApp(
+      <DeliveryInsightsContent
+        scope={{ namespace: 'default', project: 'p', component: 'hello' }}
+        level="component"
+        onScopeChange={() => {}}
+        rangeDays={30}
+        granularity="daily"
+        envFilter="development"
+        onRangeDaysChange={() => {}}
+        onGranularityChange={() => {}}
+        onEnvFilterChange={() => {}}
+        onReleaseLineChange={() => {}}
+      />,
+    );
+
+  it('puts environment between namespace and project', async () => {
+    await renderBar();
+    expect(filterBarOrder()).toEqual([
+      'namespace-filter',
+      'Environment',
+      'project-filter',
+      'component-filter',
+      'Time range',
+      'Granularity',
+    ]);
+  });
+
+  it('keeps release line with the scope controls, after the component', async () => {
+    releaseLines = ['canary'];
+    await renderBar();
+    expect(filterBarOrder()).toEqual([
+      'namespace-filter',
+      'Environment',
+      'project-filter',
+      'component-filter',
+      'Release line',
+      'Time range',
+      'Granularity',
+    ]);
   });
 });

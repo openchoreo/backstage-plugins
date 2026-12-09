@@ -1,5 +1,49 @@
 # @openchoreo/backstage-plugin-openchoreo-ci-backend
 
+## 1.4.0-m.3
+
+### Patch Changes
+
+- Updated dependencies [6268316]
+- Updated dependencies [86d3c99]
+- Updated dependencies [bff9b10]
+- Updated dependencies [bff9b10]
+- Updated dependencies [be71fce]
+- Updated dependencies [bff9b10]
+- Updated dependencies [bff9b10]
+- Updated dependencies [8aa6389]
+- Updated dependencies [6268316]
+- Updated dependencies [bcbd114]
+- Updated dependencies [6ac94f5]
+- Updated dependencies [02c5a87]
+- Updated dependencies [6268316]
+  - @openchoreo/backstage-plugin-common@1.4.0-m.3
+  - @openchoreo/openchoreo-client-node@1.4.0-m.3
+
+## 1.4.0-m.2
+
+### Patch Changes
+
+- Updated dependencies [1cec15b]
+  - @openchoreo/openchoreo-client-node@1.4.0-m.2
+  - @openchoreo/backstage-plugin-common@1.4.0-m.2
+
+## 1.4.0-m.1
+
+### Patch Changes
+
+- c67978a: Replace Backstage CLI boilerplate in published package descriptions and READMEs with
+  real ones, so the npm listings describe what each package does and point at the install
+  guide. No code changes.
+- Updated dependencies [9e3a840]
+- Updated dependencies [f5ca212]
+- Updated dependencies [44795b9]
+- Updated dependencies [c67978a]
+- Updated dependencies [cdc4c6e]
+  - @openchoreo/backstage-plugin-common@1.4.0-m.1
+  - @openchoreo/openchoreo-client-node@1.4.0-m.1
+  - @openchoreo/openchoreo-auth@1.4.0-m.1
+
 ## 1.3.0
 
 ### Patch Changes

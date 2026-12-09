@@ -174,8 +174,10 @@ const resourceDefinitionEntityContent = EntityContentBlueprint.make({
     title: 'Definition',
     group: 'definition',
     // API entities are excluded — upstream api-docs owns their /definition tab.
+    // Release lines have their own Definition tab.
     filter: entity =>
-      isOpenChoreoManagedEntity(entity) && entity.kind.toLowerCase() !== 'api',
+      isOpenChoreoManagedEntity(entity) &&
+      !['api', 'releaseline'].includes(entity.kind.toLowerCase()),
     loader: () =>
       import('./components/ResourceDefinition').then(m => (
         <m.ResourceDefinitionTab />
@@ -184,6 +186,20 @@ const resourceDefinitionEntityContent = EntityContentBlueprint.make({
 });
 
 // ─── Component-page tabs (kind:component) ─────────────────────────────────
+const releaseLineDefinitionEntityContent = EntityContentBlueprint.make({
+  name: 'release-line-definition',
+  params: {
+    path: '/definition',
+    title: 'Definition',
+    group: 'definition',
+    filter: isOpenChoreoManagedOfKind('releaseline'),
+    loader: () =>
+      import('./components/ReleaseLines').then(m => (
+        <m.ReleaseLineDefinitionTab />
+      )),
+  },
+});
+
 const componentDeployEntityContent = EntityContentBlueprint.make({
   name: 'component-deploy',
   params: {
@@ -394,6 +410,53 @@ const consumingComponentsCard = EntityCardBlueprint.make({
   },
 });
 
+// ─── Endpoint page tab + cards (kind:endpoint) ───────────────────────────
+
+const endpointDeployEntityContent = EntityContentBlueprint.make({
+  name: 'endpoint-deploy',
+  params: {
+    path: '/environments',
+    title: 'Deploy',
+    group: 'deploy',
+    filter: isOpenChoreoManagedOfKind('endpoint'),
+    loader: () =>
+      import('./components/EndpointEnvironments').then(m => (
+        <m.EndpointEnvironments />
+      )),
+  },
+});
+
+const endpointRoutingCard = EntityCardBlueprint.make({
+  name: 'endpoint-routing',
+  params: {
+    filter: isOpenChoreoManagedOfKind('endpoint'),
+    loader: () =>
+      import('./components/EndpointOverview').then(m => (
+        <m.EndpointRoutingCard />
+      )),
+  },
+});
+
+const endpointDeploymentsCard = EntityCardBlueprint.make({
+  name: 'endpoint-deployments',
+  params: {
+    filter: isOpenChoreoManagedOfKind('endpoint'),
+    loader: () =>
+      import('./components/EndpointOverview').then(m => (
+        <m.EndpointDeploymentsCard />
+      )),
+  },
+});
+
+const endpointApiCard = EntityCardBlueprint.make({
+  name: 'endpoint-api',
+  params: {
+    filter: isOpenChoreoManagedOfKind('endpoint'),
+    loader: () =>
+      import('./components/EndpointOverview').then(m => <m.EndpointApiCard />),
+  },
+});
+
 // ─── Environment page cards (kind:environment) ────────────────────────────
 const environmentStatusSummaryCard = EntityCardBlueprint.make({
   name: 'environment-status-summary',
@@ -575,6 +638,17 @@ const clusterObservabilityPlaneLinkedPlanesCard = EntityCardBlueprint.make({
   },
 });
 
+const notificationChannelConfigCard = EntityCardBlueprint.make({
+  name: 'notification-channel-config',
+  params: {
+    filter: isOpenChoreoManagedOfKind('observabilityalertsnotificationchannel'),
+    loader: () =>
+      import('./components/NotificationChannelOverview').then(m => (
+        <m.NotificationChannelConfigCard />
+      )),
+  },
+});
+
 // ─── DeploymentPipeline page cards (kind:deploymentpipeline) ──────────────
 const deploymentPipelineVisualizationCard = EntityCardBlueprint.make({
   name: 'deployment-pipeline-visualization',
@@ -724,6 +798,17 @@ const componentServiceOverviewLayout = EntityContentLayoutBlueprint.make({
   },
 });
 
+const releaseLineOverviewLayout = EntityContentLayoutBlueprint.make({
+  name: 'release-line-overview',
+  params: {
+    filter: isOpenChoreoManagedOfKind('releaseline'),
+    loader: () =>
+      import('./extensions/entityLayouts/ReleaseLineOverviewLayout').then(
+        m => m.default,
+      ),
+  },
+});
+
 const systemOverviewLayout = EntityContentLayoutBlueprint.make({
   name: 'system-overview',
   params: {
@@ -754,6 +839,17 @@ const resourceOverviewLayout = EntityContentLayoutBlueprint.make({
     filter: isOpenChoreoManagedOfKind('resource'),
     loader: () =>
       import('./extensions/entityLayouts/ResourceOverviewLayout').then(
+        m => m.default,
+      ),
+  },
+});
+
+const endpointOverviewLayout = EntityContentLayoutBlueprint.make({
+  name: 'endpoint-overview',
+  params: {
+    filter: isOpenChoreoManagedOfKind('endpoint'),
+    loader: () =>
+      import('./extensions/entityLayouts/EndpointOverviewLayout').then(
         m => m.default,
       ),
   },
@@ -836,6 +932,17 @@ const clusterObservabilityPlaneOverviewLayout =
         ).then(m => m.default),
     },
   });
+
+const notificationChannelOverviewLayout = EntityContentLayoutBlueprint.make({
+  name: 'notification-channel-overview',
+  params: {
+    filter: isOpenChoreoManagedOfKind('observabilityalertsnotificationchannel'),
+    loader: () =>
+      import(
+        './extensions/entityLayouts/NotificationChannelOverviewLayout'
+      ).then(m => m.default),
+  },
+});
 
 const deploymentPipelineOverviewLayout = EntityContentLayoutBlueprint.make({
   name: 'deployment-pipeline-overview',
@@ -1008,6 +1115,7 @@ export const openChoreoPlugin = createFrontendPlugin({
     deleteEntityContextMenuItem,
     editAnnotationsEntityContextMenuItem,
     resourceDefinitionEntityContent,
+    releaseLineDefinitionEntityContent,
     componentDeployEntityContent,
     deploymentStatusCard,
     runtimeHealthCard,
@@ -1023,6 +1131,10 @@ export const openChoreoPlugin = createFrontendPlugin({
     resourceParametersCard,
     resourceDeploymentsCard,
     consumingComponentsCard,
+    endpointDeployEntityContent,
+    endpointRoutingCard,
+    endpointDeploymentsCard,
+    endpointApiCard,
     environmentStatusSummaryCard,
     environmentPromotionCard,
     environmentDeployedComponentsCard,
@@ -1039,6 +1151,7 @@ export const openChoreoPlugin = createFrontendPlugin({
     observabilityPlaneLinkedPlanesCard,
     clusterObservabilityPlaneStatusCard,
     clusterObservabilityPlaneLinkedPlanesCard,
+    notificationChannelConfigCard,
     deploymentPipelineVisualizationCard,
     promotionPathsCard,
     componentTypeOverviewCard,
@@ -1050,9 +1163,11 @@ export const openChoreoPlugin = createFrontendPlugin({
     openChoreoUserTokenFormDecorator,
     // per-kind Overview layouts
     componentServiceOverviewLayout,
+    releaseLineOverviewLayout,
     systemOverviewLayout,
     domainOverviewLayout,
     resourceOverviewLayout,
+    endpointOverviewLayout,
     environmentOverviewLayout,
     dataplaneOverviewLayout,
     clusterDataplaneOverviewLayout,
@@ -1060,6 +1175,7 @@ export const openChoreoPlugin = createFrontendPlugin({
     clusterWorkflowPlaneOverviewLayout,
     observabilityPlaneOverviewLayout,
     clusterObservabilityPlaneOverviewLayout,
+    notificationChannelOverviewLayout,
     deploymentPipelineOverviewLayout,
     componentTypeOverviewLayout,
     resourceTypeOverviewLayout,

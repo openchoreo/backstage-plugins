@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { PageLoader } from '@openchoreo/backstage-design-system';
 import { Box, Typography, Button } from '@material-ui/core';
 
@@ -19,10 +20,13 @@ import {
   ForbiddenState,
   useProjectEnvironments,
 } from '@openchoreo/backstage-plugin-react';
-import { EnvironmentsStatusNotice } from '../common';
+import { EnvironmentsStatusNotice, ReleaseLineFilter } from '../common';
+import { useProjectReleaseLineComponents } from '../../hooks/useComponentReleaseLines';
+import { useSelectedReleaseLine } from '../../hooks/useSelectedReleaseLine';
+import { parseComponentsParam } from '../../utils/urlComponents';
+import { componentLogsUrl } from '../../utils/componentLogsUrl';
 import { RefreshOverlay } from '@openchoreo/backstage-design-system';
 import { useRuntimeLogsStyles } from './styles';
-import { LogEntryField } from './types';
 import type { RenderLogRowAction } from './LogEntry';
 import { logRowActionRendererApiRef } from '../../api/LogRowActionRendererApi';
 
@@ -52,29 +56,39 @@ const ObservabilityProjectRuntimeLogsContent = ({
     error: componentsError,
   } = useGetComponentsByProject(entity);
 
-  const { filters, updateFilters } = useUrlFiltersForRuntimeLogs({
+  // Logs that cover several lines of a component with release lines show each
+  // entry's line. One selected component is narrowed by the line filter.
+  const lineComponents = useProjectReleaseLineComponents(
+    namespace,
+    projectName,
+  );
+  const selectedReleaseLine = useSelectedReleaseLine();
+  const [searchParams] = useSearchParams();
+  const selectedComponents = parseComponentsParam(searchParams);
+
+  // Each entry's component name links to that component's logs, keeping the
+  // current environment, time range and filters, scoped to the entry's line.
+  const catalogNamespace = entity.metadata.namespace || 'default';
+  const getComponentLogsUrl = useCallback(
+    (name: string, releaseLineName?: string) =>
+      componentLogsUrl(catalogNamespace, name, searchParams, releaseLineName),
+    [catalogNamespace, searchParams],
+  );
+  const releaseLineColumn =
+    (selectedComponents.length > 0
+      ? selectedComponents.some(c => lineComponents.includes(c))
+      : lineComponents.length > 0) &&
+    !(selectedComponents.length === 1 && selectedReleaseLine !== undefined);
+
+  const { filters, updateFilters, fieldOptions } = useUrlFiltersForRuntimeLogs({
     environments,
+    releaseLineColumn,
+    componentNameColumn: true,
   });
 
   const selectedEnvironment = environments.find(
     env => env.name === filters.environment,
   );
-  const tableSelectedFields = useMemo(() => {
-    const withoutComponent = filters.selectedFields.filter(
-      field => field !== LogEntryField.ComponentName,
-    );
-    const logIndex = withoutComponent.indexOf(LogEntryField.Log);
-
-    if (logIndex === -1) {
-      return [...withoutComponent, LogEntryField.ComponentName];
-    }
-
-    return [
-      ...withoutComponent.slice(0, logIndex),
-      LogEntryField.ComponentName,
-      ...withoutComponent.slice(logIndex),
-    ];
-  }, [filters.selectedFields]);
 
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
@@ -220,6 +234,12 @@ const ObservabilityProjectRuntimeLogsContent = ({
         active={logsRefetching && !filters.isLive}
         label="Refreshing logs"
       />
+      <ReleaseLineFilter
+        namespace={namespace}
+        component={
+          filters.components?.length === 1 ? filters.components[0] : undefined
+        }
+      />
       <LogsFilter
         filters={filters}
         onFiltersChange={handleFiltersChange}
@@ -228,6 +248,7 @@ const ObservabilityProjectRuntimeLogsContent = ({
         components={components}
         componentsLoading={componentsLoading}
         disabled={logsLoading}
+        fieldOptions={fieldOptions}
       />
 
       {logsError && renderError(logsError)}
@@ -244,7 +265,7 @@ const ObservabilityProjectRuntimeLogsContent = ({
           />
 
           <LogsTable
-            selectedFields={tableSelectedFields}
+            selectedFields={filters.selectedFields}
             logs={logs}
             loading={logsLoading}
             hasMore={hasMore}
@@ -254,6 +275,7 @@ const ObservabilityProjectRuntimeLogsContent = ({
             }
             projectName={projectName}
             renderRowAction={renderRowAction}
+            getComponentLogsUrl={getComponentLogsUrl}
           />
         </>
       )}

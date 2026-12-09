@@ -10,6 +10,14 @@ app:
   # For local k3d: http://openchoreo.localhost (set via https://github.com/openchoreo/openchoreo install/dev/openchoreo-values.yaml)
   # For production: external ingress URL (set via https://github.com/openchoreo/openchoreo install/helm/openchoreo/values.yaml backstage.baseUrl)
   baseUrl: ${BACKSTAGE_BASE_URL}
+  # Frontend feature discovery. Must be set here as well as in app-config.yaml
+  # — this file is the whole config at runtime (the image copies it over
+  # app-config.yaml), and app-backend injects it into the served bundle, where
+  # `discoverAvailableFeatures` re-reads `app.packages`. Under Rspack the
+  # build-time config is not inlined, so there is no fallback: unset here and
+  # the portal renders empty, with no error and no `features` array in App.tsx
+  # to fall back on. See the longer note in app-config.yaml.
+  packages: all
   # Tab groups + order for the canonical entity page.
   pages:
     entity:
@@ -28,8 +36,8 @@ app:
     # Tab order of the Platform section. Extensions named here are ordered
     # ahead of the rest, in this order, so Overview stays the first tab —
     # which is also where `/platform-overview` redirects to. Without this
-    # the order would depend on the `features` array order in
-    # `createPortalApp`.
+    # the order would depend on the `portalFeatures` order in the shell's
+    # feature loader.
     - sub-page:platform-engineer-core/overview
     - sub-page:openchoreo-observability/platform-logs
     # Serve the composable home page at `/` and trim built-in home widgets.
@@ -43,9 +51,6 @@ app:
     - home-page-widget:home/world-clock: false
     - theme:app/light: false
     - theme:app/dark: false
-    # `page:kubernetes` needs an entity context (throws standalone); we
-    # want only the entity-page tab from the kubernetes plugin.
-    - page:kubernetes: false
     # Hide upstream /settings tabs we don't want; leaves General +
     # OpenChoreo's Access Control / Secrets sub-pages.
     - sub-page:user-settings/auth-providers: false
@@ -74,6 +79,31 @@ app:
     - entity-card:gitlab/merge-requests-stats: false
     - entity-card:gitlab/people: false
     - entity-card:gitlab/languages: false
+    # tech-insights-maturity is installed only for its API; the
+    # tech-insights-scorecards page and entity tab replace its own views.
+    - page:tech-insights-maturity: false
+    - entity-content:tech-insights-maturity/maturity: false
+    - entity-content:tech-insights-maturity/summary: false
+    - entity-card:tech-insights-maturity/maturity-summary: false
+    # Scores are on the Scorecards tab, not the Overview tab.
+    - entity-card:tech-insights-scorecards/summary: false
+    - entity-content:tech-insights-scorecards:
+        config:
+          group: scorecards
+          # The plugin's default kinds plus the OpenChoreo kinds that
+          # collectors report facts for.
+          filter:
+            kind:
+              $in:
+                - Component
+                - API
+                - Resource
+                - System
+                - Domain
+                - Group
+                - ClusterComponentType
+                - ComponentType
+                - ReleaseLine
 
 backend:
   # Used for enabling authentication, secret is shared by all backend plugins
@@ -127,6 +157,12 @@ backend:
       password: ${POSTGRES_PASSWORD}
       database: ${POSTGRES_DB}
   # workingDirectory: /tmp # Use this to configure a working directory for the scaffolder, defaults to the OS temp-dir
+  # Plugins whose Actions Registry actions are served, here the check
+  # authoring tools of tech-insights' dynamic-checks module. No
+  # backend.actions.filter: the MCP server and the scaffolder read the same
+  # list, so a global filter would hide actions from both.
+  actions:
+    pluginSources: [tech-insights]
 
 # Reference documentation http://backstage.io/docs/features/techdocs/configuration
 # Note: After experimenting with basic setup, use CI/CD to generate docs
@@ -138,6 +174,62 @@ techdocs:
     runIn: 'docker' # Alternatives - 'local'
   publisher:
     type: 'local' # Alternatives - 'googleGcs' or 'awsS3'. Read documentation for using alternatives.
+
+techInsights:
+  scorecards:
+    # The Tech Insights backend, fact collectors and checks, and the
+    # Scorecards page, sidebar item and entity tab. The plugin is on when this
+    # is unset, so the default keeps OpenChoreo opt-in.
+    # Environment variable: OPENCHOREO_FEATURES_SCORECARDS_ENABLED
+    enabled: ${OPENCHOREO_FEATURES_SCORECARDS_ENABLED:-false}
+    # The scorecards views use OpenChoreo's names for these catalog kinds,
+    # and for what checks run against in text that covers several kinds.
+    kindLabels:
+      System: Project
+      Domain: Namespace
+    entityLabel:
+      singular: resource
+      plural: resources
+    # Suggested in the check editor, which also accepts new ones.
+    categories: [Security, Reliability, Documentation]
+    # A component's tier covers its main line only. Its release lines are
+    # scored on their own and listed under it.
+    variants:
+      kind: ReleaseLine
+      parentKind: Component
+      mainLabel: main
+  factRetrievers:
+    # Tech Insights schedules only the retrievers listed here. timeToLive is
+    # kept at several cadences so an entity skipped by a transient failure
+    # keeps its last facts instead of losing them after one missed run.
+    githubRepositoryFactRetriever:
+      cadence: '0 2 * * *'
+      lifecycle: { timeToLive: { days: 7 } }
+    githubCodeScanningFactRetriever:
+      cadence: '0 */6 * * *'
+      lifecycle: { timeToLive: { days: 3 } }
+    githubDependabotFactRetriever:
+      cadence: '0 */6 * * *'
+      lifecycle: { timeToLive: { days: 3 } }
+    githubSecretScanningFactRetriever:
+      cadence: '0 */6 * * *'
+      lifecycle: { timeToLive: { days: 3 } }
+    openchoreoComponentTypeFactRetriever:
+      cadence: '0 * * * *'
+      lifecycle: { timeToLive: { days: 1 } }
+    openchoreoDeploymentFactRetriever:
+      cadence: '*/15 * * * *'
+      lifecycle: { timeToLive: { hours: 6 } }
+    openchoreoBuildFactRetriever:
+      cadence: '*/30 * * * *'
+      lifecycle: { timeToLive: { hours: 6 } }
+    openchoreoAlertingFactRetriever:
+      cadence: '*/30 * * * *'
+      lifecycle: { timeToLive: { hours: 6 } }
+  dynamicChecks:
+    # Adds OpenChoreo's starter checks, published, once per database. Edits,
+    # unpublishing and deletion made afterwards are kept.
+    openchoreoStarterChecks: true
 
 auth:
   providers:
@@ -260,6 +352,7 @@ openchoreo:
   # only sync mechanism so you may want a much smaller frequency.
   # Environment variable: OPENCHOREO_CATALOG_SYNC_FREQUENCY (seconds)
 
+  # portal-template:strip-start
   # Upstream URL the openchoreo-portal-assistant-backend plugin forwards
   # to (Portal Assistant). Env-var-gated: when OPENCHOREO_PORTAL_ASSISTANT_URL
   # is unset, Backstage substitutes the placeholder as undefined and the
@@ -270,6 +363,7 @@ openchoreo:
   # service is deployed.
   # Example: OPENCHOREO_PORTAL_ASSISTANT_URL=http://portal-assistant.openchoreo-control-plane.svc.cluster.local:8080
   portalAssistantUrl: ${OPENCHOREO_PORTAL_ASSISTANT_URL}
+  # portal-template:strip-end
 
   schedule:
     frequency: ${OPENCHOREO_CATALOG_SYNC_FREQUENCY}
@@ -291,6 +385,12 @@ openchoreo:
   observability:
     wirelogs:
       streamTimeoutSeconds: ${OPENCHOREO_OBSERVABILITY_WIRELOGS_STREAM_TIMEOUT_SECONDS}
+
+  # home:
+  #   defaultLayout:
+  #     - { widget: OpenChoreoOverview, width: 6 }
+  #     - { widget: OpenChoreoQuickActions, width: 6 }
+  #     - { widget: OpenChoreoRecentDeployments, width: 12 }
 
   # Feature flags for enabling/disabling OpenChoreo functionality
   # Environment variables: OPENCHOREO_FEATURES_WORKFLOWS_ENABLED, OPENCHOREO_FEATURES_OBSERVABILITY_ENABLED, OPENCHOREO_FEATURES_AUTH_ENABLED, OPENCHOREO_FEATURES_AUTHZ_ENABLED, OPENCHOREO_FEATURES_ASSISTANT_ENABLED, OPENCHOREO_FEATURES_COST_INSIGHTS_ENABLED
@@ -314,13 +414,13 @@ openchoreo:
     authz:
       enabled: ${OPENCHOREO_FEATURES_AUTHZ_ENABLED}
     # OpenChoreo Assistant chat agent (FAB, drawer, contextual launchers)
-    # Opt-in: defaults to false. Requires the perch-agent service and an
+    # Opt-in: defaults to false. Requires the portal-assistant service and an
     # LLM API key Secret to be deployed.
     assistant:
       enabled: ${OPENCHOREO_FEATURES_ASSISTANT_ENABLED}
     # Delivery Insights (DORA metrics) page
-    # Opt-in: defaults to false. Feature preview, and separate from the Observer
-    # flag that collects the data (observer.deliveryInsights.enabled on the
+    # Defaults to true. Feature preview, and separate from the Observer
+    # flag that collects the data (observer.featurePreview.deliveryInsights.enabled on the
     # observability plane) -- both are needed for the page to show anything.
     # When disabled, hides the Delivery Insights sidebar item.
     deliveryInsights:
@@ -375,3 +475,15 @@ events:
 permission:
   # setting this to `false` will disable permissions
   enabled: ${OPENCHOREO_FEATURES_AUTHZ_ENABLED}
+
+# MCP tools for check authoring (tech-insights.list-checks and so on), served
+# with Scorecards. The Portal Assistant calls them as the signed-in user, at
+# the URL the chart sets as its BACKSTAGE_MCP_URL.
+mcpActions:
+  servers:
+    check-authoring:
+      name: Check Authoring
+      description: Draft, validate, dry-run, save and publish tech-insights checks
+      filter:
+        include:
+          - id: 'tech-insights:*'

@@ -1,5 +1,8 @@
 import { useState, useCallback } from 'react';
-import type { WorkloadEndpoint } from '@openchoreo/backstage-plugin-common';
+import {
+  endpointProtocol,
+  type WorkloadEndpoint,
+} from '@openchoreo/backstage-plugin-common';
 
 /** Tracks which endpoint row is currently being edited */
 export interface EndpointEditingRowState {
@@ -59,7 +62,10 @@ function isEndpointEmpty(
   endpoint: WorkloadEndpoint | undefined | null,
 ): boolean {
   if (!endpoint) return true;
-  return !endpoint.type && (endpoint.port === undefined || endpoint.port <= 0);
+  return (
+    !endpointProtocol(endpoint) &&
+    (endpoint.port === undefined || endpoint.port <= 0)
+  );
 }
 
 /**
@@ -69,10 +75,10 @@ function isEndpointValid(
   endpoint: WorkloadEndpoint | undefined | null,
 ): boolean {
   if (!endpoint) return false;
-  if (!endpoint.type || endpoint.port === undefined || endpoint.port <= 0)
+  const protocol = endpointProtocol(endpoint);
+  if (!protocol || endpoint.port === undefined || endpoint.port <= 0)
     return false;
-  if (endpoint.type === 'gRPC' && !endpoint.schema?.content?.trim())
-    return false;
+  if (protocol === 'gRPC' && !endpoint.schema?.content?.trim()) return false;
   return true;
 }
 
@@ -181,10 +187,11 @@ export function useEndpointEditBuffer(
       return;
     }
 
-    // If name changed and this is not a new endpoint, we need to handle rename
+    // A renamed row drops its old key. A new row's key is in the parent's
+    // endpoints too (the list adds it before editing starts, and cancelling
+    // removes it), so it's dropped the same way.
     const nameChanged = endpointName !== editBufferName;
-    const oldNameToRemove =
-      nameChanged && !editingRow.isNew ? endpointName : undefined;
+    const oldNameToRemove = nameChanged ? endpointName : undefined;
 
     if (onEndpointReplace) {
       onEndpointReplace(editBufferName, editBuffer, oldNameToRemove);

@@ -316,11 +316,21 @@ export interface components {
       project?: string;
       component?: string;
       environment?: string;
+      /** @description Restricts the result to one release line of the component, and main to its main line. Omitted covers the component's main line, unless allReleaseLines is set. Requires component. Logs, events, metrics and traces also require environment. */
+      releaseLine?: string;
+      /** @description Covers every line of the component, its main line and its release lines. Can't be combined with releaseLine. Has no effect without component, since a project or environment scope already covers every line. */
+      allReleaseLines?: boolean;
     };
     WorkflowSearchScope: {
       namespace: string;
       workflowRunName?: string;
       taskName?: string;
+    };
+    ResourceSearchScope: {
+      namespace: string;
+      project: string;
+      resource: string;
+      environment: string;
     };
     LogsQueryRequest: {
       /**
@@ -344,9 +354,11 @@ export interface components {
        * @enum {string}
        */
       sortOrder: 'asc' | 'desc';
+      /** @description The fields decide the scope kind. A scope that names a resource is a resource scope, one that names a workflowRunName is a workflow scope, and any other is a component scope. */
       searchScope:
         | components['schemas']['ComponentSearchScope']
-        | components['schemas']['WorkflowSearchScope'];
+        | components['schemas']['WorkflowSearchScope']
+        | components['schemas']['ResourceSearchScope'];
       logLevels?: ('DEBUG' | 'INFO' | 'WARN' | 'ERROR')[];
       searchPhrase?: string;
     };
@@ -385,6 +397,17 @@ export interface components {
          * @description The OpenChoreo environment UID that generated the log
          */
         environmentUid?: string;
+        /** @description The component's release line that generated the log. Absent for its main line. */
+        releaseLineName?: string;
+        /**
+         * Format: uuid
+         * @description The UID of the component's release line that generated the log. Absent for its main line.
+         */
+        releaseLineUid?: string;
+        /** @description The OpenChoreo Resource name that generated the log. Present for resource-scoped queries. */
+        resourceName?: string;
+        /** @description The OpenChoreo Resource UID that generated the log. Present for resource-scoped queries. */
+        resourceUid?: string;
         /** @description The container name that generated the log */
         containerName?: string;
         /** @description The Kubernetes pod name that generated the log */
@@ -434,9 +457,11 @@ export interface components {
        * @enum {string}
        */
       sortOrder: 'asc' | 'desc';
+      /** @description The fields decide the scope kind. A scope that names a resource is a resource scope, one that names a workflowRunName is a workflow scope, and any other is a component scope. */
       searchScope:
         | components['schemas']['ComponentSearchScope']
-        | components['schemas']['WorkflowSearchScope'];
+        | components['schemas']['WorkflowSearchScope']
+        | components['schemas']['ResourceSearchScope'];
     };
     EventEntry: {
       /**
@@ -475,6 +500,10 @@ export interface components {
          * @description The OpenChoreo environment UID the event is associated with
          */
         environmentUid?: string;
+        /** @description The OpenChoreo Resource name the event is associated with. Present for resource-scoped queries. */
+        resourceName?: string;
+        /** @description The OpenChoreo Resource UID the event is associated with. Present for resource-scoped queries. */
+        resourceUid?: string;
         /** @description The kind of the Kubernetes object the event involves (e.g. CronJob) */
         objectKind?: string;
         /** @description The name of the Kubernetes object the event involves */
@@ -509,7 +538,10 @@ export interface components {
       endTime: string;
       /** @description The step of the query to determine the number of points to return. E.g. 1m, 5m, 15m, 30m, 1h */
       step?: string;
-      searchScope: components['schemas']['ComponentSearchScope'];
+      /** @description A resource scope accepts only metric resource. */
+      searchScope:
+        | components['schemas']['ComponentSearchScope']
+        | components['schemas']['ResourceSearchScope'];
     };
     MetricsTimeSeriesItem: {
       /**
@@ -1097,6 +1129,13 @@ export interface components {
              * @description The UID of the project
              */
             projectUid?: string;
+            /** @description The name of the component's release line. Absent for its main line. */
+            releaseLineName?: string;
+            /**
+             * Format: uuid
+             * @description The UID of the component's release line. Absent for its main line.
+             */
+            releaseLineUid?: string;
           };
         };
       }[];
@@ -1190,6 +1229,13 @@ export interface components {
            * @description The UID of the project
            */
           projectUid?: string;
+          /** @description The name of the component's release line. Absent for its main line. */
+          releaseLineName?: string;
+          /**
+           * Format: uuid
+           * @description The UID of the component's release line. Absent for its main line.
+           */
+          releaseLineUid?: string;
         };
       }[];
       /** @description The total number of incidents */
@@ -1568,6 +1614,22 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Not Implemented */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "title": "notImplemented",
+           *       "errorCode": "OBS-V1-M-06",
+           *       "message": "the adapter does not support filtering by release line: metrics adapter"
+           *     }
+           */
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   queryRuntimeTopology: {
@@ -1688,6 +1750,22 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description Not Implemented */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "title": "notImplemented",
+           *       "errorCode": "OBS-V1-T-08",
+           *       "message": "the adapter does not support filtering by release line: tracing adapter"
+           *     }
+           */
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   querySpansForTrace: {
@@ -1748,6 +1826,22 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Not Implemented */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "title": "notImplemented",
+           *       "errorCode": "OBS-V1-T-08",
+           *       "message": "the adapter does not support filtering by release line: tracing adapter"
+           *     }
+           */
           'application/json': components['schemas']['ErrorResponse'];
         };
       };

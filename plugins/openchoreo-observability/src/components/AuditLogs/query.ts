@@ -132,6 +132,9 @@ export function tokensToFilters(
       case 'resource.component':
         resource.component = take('resource.component', values);
         break;
+      case 'resource.release_line':
+        resource.release_line = take('resource.release_line', values);
+        break;
       case 'resource.resource':
         resource.resource = take('resource.resource', values);
         break;
@@ -167,6 +170,11 @@ export function tokensToFilters(
         break;
       case 'request_id':
         request.request_id = take('request_id', values);
+        break;
+      case 'returned.items.name':
+        request.returned = {
+          items: { name: take('returned.items.name', values) },
+        };
         break;
       default:
         break;

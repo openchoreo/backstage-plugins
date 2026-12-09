@@ -8,6 +8,11 @@ import {
   Tooltip,
 } from '@material-ui/core';
 import FileCopyOutlined from '@material-ui/icons/FileCopyOutlined';
+import { Link } from '@backstage/core-components';
+import {
+  MAIN_RELEASE_LINE,
+  toStoredReleaseLine,
+} from '@openchoreo/backstage-plugin-common';
 import { LogEntry as LogEntryType, LogEntryField } from './types';
 import { useLogEntryStyles } from './styles';
 import { getColumnStyle } from './columns';
@@ -47,6 +52,15 @@ interface LogEntryProps {
    */
   getLogsSnapshot?: () => LogEntryType[];
   renderRowAction?: RenderLogRowAction;
+  /**
+   * Builds the link to a component's logs page, scoped to the release line
+   * that wrote the entry (undefined for the main line). When set, the
+   * component name column links there; project-level logs supply it.
+   */
+  getComponentLogsUrl?: (
+    componentName: string,
+    releaseLineName?: string,
+  ) => string;
 }
 
 export const LogEntry: FC<LogEntryProps> = ({
@@ -59,6 +73,7 @@ export const LogEntry: FC<LogEntryProps> = ({
   onToggleExpand,
   getLogsSnapshot,
   renderRowAction,
+  getComponentLogsUrl,
 }) => {
   const classes = useLogEntryStyles();
   const [copySuccess, setCopySuccess] = useState(false);
@@ -141,13 +156,44 @@ export const LogEntry: FC<LogEntryProps> = ({
           }
 
           if (field === LogEntryField.ComponentName) {
+            const name = log.metadata?.componentName ?? componentName ?? '';
+            const releaseLine = toStoredReleaseLine(
+              log.metadata?.releaseLineName,
+            );
             return (
               <Box
                 key={field}
                 style={getColumnStyle(field)}
                 className={`${classes.cell} ${classes.monospaceCell}`}
               >
-                {log.metadata?.componentName ?? componentName ?? ''}
+                {name && getComponentLogsUrl ? (
+                  <Link
+                    to={getComponentLogsUrl(name, releaseLine)}
+                    title={
+                      releaseLine
+                        ? `View logs for ${name} (${releaseLine})`
+                        : `View logs for ${name}`
+                    }
+                    // Follow the link without also expanding the row.
+                    onClick={event => event.stopPropagation()}
+                  >
+                    {name}
+                  </Link>
+                ) : (
+                  name
+                )}
+              </Box>
+            );
+          }
+
+          if (field === LogEntryField.ReleaseLine) {
+            return (
+              <Box
+                key={field}
+                style={getColumnStyle(field)}
+                className={`${classes.cell} ${classes.monospaceCell}`}
+              >
+                {log.metadata?.releaseLineName || MAIN_RELEASE_LINE}
               </Box>
             );
           }
@@ -242,19 +288,47 @@ export const LogEntry: FC<LogEntryProps> = ({
                     </span>
                   </Box>
 
-                  <Box className={classes.metadataItem}>
-                    <span className={classes.metadataKey}>Component Name:</span>
-                    <span className={classes.metadataValue}>
-                      {log.metadata?.componentName ?? componentName}
-                    </span>
-                  </Box>
+                  {log.metadata?.resourceName ? (
+                    <>
+                      <Box className={classes.metadataItem}>
+                        <span className={classes.metadataKey}>
+                          Resource Name:
+                        </span>
+                        <span className={classes.metadataValue}>
+                          {log.metadata.resourceName}
+                        </span>
+                      </Box>
 
-                  <Box className={classes.metadataItem}>
-                    <span className={classes.metadataKey}>Component UID:</span>
-                    <span className={classes.metadataValue}>
-                      {log.metadata?.componentUid}
-                    </span>
-                  </Box>
+                      <Box className={classes.metadataItem}>
+                        <span className={classes.metadataKey}>
+                          Resource UID:
+                        </span>
+                        <span className={classes.metadataValue}>
+                          {log.metadata.resourceUid}
+                        </span>
+                      </Box>
+                    </>
+                  ) : (
+                    <>
+                      <Box className={classes.metadataItem}>
+                        <span className={classes.metadataKey}>
+                          Component Name:
+                        </span>
+                        <span className={classes.metadataValue}>
+                          {log.metadata?.componentName ?? componentName}
+                        </span>
+                      </Box>
+
+                      <Box className={classes.metadataItem}>
+                        <span className={classes.metadataKey}>
+                          Component UID:
+                        </span>
+                        <span className={classes.metadataValue}>
+                          {log.metadata?.componentUid}
+                        </span>
+                      </Box>
+                    </>
+                  )}
 
                   <Box className={classes.metadataItem}>
                     <span className={classes.metadataKey}>Pod Name:</span>

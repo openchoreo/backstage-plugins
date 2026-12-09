@@ -157,7 +157,7 @@ describe('useEndpointEditBuffer', () => {
     );
   });
 
-  it('applyEdit does NOT set oldNameToRemove for new endpoints even if name changed', () => {
+  it('applyEdit passes the placeholder name as oldNameToRemove when a new endpoint is renamed', () => {
     const onEndpointReplace = jest.fn();
     const { result } = renderHook(() =>
       useEndpointEditBuffer(makeOptions({ onEndpointReplace })),
@@ -176,7 +176,7 @@ describe('useEndpointEditBuffer', () => {
     expect(onEndpointReplace).toHaveBeenCalledWith(
       'final-name',
       expect.any(Object),
-      undefined, // no old name to remove for new endpoints
+      'temp-name', // the placeholder the list added for the new row
     );
   });
 
@@ -267,6 +267,21 @@ describe('useEndpointEditBuffer', () => {
       result.current.updateBuffer('type', 'gRPC');
     });
     // gRPC without schema -> invalid
+    expect(result.current.isBufferValid).toBe(false);
+
+    act(() => {
+      result.current.updateBuffer('schema', { content: 'syntax = "proto3";' });
+    });
+    expect(result.current.isBufferValid).toBe(true);
+  });
+
+  it('isEndpointValid reads protocol when the deprecated type is unset', () => {
+    const { result } = renderHook(() => useEndpointEditBuffer(makeOptions()));
+
+    act(() => {
+      result.current.startNew('grpc-ep', { protocol: 'gRPC', port: 9090 });
+    });
+    // gRPC by protocol alone still needs a schema.
     expect(result.current.isBufferValid).toBe(false);
 
     act(() => {

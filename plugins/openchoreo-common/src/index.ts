@@ -1,11 +1,31 @@
 export {
   isOpenChoreoManagedEntity,
   isOpenChoreoManagedOfKind,
+  hasReleaseLines,
+  isOpenChoreoReleaseLine,
 } from './entityFilters';
+export {
+  mergeOverrides,
+  diffOverrides,
+  mergeTraits,
+  diffTraits,
+  isInheritedTrait,
+  traitKey,
+  type ReleaseLineTrait,
+} from './releaseLineOverrides';
+export { releaseLineNodeId, parseReleaseLineNodeId } from './releaseLineNode';
+export {
+  MAIN_RELEASE_LINE,
+  isMainReleaseLine,
+  isSameReleaseLine,
+  reservedReleaseLineNameError,
+  toStoredReleaseLine,
+} from './mainReleaseLine';
 
 export {
   CHOREO_ANNOTATIONS,
   CHOREO_LABELS,
+  ENDPOINT_SCOPE,
   GENERIC_SECRET_TYPE_VALUE,
   GIT_SECRET_TYPE_VALUE,
   RELATION_DEPLOYS_TO,
@@ -24,6 +44,8 @@ export {
   RELATION_BUILDS,
   RELATION_NOTIFIES,
   RELATION_NOTIFIED_BY,
+  RELATION_ROUTES_TO,
+  RELATION_ROUTED_BY,
   OPENCHOREO_TOKEN_HEADER,
   OPENCHOREO_DIRECT_HEADER,
 } from './constants';
@@ -61,6 +83,9 @@ export {
   openchoreoResourceReleaseBindingUpdatePermission,
   openchoreoResourceReleaseBindingCreatePermission,
   openchoreoResourceReleaseBindingDeletePermission,
+  openchoreoEndpointReleaseBindingUpdatePermission,
+  openchoreoEndpointReleaseBindingCreatePermission,
+  openchoreoEndpointReleaseBindingDeletePermission,
   openchoreoRoleViewPermission,
   openchoreoRoleCreatePermission,
   openchoreoRoleUpdatePermission,
@@ -96,6 +121,7 @@ export {
   openchoreoResourceTypeCreatePermission,
   openchoreoProjectTypeCreatePermission,
   openchoreoResourceCreatePermission,
+  openchoreoEndpointCreatePermission,
   openchoreoClusterComponentTypeCreatePermission,
   openchoreoClusterResourceTypeCreatePermission,
   openchoreoClusterProjectTypeCreatePermission,
@@ -111,6 +137,10 @@ export {
   openchoreoProjectTypeDeletePermission,
   openchoreoResourceUpdatePermission,
   openchoreoResourceDeletePermission,
+  openchoreoEndpointUpdatePermission,
+  openchoreoEndpointDeletePermission,
+  openchoreoEndpointTypeUpdatePermission,
+  openchoreoEndpointTypeDeletePermission,
   openchoreoTraitUpdatePermission,
   openchoreoTraitDeletePermission,
   openchoreoWorkflowUpdatePermission,
@@ -134,6 +164,8 @@ export {
   openchoreoClusterComponentTypeDeletePermission,
   openchoreoClusterResourceTypeUpdatePermission,
   openchoreoClusterResourceTypeDeletePermission,
+  openchoreoClusterEndpointTypeUpdatePermission,
+  openchoreoClusterEndpointTypeDeletePermission,
   openchoreoClusterProjectTypeUpdatePermission,
   openchoreoClusterProjectTypeDeletePermission,
   openchoreoClusterTraitUpdatePermission,
@@ -165,6 +197,61 @@ export {
   type PageVariant,
   type ComponentTypeMapping,
 } from './utils/componentTypeUtils';
+export {
+  MAX_ENDPOINT_BACKENDS,
+  MAX_ENDPOINT_BACKEND_WEIGHT,
+  deriveEndpointBackendName,
+  endpointBackendsTakeTraffic,
+  isEndpointBackendWeight,
+} from './utils/endpointBackends';
+export {
+  NO_ENDPOINT,
+  LEGACY_ENDPOINTS_ANNOTATION,
+  isLegacyEndpointsComponentType,
+  endpointProtocol,
+  endpointTypeKey,
+  parseEndpointTypeKey,
+  exposableVisibilities,
+  endpointVisibilities,
+  endpointTypeCandidates,
+  endpointTypeOptions,
+  endpointTypeProtocols,
+  protocolForEndpointType,
+  defaultEndpointType,
+  resolveEndpointType,
+  workloadEndpointsForSave,
+  type AllowedEndpointTypeEntry,
+  type EndpointTypeKind,
+  type EndpointTypeOption,
+  type ExposableEndpoint,
+  type EndpointExposureChoice,
+  type EndpointExposures,
+} from './utils/endpointExposure';
+export {
+  endpointManagingComponent,
+  endpointManagingReleaseLine,
+  type EndpointOwner,
+} from './utils/endpointOwnership';
+export {
+  toDnsLabel,
+  componentEndpointName,
+  buildComponentEndpoint,
+  releaseLineEndpointInputs,
+  type ComponentEndpointInput,
+  type ComponentEndpointSummary,
+  type ReleaseLineEndpointTarget,
+} from './utils/componentEndpoint';
+export {
+  planEndpointFollow,
+  emptyEndpointFollowResult,
+  checkPromotion,
+  promotionBlockedMessage,
+  type PromotionBlocker,
+  type EndpointFollowAction,
+  type EndpointFollowResult,
+  type EndpointFollowStep,
+  type FollowingEndpoint,
+} from './utils/endpointFollow';
 
 // Feature flags types
 export type { OpenChoreoFeatures, FeatureName } from './types/features';
@@ -212,6 +299,8 @@ export type {
   ReleaseBindingResponse,
   ReleaseBindingCondition,
   ResourceReleaseBindingResponse,
+  ResolvedEndpointBackend,
+  EndpointServiceURL,
   ProjectReleaseBindingResponse,
   ResolvedResourceOutput,
   ResourceSecretKeyRef,
@@ -235,6 +324,7 @@ export type {
   EnvVarValueFrom,
   SecretKeyRef,
   WorkloadEndpoint,
+  WorkloadEndpointProtocol,
   Dependency,
   DependencyEnvBindings,
   WorkloadOwner,
@@ -261,6 +351,10 @@ export type {
   DeployReleaseRequest,
   PatchReleaseBindingRequest,
   CreateComponentReleaseRequest,
+  ReleaseLineSummary,
+  ReleaseLineEnvironmentSummary,
+  ReleaseLineOverrides,
+  ReleaseLineResource,
 } from './types/bff-types';
 
 // Convenience aliases for backwards compatibility

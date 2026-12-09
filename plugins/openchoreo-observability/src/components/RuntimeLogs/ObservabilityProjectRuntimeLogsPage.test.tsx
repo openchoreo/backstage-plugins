@@ -3,6 +3,11 @@ import { renderInTestApp } from '@backstage/test-utils';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { ObservabilityProjectRuntimeLogsPage } from './ObservabilityProjectRuntimeLogsPage';
 
+// The line filter is covered by its own tests.
+jest.mock('../common/ReleaseLineFilter', () => ({
+  ReleaseLineFilter: () => null,
+}));
+
 // ---- Mocks (own hooks and child components only) ----
 
 const mockUseLogsPermission = jest.fn();
@@ -14,6 +19,12 @@ jest.mock('@openchoreo/backstage-plugin-react', () => ({
   ),
   useProjectEnvironments: (...args: any[]) =>
     mockUseProjectEnvironments(...args),
+  useReleaseLine: () => ({}),
+}));
+
+let mockLineComponents: string[] = [];
+jest.mock('../../hooks/useComponentReleaseLines', () => ({
+  useProjectReleaseLineComponents: () => mockLineComponents,
 }));
 
 const mockUseGetComponentsByProject = jest.fn();
@@ -39,8 +50,14 @@ jest.mock('./LogsFilter', () => ({
 }));
 
 jest.mock('./LogsTable', () => ({
-  LogsTable: ({ logs, loading, selectedFields }: any) => (
+  LogsTable: ({ logs, loading, selectedFields, getComponentLogsUrl }: any) => (
     <div data-testid="logs-table">
+      <span data-testid="component-logs-url">
+        {getComponentLogsUrl?.('svc-a')}
+      </span>
+      <span data-testid="release-line-logs-url">
+        {getComponentLogsUrl?.('svc-a', 'next')}
+      </span>
       <span data-testid="log-count">{logs.length}</span>
       <span data-testid="table-loading">{String(loading)}</span>
       <span data-testid="field-count">{selectedFields.length}</span>
@@ -89,11 +106,12 @@ const defaultFilters = {
   components: [],
 };
 
-function renderPage() {
+function renderPage(route = '/') {
   return renderInTestApp(
     <EntityProvider entity={defaultEntity}>
       <ObservabilityProjectRuntimeLogsPage />
     </EntityProvider>,
+    { routeEntries: [route] },
   );
 }
 
@@ -158,6 +176,76 @@ describe('ObservabilityProjectRuntimeLogsPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     setupDefaultMocks();
+    mockLineComponents = [];
+  });
+
+  it.each([
+    ['every component of a project with release lines', ['svc-a'], '/', true],
+    ['a project without release lines', [], '/', false],
+    [
+      'components including one with release lines',
+      ['svc-a'],
+      '/?components=svc-a,svc-b',
+      true,
+    ],
+    [
+      'one component without release lines',
+      ['svc-a'],
+      '/?components=svc-b',
+      false,
+    ],
+    [
+      'every line of one component',
+      ['svc-a'],
+      '/?components=svc-a&releaseLine=*',
+      true,
+    ],
+    [
+      'one line of one component',
+      ['svc-a'],
+      '/?components=svc-a&releaseLine=canary',
+      false,
+    ],
+    [
+      'one line of one component listed twice',
+      ['svc-a'],
+      '/?components=svc-a,svc-a&releaseLine=canary',
+      false,
+    ],
+  ])(
+    'offers the release line column for %s',
+    async (_view, lineComponents, route, releaseLineColumn) => {
+      mockLineComponents = lineComponents;
+      await renderPage(route);
+
+      expect(mockUseUrlFiltersForRuntimeLogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          releaseLineColumn,
+          componentNameColumn: true,
+        }),
+      );
+    },
+  );
+
+  it("links component names to the component's logs, keeping the filters", async () => {
+    await renderPage(
+      '/?env=development&timeRange=1h&logLevel=ERROR&components=svc-a,svc-b&fields=Timestamp,Log',
+    );
+
+    expect(screen.getByTestId('component-logs-url')).toHaveTextContent(
+      '/catalog/default/component/svc-a/runtime-logs?env=development&timeRange=1h&logLevel=ERROR',
+    );
+  });
+
+  it("scopes component links to each entry's release line", async () => {
+    await renderPage('/?env=development&releaseLine=canary&components=svc-a');
+
+    expect(screen.getByTestId('release-line-logs-url')).toHaveTextContent(
+      '/catalog/default/component/svc-a/runtime-logs?env=development&releaseLine=next',
+    );
+    expect(screen.getByTestId('component-logs-url')).toHaveTextContent(
+      /^\/catalog\/default\/component\/svc-a\/runtime-logs\?env=development$/,
+    );
   });
 
   it('shows progress while checking permissions', async () => {

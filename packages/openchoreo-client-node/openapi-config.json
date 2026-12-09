@@ -19,7 +19,7 @@
   ],
   "versionField": "openChoreoVersion",
   "versionFile": "src/version.ts",
-  "lastSyncCommit": "c0e6cd4c",
-  "lastSyncDate": "2026-09-08T00:00:00+05:30",
-  "lastSyncDescription": "feat: migrate url-shortener postgres to a Resource (#4081)"
+  "lastSyncCommit": "12dce69e",
+  "lastSyncDate": "2026-11-19T13:26:45+05:30",
+  "lastSyncDescription": "feat: make the Backstage portal excludable at install time (#5200)"
 }

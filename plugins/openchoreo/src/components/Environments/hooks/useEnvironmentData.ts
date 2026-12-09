@@ -1,15 +1,26 @@
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/core-plugin-api';
-import { useOpenChoreoQuery } from '@openchoreo/backstage-plugin-react';
+import {
+  useOpenChoreoQuery,
+  useReleaseLine,
+} from '@openchoreo/backstage-plugin-react';
 import type { ReleaseBindingCondition } from '@openchoreo/backstage-plugin-common';
 import { openChoreoClientApiRef } from '../../../api/OpenChoreoClientApi';
 import { isForbiddenError } from '../../../utils/errorUtils';
+
+/** Security an Endpoint's type declares for one of its URLs. */
+export interface EndpointURLSecurity {
+  scheme: 'none' | 'apiKey' | 'oauth2' | 'basicAuth';
+  apiKey?: { in: 'header' | 'query'; name: string };
+}
 
 export interface EndpointURLDetails {
   host: string;
   path?: string;
   port: number;
   scheme: string;
+  /** Present for URLs that come from an Endpoint's status.urls. */
+  security?: EndpointURLSecurity;
 }
 
 export interface EndpointInfo {
@@ -17,7 +28,16 @@ export interface EndpointInfo {
   type?: string;
   externalURLs?: Record<string, EndpointURLDetails>;
   internalURLs?: Record<string, EndpointURLDetails>;
+  /** Namespace-visibility URLs; only an Endpoint resolves them. */
+  namespaceURLs?: Record<string, EndpointURLDetails>;
   serviceURL?: EndpointURLDetails;
+  /** The project-visibility URL an Endpoint resolved; preferred over serviceURL. */
+  projectURL?: EndpointURLDetails;
+  /**
+   * The component's Endpoint the URLs come from. Unset when they come from
+   * the component's ReleaseBinding.
+   */
+  endpointName?: string;
 }
 
 export interface Environment {
@@ -56,10 +76,14 @@ export interface Environment {
 
 export function useEnvironmentData(entity: Entity) {
   const client = useApi(openChoreoClientApiRef);
+  const { releaseLine } = useReleaseLine();
 
   const { data, loading, isRefetching, error, refetch } = useOpenChoreoQuery(
-    ['environments', stringifyEntityRef(entity)],
-    () => client.fetchEnvironmentInfo(entity) as Promise<Environment[]>,
+    ['environments', stringifyEntityRef(entity), releaseLine ?? ''],
+    () =>
+      client.fetchEnvironmentInfo(entity, releaseLine) as Promise<
+        Environment[]
+      >,
   );
 
   return {

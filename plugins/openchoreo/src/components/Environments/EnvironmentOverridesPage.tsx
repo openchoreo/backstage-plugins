@@ -1,3 +1,4 @@
+import type { EndpointFollowResult } from '@openchoreo/backstage-plugin-common';
 import { useState, useMemo, useEffect } from 'react';
 import {
   Box,
@@ -42,6 +43,7 @@ import { ContainerContent } from './Workload/WorkloadEditor';
 import {
   useSecretReferences,
   filterSecretReferencesForEnvDataPlane,
+  useReleaseLine,
 } from '@openchoreo/backstage-plugin-react';
 import type { EnvVar } from '@openchoreo/backstage-plugin-common';
 import { TraitParameters } from './TraitParameters';
@@ -73,6 +75,11 @@ const useStyles = makeStyles(theme => ({
   },
 }));
 
+/** The environment a promotion comes from, which the Endpoints' releases come from too. */
+function promotedFrom(action: PendingAction): string | undefined {
+  return action.type === 'promote' ? action.sourceEnvironment : undefined;
+}
+
 interface EnvironmentOverridesPageProps {
   environment: Environment;
   entity: Entity;
@@ -81,7 +88,10 @@ interface EnvironmentOverridesPageProps {
   /** Pending action to execute after saving overrides */
   pendingAction?: PendingAction;
   /** Callback when overrides are saved and pending action should be executed */
-  onPendingActionComplete?: (action: PendingAction) => Promise<void>;
+  onPendingActionComplete?: (
+    action: PendingAction,
+    endpoints?: EndpointFollowResult,
+  ) => Promise<void>;
   /** Callback when Previous button is clicked (only shown when pendingAction exists) */
   onPrevious?: () => void;
   /** Initial tab to display (from URL) */
@@ -103,6 +113,7 @@ export const EnvironmentOverridesPage = ({
 }: EnvironmentOverridesPageProps) => {
   const classes = useStyles();
   const client = useApi(openChoreoClientApiRef);
+  const { releaseLine } = useReleaseLine();
 
   const [traitTypeMap, setTraitTypeMap] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -184,6 +195,14 @@ export const EnvironmentOverridesPage = ({
   );
 
   const error = loadError || saveError;
+
+  // A failed save, such as a promotion rejected because an Endpoint isn't
+  // deployed in the source, goes back to the form with the entered
+  // overrides so the action can be tried again; a failed load reloads.
+  const handleRetry = () => {
+    setSaveError(null);
+    if (loadError) reload();
+  };
 
   // Calculate changes
   const changes = useOverrideChanges(
@@ -511,12 +530,17 @@ export const EnvironmentOverridesPage = ({
       setSaving(true);
       try {
         // No override changes — just ensure binding exists with correct releaseName
-        await client.updateReleaseBinding(
+        const result = await client.updateReleaseBinding(
           entity,
           environmentName,
           pendingAction.releaseName,
+          undefined,
+          undefined,
+          undefined,
+          releaseLine,
+          promotedFrom(pendingAction),
         );
-        await onPendingActionComplete(pendingAction);
+        await onPendingActionComplete(pendingAction, result?.endpoints);
       } catch (err) {
         setSaveError(
           isForbiddenError(err)
@@ -541,18 +565,22 @@ export const EnvironmentOverridesPage = ({
     setSaving(true);
     setSaveError(null);
 
+    let endpoints: EndpointFollowResult | undefined;
     try {
       if (pendingAction) {
         // updateReleaseBinding handles create-or-update + sets releaseName
         // This is the ONLY call needed — replaces both patchReleaseBindingOverrides and deploy/promote
-        await client.updateReleaseBinding(
+        const result = await client.updateReleaseBinding(
           entity,
           environmentName,
           pendingAction.releaseName,
           formState.componentTypeFormData,
           formState.traitFormDataMap,
           formState.workloadFormData,
+          releaseLine,
+          promotedFrom(pendingAction),
         );
+        endpoints = result?.endpoints;
       } else {
         // Plain save — use existing patchReleaseBindingOverrides
         await client.patchReleaseBindingOverrides(
@@ -561,6 +589,8 @@ export const EnvironmentOverridesPage = ({
           formState.componentTypeFormData,
           formState.traitFormDataMap,
           formState.workloadFormData,
+          undefined,
+          releaseLine,
         );
       }
 
@@ -568,7 +598,7 @@ export const EnvironmentOverridesPage = ({
 
       // If there's a pending action, notify and navigate
       if (pendingAction && onPendingActionComplete) {
-        await onPendingActionComplete(pendingAction);
+        await onPendingActionComplete(pendingAction, endpoints);
         // onPendingActionComplete handles navigation
       } else {
         onSaved();
@@ -605,6 +635,8 @@ export const EnvironmentOverridesPage = ({
           {},
           {},
           {},
+          undefined,
+          releaseLine,
         );
         setShowDeleteConfirm(false);
         onSaved();
@@ -920,7 +952,7 @@ export const EnvironmentOverridesPage = ({
         {error && !loading && (
           <div className={classes.errorContainer}>
             <Typography color="error">{error}</Typography>
-            <Button onClick={reload} variant="outlined">
+            <Button onClick={handleRetry} variant="outlined">
               Retry
             </Button>
           </div>

@@ -44,10 +44,24 @@ const resourceEntity = {
   spec: { type: 'postgres' },
 };
 
+const endpointEntity = {
+  apiVersion: 'backstage.io/v1alpha1',
+  kind: 'Endpoint',
+  metadata: {
+    name: 'snip-public',
+    namespace: 'default',
+    title: 'snip-public',
+    annotations: { [CHOREO_ANNOTATIONS.CREATED_AT]: '2026-05-03T00:00:00Z' },
+  },
+  spec: { type: 'http-route' },
+};
+
 const mockCatalogApi = { queryEntities: jest.fn() };
 const mockClient = {
   fetchReleaseBindings: jest.fn(),
   fetchResourceReleaseBindings: jest.fn(),
+  fetchReleaseLines: jest.fn(),
+  fetchEndpointEnvironmentInfo: jest.fn(),
 };
 
 function renderPage(params: ProjectContentsPageParams) {
@@ -96,11 +110,20 @@ describe('useProjectContentsPage', () => {
     expect(mockCatalogApi.queryEntities).toHaveBeenCalledWith(
       expect.objectContaining({
         limit: 5,
-        filter: {
-          kind: ['Component', 'Resource'],
-          'spec.system': 'url-shortener',
-          'metadata.namespace': 'default',
-        },
+        filter: [
+          {
+            kind: ['Component', 'Resource'],
+            'spec.system': 'url-shortener',
+            'metadata.namespace': 'default',
+          },
+          {
+            // Component-managed Endpoints are left out of project contents.
+            kind: 'Endpoint',
+            'spec.system': 'url-shortener',
+            'metadata.namespace': 'default',
+            'metadata.labels.openchoreo.io/endpoint-scope': 'project',
+          },
+        ],
         orderFields: [{ field: 'metadata.title', order: 'asc' }],
       }),
     );
@@ -151,10 +174,29 @@ describe('useProjectContentsPage', () => {
     await waitFor(() =>
       expect(mockCatalogApi.queryEntities).toHaveBeenCalledWith(
         expect.objectContaining({
-          filter: expect.objectContaining({
-            kind: ['Resource'],
-            'spec.type': ['postgres'],
-          }),
+          filter: [
+            expect.objectContaining({
+              kind: ['Resource'],
+              'spec.type': ['postgres'],
+            }),
+          ],
+        }),
+      ),
+    );
+  });
+
+  it('selects only project-owned Endpoints when filtering to Endpoints', async () => {
+    renderPage({ ...baseParams, kinds: new Set(['endpoint']) });
+
+    await waitFor(() =>
+      expect(mockCatalogApi.queryEntities).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filter: [
+            expect.objectContaining({
+              kind: 'Endpoint',
+              'metadata.labels.openchoreo.io/endpoint-scope': 'project',
+            }),
+          ],
         }),
       ),
     );
@@ -219,5 +261,82 @@ describe('useProjectContentsPage', () => {
     expect(resource.deploymentStatus.staging).toEqual(
       expect.objectContaining({ isDeployed: true, status: 'NotReady' }),
     );
+  });
+
+  it("keys an Endpoint's status by environment resource name, not display name", async () => {
+    mockCatalogApi.queryEntities.mockResolvedValue({
+      items: [endpointEntity],
+      totalItems: 1,
+      pageInfo: {},
+    });
+    mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([
+      {
+        name: 'Development',
+        resourceName: 'dev',
+        bindingName: 'snip-public-dev',
+        status: 'Ready',
+      },
+      { name: 'Production', resourceName: 'prod' },
+    ]);
+
+    const { result } = renderPage(baseParams);
+    await waitFor(() => {
+      expect(result.current.items).toHaveLength(1);
+      expect(result.current.items[0].deploymentLoaded).toBe(true);
+    });
+
+    const endpoint = result.current.items[0];
+    expect(endpoint.deploymentStatus.dev).toEqual(
+      expect.objectContaining({ isDeployed: true, status: 'Ready' }),
+    );
+    expect(endpoint.deploymentStatus.development).toBeUndefined();
+    expect(endpoint.deploymentStatus.prod).toBeUndefined();
+  });
+
+  it('summarises a component with release lines by its lines', async () => {
+    const releaseLineComponent = {
+      ...componentEntity,
+      metadata: {
+        ...componentEntity.metadata,
+        name: 'hello',
+        labels: { 'openchoreo.io/managed': 'true' },
+        annotations: {
+          ...componentEntity.metadata.annotations,
+          [CHOREO_ANNOTATIONS.HAS_RELEASE_LINES]: 'true',
+        },
+      },
+    };
+    mockCatalogApi.queryEntities.mockResolvedValue({
+      items: [releaseLineComponent],
+      totalItems: 1,
+      pageInfo: {},
+    });
+    mockClient.fetchReleaseLines.mockResolvedValue([
+      {
+        name: 'main',
+        environments: [
+          { environment: 'development', releaseBinding: 'b1', ready: true },
+        ],
+      },
+      {
+        name: 'next',
+        environments: [
+          { environment: 'development', releaseBinding: 'b2', ready: true },
+          { environment: 'staging', releaseBinding: 'b3', ready: false },
+        ],
+      },
+    ]);
+
+    const { result } = renderPage(baseParams);
+    await waitFor(() =>
+      expect(result.current.items[0]?.deploymentLoaded).toBe(true),
+    );
+
+    expect(mockClient.fetchReleaseBindings).not.toHaveBeenCalled();
+    expect(result.current.items[0].releaseLines).toEqual([
+      { name: 'main', environments: ['development'] },
+      { name: 'next', environments: ['development', 'staging'] },
+    ]);
+    expect(result.current.items[0].deploymentStatus).toEqual({});
   });
 });

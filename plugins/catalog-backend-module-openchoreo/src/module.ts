@@ -17,6 +17,7 @@ import {
   DeploymentPipelineEntityProcessor,
   ComponentEntityProcessor,
   ResourceEntityProcessor,
+  ReleaseLineEntityProcessor,
   ComponentTypeEntityProcessor,
   TraitTypeEntityProcessor,
   WorkflowEntityProcessor,
@@ -31,6 +32,9 @@ import {
   ResourceTypeEntityProcessor,
   ClusterProjectTypeEntityProcessor,
   ProjectTypeEntityProcessor,
+  EndpointEntityProcessor,
+  EndpointTypeEntityProcessor,
+  ClusterEndpointTypeEntityProcessor,
   SystemEntityProcessor,
   ObservabilityAlertsNotificationChannelEntityProcessor,
 } from './processors';
@@ -140,6 +144,9 @@ export const catalogModuleOpenchoreo = createBackendModule({
         // Register the Resource entity processor (emits instanceOf relation to (Cluster)ResourceType)
         catalog.addProcessor(new ResourceEntityProcessor());
 
+        // Register the ReleaseLine entity processor (emits partOf relation to its Component)
+        catalog.addProcessor(new ReleaseLineEntityProcessor());
+
         // Register the ComponentType entity processor
         catalog.addProcessor(new ComponentTypeEntityProcessor());
 
@@ -178,6 +185,16 @@ export const catalogModuleOpenchoreo = createBackendModule({
 
         // Register the ProjectType entity processor
         catalog.addProcessor(new ProjectTypeEntityProcessor());
+
+        // Register the Endpoint entity processor (emits instanceOf to its
+        // (Cluster)EndpointType and routesTo its backend Components)
+        catalog.addProcessor(new EndpointEntityProcessor());
+
+        // Register the EndpointType entity processor
+        catalog.addProcessor(new EndpointTypeEntityProcessor());
+
+        // Register the ClusterEndpointType entity processor
+        catalog.addProcessor(new ClusterEndpointTypeEntityProcessor());
 
         // Register the System (Project) entity processor.
         // Emits the usesPipeline / pipelineUsedBy relation pair from the

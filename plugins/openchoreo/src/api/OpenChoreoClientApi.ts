@@ -4,8 +4,17 @@ import type {
   WorkloadResource,
   ComponentRelease,
   ReleaseBindingCondition,
+  ReleaseLineSummary,
+  ReleaseLineOverrides,
+  ReleaseLineResource,
+  ResolvedEndpointBackend,
+  AllowedEndpointTypeEntry,
+  ComponentEndpointInput,
+  ComponentEndpointSummary,
+  EndpointTypeKind,
 } from '@openchoreo/backstage-plugin-common';
 import type { Environment } from '../components/RuntimeLogs/types';
+import type { EndpointURLDetails } from '../components/Environments/hooks/useEnvironmentData';
 
 // ============================================
 // Response Types
@@ -24,7 +33,9 @@ export type TargetPlaneKind =
   | 'WorkflowPlane'
   | 'ClusterWorkflowPlane'
   | 'DataPlane'
-  | 'ClusterDataPlane';
+  | 'ClusterDataPlane'
+  | 'ObservabilityPlane'
+  | 'ClusterObservabilityPlane';
 
 /** Reference to the plane that hosts the secret data */
 export interface TargetPlaneRef {
@@ -103,6 +114,8 @@ export interface ReleaseBinding {
   status?: string;
   statusReason?: string;
   statusMessage?: string;
+  /** The binding's release line, absent for the main line */
+  releaseLine?: string;
 }
 
 /** Release bindings response */
@@ -206,6 +219,47 @@ export interface ResourceEnvironment {
   statusMessage?: string;
   lastDeployed?: string;
   outputs?: ResourceBindingOutput[];
+  promotionTargets?: {
+    name: string;
+    resourceName?: string;
+  }[];
+  latestRelease?: string;
+}
+
+/** Full EndpointRelease CR — used to show the snapshot pinned to an environment */
+export interface EndpointReleaseResponse {
+  success: boolean;
+  data?: Record<string, unknown>;
+}
+
+/**
+ * Per-environment view of an Endpoint. One entry per environment in the
+ * project's deployment pipeline, including environments with no binding (so
+ * the UI can offer to deploy there). Matches the backend `EndpointEnvironment`
+ * shape in `plugins/openchoreo-backend/src/types.ts`.
+ */
+export interface EndpointEnvironment {
+  uid?: string;
+  name: string;
+  resourceName?: string;
+  dataPlaneRef?: string;
+  dataPlaneKind?: 'DataPlane' | 'ClusterDataPlane';
+  bindingName?: string;
+  endpointRelease?: string;
+  endpointTypeEnvironmentConfigs?: Record<string, unknown>;
+  status?: 'Ready' | 'NotReady' | 'Failed';
+  statusReason?: string;
+  statusMessage?: string;
+  lastDeployed?: string;
+  /** How each backend resolved in this environment. */
+  backends?: ResolvedEndpointBackend[];
+  /** The URLs the Endpoint is invoked at here, per visibility. */
+  urls?: Partial<
+    Record<
+      'external' | 'internal' | 'namespace' | 'project',
+      EndpointURLDetails
+    >
+  >;
   promotionTargets?: {
     name: string;
     resourceName?: string;
@@ -570,6 +624,8 @@ export type PlatformResourceKind =
   | 'resourcetypes'
   | 'projecttypes'
   | 'resources'
+  | 'endpoints'
+  | 'endpointtypes'
   | 'traits'
   | 'workflows'
   | 'component-workflows'
@@ -582,6 +638,7 @@ export type PlatformResourceKind =
   | 'deploymentpipelines'
   | 'clustercomponenttypes'
   | 'clusterresourcetypes'
+  | 'clusterendpointtypes'
   | 'clusterprojecttypes'
   | 'clustertraits'
   | 'clusterworkflows'
@@ -595,6 +652,7 @@ export const CLUSTER_SCOPED_RESOURCE_KINDS: ReadonlySet<PlatformResourceKind> =
   new Set([
     'clustercomponenttypes',
     'clusterresourcetypes',
+    'clusterendpointtypes',
     'clusterprojecttypes',
     'clustertraits',
     'clusterworkflows',
@@ -656,29 +714,28 @@ export interface OpenChoreoClientApi {
   // === Environment Operations ===
 
   /** Fetch environment deployment info for an entity */
-  fetchEnvironmentInfo(entity: Entity): Promise<any>;
-
-  /** Promote a deployment from one environment to another */
-  promoteToEnvironment(
-    entity: Entity,
-    sourceEnvironment: string,
-    targetEnvironment: string,
-  ): Promise<any>;
+  fetchEnvironmentInfo(entity: Entity, releaseLine?: string): Promise<any>;
 
   /** Delete a release binding (undeploy from environment) */
-  deleteReleaseBinding(entity: Entity, environment: string): Promise<any>;
+  deleteReleaseBinding(
+    entity: Entity,
+    environment: string,
+    releaseLine?: string,
+  ): Promise<any>;
 
   /** Update component binding state (Active/Suspend/Undeploy) */
   updateComponentBinding(
     entity: Entity,
     bindingName: string,
     releaseState: 'Active' | 'Suspend' | 'Undeploy',
+    releaseLine?: string,
   ): Promise<any>;
 
   /** Trigger a rolling restart of the binding's workloads via the openchoreo.dev/restartedAt annotation */
   rolloutRestartReleaseBinding(
     entity: Entity,
     bindingName: string,
+    releaseLine?: string,
   ): Promise<any>;
 
   /** Patch component settings (e.g., autoDeploy) */
@@ -688,6 +745,7 @@ export interface OpenChoreoClientApi {
   createComponentRelease(
     entity: Entity,
     releaseName?: string,
+    releaseLine?: string,
   ): Promise<CreateReleaseResponse>;
 
   /** Deploy a release to its target environment */
@@ -706,7 +764,18 @@ export interface OpenChoreoClientApi {
   ): Promise<SchemaResponse>;
 
   /** Fetch all release bindings for a component */
-  fetchReleaseBindings(entity: Entity): Promise<ReleaseBindingsResponse>;
+  /** Fetch the release lines of a component, empty for components without them */
+  fetchReleaseLines(entity: Entity): Promise<ReleaseLineSummary[]>;
+
+  /**
+   * Fetch the release bindings of a release line, the main line when none
+   * is given, or of every line with `allReleaseLines`.
+   */
+  fetchReleaseBindings(
+    entity: Entity,
+    releaseLine?: string,
+    options?: { allReleaseLines?: boolean },
+  ): Promise<ReleaseBindingsResponse>;
 
   /**
    * Fetch a single ResourceRelease CR by name. Used by the Deploy tab's
@@ -761,6 +830,156 @@ export interface OpenChoreoClientApi {
   ): Promise<unknown>;
 
   /**
+   * Fetch per-environment info for an Endpoint entity: one entry per
+   * environment in the project's deployment pipeline (including environments
+   * without a binding), with the pinned release, status and how each backend
+   * resolved there.
+   */
+  fetchEndpointEnvironmentInfo(entity: Entity): Promise<EndpointEnvironment[]>;
+
+  /**
+   * Deploy, promote or save overrides for an Endpoint in an environment.
+   * Updates the binding pinned to the environment, or creates one. Omitted
+   * options are left as they are.
+   */
+  updateEndpointReleaseBinding(
+    entity: Entity,
+    environment: string,
+    options: {
+      endpointRelease?: string;
+      endpointTypeEnvironmentConfigs?: Record<string, unknown>;
+    },
+  ): Promise<unknown>;
+
+  /** Undeploy an Endpoint from an environment by deleting its binding there. */
+  deleteEndpointReleaseBinding(
+    entity: Entity,
+    environment: string,
+  ): Promise<unknown>;
+
+  /** Fetch a single EndpointRelease CR by name. */
+  fetchEndpointRelease(
+    entity: Entity,
+    releaseName: string,
+  ): Promise<EndpointReleaseResponse>;
+
+  /**
+   * Fetch the environmentConfigs schema from the EndpointType snapshot frozen
+   * on an EndpointRelease, so overrides validate against what the pinned
+   * release was cut against.
+   */
+  fetchEndpointReleaseSchema(
+    namespaceName: string,
+    releaseName: string,
+  ): Promise<{ success: boolean; data?: Record<string, unknown> }>;
+
+  /**
+   * Add a backend to an Endpoint entity's Endpoint, on a component's main line
+   * or, with `releaseLine`, on one of its release lines. The API widens the
+   * Endpoint's ownership to cover the backend: from a release line to its
+   * component, or from a component to its project. Each change cuts a new
+   * EndpointRelease.
+   */
+  addEndpointBackend(
+    entity: Entity,
+    backend: {
+      component: string;
+      workloadEndpoint: string;
+      releaseLine?: string;
+      weight?: number;
+    },
+  ): Promise<{ name: string; backendName: string }>;
+
+  /** Set the weight of one of an Endpoint entity's backends. */
+  updateEndpointBackendWeight(
+    entity: Entity,
+    backendName: string,
+    weight: number,
+  ): Promise<void>;
+
+  /** Remove one of an Endpoint entity's backends; the last can't be removed. */
+  removeEndpointBackend(entity: Entity, backendName: string): Promise<void>;
+
+  /**
+   * Fetch the parameters schema of a (Cluster)EndpointType by name, for the
+   * parameters of an Endpoint the configure page is about to create.
+   */
+  fetchEndpointTypeParametersSchema(
+    kind: 'EndpointType' | 'ClusterEndpointType',
+    name: string,
+    namespaceName?: string,
+  ): Promise<{ success: boolean; data?: Record<string, unknown> }>;
+
+  /**
+   * Fetch the Endpoints a component owns for its own workload endpoints, on
+   * its main line or on the given release line, with its ComponentType's
+   * endpoint policy: the allowedEndpoints, and whether the type stays on
+   * legacy endpoints (`openchoreo.dev/legacy-endpoints: "true"`).
+   */
+  fetchComponentEndpoints(
+    entity: Entity,
+    releaseLine?: string,
+  ): Promise<{
+    endpoints: ComponentEndpointSummary[];
+    allowedEndpoints: AllowedEndpointTypeEntry[];
+    /** Whether the ComponentType stays on legacy endpoints. */
+    legacyEndpoints: boolean;
+  }>;
+
+  /**
+   * Fetch drafts of a release line's Endpoints: copies of the component's
+   * main-line Endpoints for the line, less those the line already has.
+   * Nothing is created; the line's configure page creates the drafts kept.
+   */
+  fetchReleaseLineEndpointDrafts(
+    entity: Entity,
+    releaseLine: string,
+  ): Promise<ComponentEndpointInput[]>;
+
+  /**
+   * Create an Endpoint for one of a component's workload endpoints, on its
+   * main line or on the given release line.
+   */
+  createComponentEndpoint(
+    entity: Entity,
+    endpoint: {
+      workloadEndpoint: string;
+      typeKind: EndpointTypeKind;
+      typeName: string;
+      visibility: string[];
+      parameters?: Record<string, unknown>;
+      autoDeploy: boolean;
+    },
+    releaseLine?: string,
+  ): Promise<{ name: string }>;
+
+  /**
+   * Update the visibility and parameters of one of a component's Endpoints,
+   * and the workload endpoint it routes to when that was renamed. The
+   * Endpoint must belong to the given line (main when omitted).
+   */
+  updateComponentEndpoint(
+    entity: Entity,
+    endpointName: string,
+    update: {
+      visibility: string[];
+      parameters?: Record<string, unknown>;
+      workloadEndpoint?: string;
+    },
+    releaseLine?: string,
+  ): Promise<ComponentEndpointSummary>;
+
+  /**
+   * Delete one of a component's Endpoints. The Endpoint must belong to the
+   * given line (main when omitted).
+   */
+  deleteComponentEndpoint(
+    entity: Entity,
+    endpointName: string,
+    releaseLine?: string,
+  ): Promise<void>;
+
+  /**
    * Fetch per-environment deploy info for a Project entity. Returns one entry
    * per environment in the project's deployment pipeline (including
    * environments without bindings yet), joined with the project's latest
@@ -805,9 +1024,17 @@ export interface OpenChoreoClientApi {
   ): Promise<{ success: boolean; data?: Record<string, unknown> }>;
 
   /** List all component releases for a component (sorted newest first by caller) */
-  listComponentReleases(entity: Entity): Promise<ComponentReleasesResponse>;
+  listComponentReleases(
+    entity: Entity,
+    releaseLine?: string,
+  ): Promise<ComponentReleasesResponse>;
 
-  /** Create or update a release binding for deploy/promote actions */
+  /**
+   * Deploys or promotes a component's release to an environment, creating or
+   * updating its binding there. The Endpoints the component's line owns
+   * follow it: from `sourceEnvironment` on a promotion. The result carries
+   * how they followed under `endpoints` (an EndpointFollowResult).
+   */
   updateReleaseBinding(
     entity: Entity,
     environment: string,
@@ -815,6 +1042,8 @@ export interface OpenChoreoClientApi {
     componentTypeEnvironmentConfigs?: unknown,
     traitEnvironmentConfigs?: unknown,
     workloadOverrides?: any,
+    releaseLine?: string,
+    sourceEnvironment?: string,
   ): Promise<any>;
 
   /** Patch release binding overrides */
@@ -825,6 +1054,7 @@ export interface OpenChoreoClientApi {
     traitEnvironmentConfigs?: unknown,
     workloadOverrides?: any,
     releaseName?: string,
+    releaseLine?: string,
   ): Promise<any>;
 
   /** Fetch resource tree for a specific release binding */
@@ -858,13 +1088,17 @@ export interface OpenChoreoClientApi {
   // === Workload Operations ===
 
   /** Fetch full workload K8s resource for an entity */
-  fetchWorkloadInfo(entity: Entity): Promise<WorkloadResource>;
+  fetchWorkloadInfo(
+    entity: Entity,
+    releaseLine?: string,
+  ): Promise<WorkloadResource>;
 
   /** Apply full workload resource (create or update) */
   applyWorkload(
     entity: Entity,
     workload: WorkloadResource,
     isNew: boolean,
+    releaseLine?: string,
   ): Promise<WorkloadResource>;
 
   // === Workflow Operations ===
@@ -961,6 +1195,37 @@ export interface OpenChoreoClientApi {
     entity: Entity,
     traits: ComponentTrait[],
   ): Promise<ComponentTrait[]>;
+
+  /** Fetch one release line of the entity's component */
+  fetchReleaseLine(
+    entity: Entity,
+    releaseLineName: string,
+  ): Promise<ReleaseLineResource>;
+
+  /** Create a release line of the entity's component */
+  createReleaseLine(
+    entity: Entity,
+    releaseLineName: string,
+    overrides?: ReleaseLineOverrides,
+    /** Stored as the `openchoreo.dev/description` annotation, as for components */
+    description?: string,
+  ): Promise<ReleaseLineResource>;
+
+  /** Replace the overrides of a release line */
+  updateReleaseLine(
+    entity: Entity,
+    releaseLineName: string,
+    overrides: ReleaseLineOverrides,
+  ): Promise<ReleaseLineResource>;
+
+  /** Replace a release line with an edited one, annotations included */
+  replaceReleaseLine(
+    entity: Entity,
+    releaseLine: ReleaseLineResource,
+  ): Promise<ReleaseLineResource>;
+
+  /** Delete a release line, undeploying it from every environment */
+  deleteReleaseLine(entity: Entity, releaseLineName: string): Promise<void>;
 
   /** Fetch the input parameter schema for a component type */
   fetchComponentTypeSchema(
@@ -1268,6 +1533,7 @@ export interface OpenChoreoClientApi {
     environment: string;
     podName?: string;
     containerName?: string;
+    releaseLine?: string;
   }): Promise<{ sessionId: string; ttlSeconds: number }>;
 
   /** List all bindings for a namespace role */

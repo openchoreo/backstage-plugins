@@ -2,11 +2,19 @@ import { useMemo } from 'react';
 import { Entity } from '@backstage/catalog-model';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { useApi } from '@backstage/core-plugin-api';
-import { CHOREO_ANNOTATIONS } from '@openchoreo/backstage-plugin-common';
+import {
+  CHOREO_ANNOTATIONS,
+  hasReleaseLines,
+  CHOREO_LABELS,
+  ENDPOINT_SCOPE,
+} from '@openchoreo/backstage-plugin-common';
 import { useOpenChoreoQuery } from '@openchoreo/backstage-plugin-react';
-import { openChoreoClientApiRef } from '../../../api/OpenChoreoClientApi';
+import {
+  openChoreoClientApiRef,
+  type EndpointEnvironment,
+} from '../../../api/OpenChoreoClientApi';
 
-/** Per-environment deployment status, shared by Components and Resources. */
+/** Per-environment deployment status, shared by Components, Resources and Endpoints. */
 export interface EnvironmentDeploymentStatus {
   isDeployed: boolean;
   /** Status from the (Resource)ReleaseBinding: Ready, NotReady, Failed, etc. */
@@ -18,8 +26,14 @@ export interface EnvironmentDeploymentStatus {
 /** Deployment status keyed by lowercased environment name. */
 export type DeploymentStatusByEnv = Record<string, EnvironmentDeploymentStatus>;
 
+/** Where each release line of a component with release lines is deployed. */
+export interface ReleaseLineDeployments {
+  name: string;
+  environments: string[];
+}
+
 /** Entity kinds surfaced in the project's "Project Contents" table. */
-export type ProjectContentKind = 'component' | 'resource';
+export type ProjectContentKind = 'component' | 'resource' | 'endpoint';
 
 /** A single row in the unified Project Contents table. */
 export interface ProjectContentItem {
@@ -30,6 +44,12 @@ export interface ProjectContentItem {
   type: string;
   description: string;
   deploymentStatus: DeploymentStatusByEnv;
+  /**
+   * For a component with release lines: its lines and where each is
+   * deployed, summarised in the Deployment column instead of per-environment
+   * chips (each environment can run several lines).
+   */
+  releaseLines?: ReleaseLineDeployments[];
   /**
    * False until this row's release bindings have been fetched. Rows render from
    * catalog data first; the Deployment column shows a skeleton until this flips.
@@ -75,6 +95,12 @@ export interface ProjectContentsPageResult {
   refetch: () => Promise<void>;
 }
 
+/** A row's deployment: per-environment status, or its release lines. */
+interface RowDeployment {
+  status: DeploymentStatusByEnv;
+  releaseLines?: ReleaseLineDeployments[];
+}
+
 /** The page-query payload: catalog rows plus paging cursors. */
 interface ProjectContentsPageData {
   items: ProjectContentItem[];
@@ -89,6 +115,27 @@ type BindingLike = {
   statusReason?: string;
   statusMessage?: string;
 };
+
+/**
+ * An Endpoint's per-environment state, as the binding-like status the
+ * Deployment column renders. Environments with no binding are not deployed.
+ * Keyed by the environment's resource name, as the column looks it up;
+ * `name` is the display name when the environment has one.
+ */
+function endpointDeploymentStatus(
+  envs: EndpointEnvironment[] | undefined,
+): DeploymentStatusByEnv {
+  return toDeploymentStatus(
+    (envs ?? [])
+      .filter(env => env.bindingName)
+      .map(env => ({
+        environment: env.resourceName ?? env.name,
+        status: env.status ?? 'NotReady',
+        statusReason: env.statusReason,
+        statusMessage: env.statusMessage,
+      })),
+  );
+}
 
 function toDeploymentStatus(bindings?: BindingLike[]): DeploymentStatusByEnv {
   const status: DeploymentStatusByEnv = {};
@@ -106,27 +153,49 @@ function toDeploymentStatus(bindings?: BindingLike[]): DeploymentStatusByEnv {
   return status;
 }
 
-const ALL_KINDS = ['Component', 'Resource'];
+const ALL_KINDS = ['Component', 'Resource', 'Endpoint'];
 
 function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
+/**
+ * Builds the catalog filter for the contents table. Endpoints managed by a
+ * component (created for one of its workload endpoints) are left out: they
+ * belong to that component and show on its deploy page instead. The catalog
+ * cannot filter on a missing field, so project-owned Endpoints are selected by
+ * their always-present scope label, in a second filter OR'ed with the first.
+ */
 function buildFilter(
   project: string,
   namespace: string,
   kinds: Set<string> | null,
   types: Set<string> | null,
 ) {
-  const filter: Record<string, string | string[]> = {
-    kind: kinds && kinds.size > 0 ? [...kinds].map(capitalize) : ALL_KINDS,
+  const selected =
+    kinds && kinds.size > 0 ? [...kinds].map(capitalize) : ALL_KINDS;
+  const base: Record<string, string | string[]> = {
     'spec.system': project,
     'metadata.namespace': namespace,
   };
   if (types && types.size > 0) {
-    filter['spec.type'] = [...types];
+    base['spec.type'] = [...types];
   }
-  return filter;
+
+  const filters: Record<string, string | string[]>[] = [];
+  const nonEndpointKinds = selected.filter(kind => kind !== 'Endpoint');
+  if (nonEndpointKinds.length > 0) {
+    filters.push({ ...base, kind: nonEndpointKinds });
+  }
+  if (selected.includes('Endpoint')) {
+    filters.push({
+      ...base,
+      kind: 'Endpoint',
+      [`metadata.labels.${CHOREO_LABELS.ENDPOINT_SCOPE}`]:
+        ENDPOINT_SCOPE.PROJECT,
+    });
+  }
+  return filters;
 }
 
 function buildOrderFields(
@@ -150,8 +219,11 @@ function buildOrderFields(
 }
 
 function toBaseItem(entity: Entity): ProjectContentItem {
+  const kindLower = entity.kind.toLowerCase();
   const kindValue: ProjectContentKind =
-    entity.kind.toLowerCase() === 'resource' ? 'resource' : 'component';
+    kindLower === 'resource' || kindLower === 'endpoint'
+      ? kindLower
+      : 'component';
   return {
     entity,
     kind: kindValue,
@@ -270,25 +342,42 @@ export function useProjectContentsPage(
   // --- Bindings query: deployment status for exactly the visible rows -----
   // Keyed on the rows on screen so it refetches when the page changes.
   const rowsKey = baseItems.map(rowKey).join('|');
-  const bindingsQuery = useOpenChoreoQuery<
-    Record<string, DeploymentStatusByEnv>
-  >(
+  const bindingsQuery = useOpenChoreoQuery<Record<string, RowDeployment>>(
     ['project-contents-bindings', namespace, project, rowsKey],
     async () => {
       const entries = await Promise.all(
-        baseItems.map(async item => {
+        baseItems.map(async (item): Promise<[string, RowDeployment]> => {
           try {
+            if (item.kind === 'endpoint') {
+              const envs = await client.fetchEndpointEnvironmentInfo(
+                item.entity,
+              );
+              return [rowKey(item), { status: endpointDeploymentStatus(envs) }];
+            }
+            if (hasReleaseLines(item.entity)) {
+              const lines = await client.fetchReleaseLines(item.entity);
+              return [
+                rowKey(item),
+                {
+                  status: {},
+                  releaseLines: lines.map(line => ({
+                    name: line.name,
+                    environments: line.environments.map(e => e.environment),
+                  })),
+                },
+              ];
+            }
             const response =
               item.kind === 'component'
                 ? await client.fetchReleaseBindings(item.entity)
                 : await client.fetchResourceReleaseBindings(item.entity);
             return [
               rowKey(item),
-              toDeploymentStatus(response?.data?.items),
-            ] as const;
+              { status: toDeploymentStatus(response?.data?.items) },
+            ];
           } catch {
             // Leave deployment status empty if bindings can't be fetched.
-            return [rowKey(item), {}] as const;
+            return [rowKey(item), { status: {} }];
           }
         }),
       );
@@ -302,11 +391,15 @@ export function useProjectContentsPage(
   // so the Deployment column skeletons.
   const items = useMemo<ProjectContentItem[]>(() => {
     const statuses = bindingsQuery.data;
-    return baseItems.map(item => ({
-      ...item,
-      deploymentStatus: statuses?.[rowKey(item)] ?? {},
-      deploymentLoaded: statuses !== undefined,
-    }));
+    return baseItems.map(item => {
+      const deployment = statuses?.[rowKey(item)];
+      return {
+        ...item,
+        deploymentStatus: deployment?.status ?? {},
+        releaseLines: deployment?.releaseLines,
+        deploymentLoaded: statuses !== undefined,
+      };
+    });
   }, [baseItems, bindingsQuery.data]);
 
   const refetch = async () => {

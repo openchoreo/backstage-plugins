@@ -67,6 +67,7 @@ export interface NotificationSmtpConfig {
 export interface NotificationEmailTemplate {
   subject: string;
   body: string;
+  contentType?: 'text/plain' | 'text/html';
   /**
    * Index signature for JSON compatibility
    */
@@ -78,6 +79,8 @@ export interface NotificationEmailTemplate {
  */
 export interface NotificationEmailConfig {
   from: string;
+  /** Optional sender display name shown in the From header. */
+  fromName?: string;
   to: string[];
   smtp: NotificationSmtpConfig;
   template: NotificationEmailTemplate;
@@ -100,10 +103,13 @@ export interface NotificationWebhookHeaderValue {
 }
 
 /**
- * Configuration for the "webhook" notification channel type.
+ * Configuration for the "webhook" notification channel type. Exactly one of
+ * `url` and `urlFrom` is set: an inline URL, or a secret holding it (for a URL
+ * that carries a credential, such as a Slack incoming webhook).
  */
 export interface NotificationWebhookConfig {
-  url: string;
+  url?: string;
+  urlFrom?: NotificationSecretValueFrom;
   headers?: Record<string, NotificationWebhookHeaderValue>;
   payloadTemplate?: string;
   /**

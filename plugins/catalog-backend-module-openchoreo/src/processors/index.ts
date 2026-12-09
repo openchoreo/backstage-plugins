@@ -5,6 +5,7 @@ export { ObservabilityPlaneEntityProcessor } from './ObservabilityPlaneEntityPro
 export { DeploymentPipelineEntityProcessor } from './DeploymentPipelineEntityProcessor';
 export { ComponentEntityProcessor } from './ComponentEntityProcessor';
 export { ResourceEntityProcessor } from './ResourceEntityProcessor';
+export { ReleaseLineEntityProcessor } from './ReleaseLineEntityProcessor';
 export { ComponentTypeEntityProcessor } from './ComponentTypeEntityProcessor';
 export { TraitTypeEntityProcessor } from './TraitTypeEntityProcessor';
 export { WorkflowEntityProcessor } from './WorkflowEntityProcessor';
@@ -19,5 +20,8 @@ export { ClusterResourceTypeEntityProcessor } from './ClusterResourceTypeEntityP
 export { ResourceTypeEntityProcessor } from './ResourceTypeEntityProcessor';
 export { ClusterProjectTypeEntityProcessor } from './ClusterProjectTypeEntityProcessor';
 export { ProjectTypeEntityProcessor } from './ProjectTypeEntityProcessor';
+export { EndpointEntityProcessor } from './EndpointEntityProcessor';
+export { EndpointTypeEntityProcessor } from './EndpointTypeEntityProcessor';
+export { ClusterEndpointTypeEntityProcessor } from './ClusterEndpointTypeEntityProcessor';
 export { SystemEntityProcessor } from './SystemEntityProcessor';
 export { ObservabilityAlertsNotificationChannelEntityProcessor } from './ObservabilityAlertsNotificationChannelEntityProcessor';

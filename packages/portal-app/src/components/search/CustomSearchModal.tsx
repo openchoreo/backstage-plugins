@@ -24,6 +24,7 @@ import ExtensionOutlinedIcon from '@material-ui/icons/ExtensionOutlined';
 import CategoryOutlinedIcon from '@material-ui/icons/CategoryOutlined';
 import LayersOutlinedIcon from '@material-ui/icons/LayersOutlined';
 import StorageOutlinedIcon from '@material-ui/icons/StorageOutlined';
+import RouterOutlinedIcon from '@material-ui/icons/RouterOutlined';
 import SettingsApplicationsOutlinedIcon from '@material-ui/icons/SettingsApplicationsOutlined';
 import DescriptionOutlinedIcon from '@material-ui/icons/DescriptionOutlined';
 import ApartmentOutlinedIcon from '@material-ui/icons/ApartmentOutlined';
@@ -36,7 +37,10 @@ import {
 import { CatalogIcon } from '@backstage/core-components';
 import { useApp } from '@backstage/core-plugin-api';
 import type { CatalogEntityDocument } from '@backstage/plugin-catalog-common';
-import { catalogPageEntries } from '../../utils/kindUtils';
+import {
+  catalogPageEntries,
+  isHiddenSearchResult,
+} from '../../utils/kindUtils';
 import { SearchResultItem } from './SearchResultItem';
 
 const TEMPLATE_TYPE_ICONS: Record<string, React.ReactElement> = {
@@ -50,6 +54,9 @@ const TEMPLATE_TYPE_ICONS: Record<string, React.ReactElement> = {
   ResourceType: <LayersOutlinedIcon />,
   ClusterResourceType: <LayersOutlinedIcon />,
   Resource: <StorageOutlinedIcon />,
+  EndpointType: <LayersOutlinedIcon />,
+  ClusterEndpointType: <LayersOutlinedIcon />,
+  Endpoint: <RouterOutlinedIcon />,
   ComponentWorkflow: <SettingsApplicationsOutlinedIcon />,
   Namespace: <ApartmentOutlinedIcon />,
   DeploymentPipeline: <AccountTreeOutlinedIcon />,
@@ -178,10 +185,13 @@ export const CustomSearchModal = ({ toggleModal }: CustomSearchModalProps) => {
         )}
         <SearchResult query={searchQuery}>
           {resultSet => {
-            const templates = resultSet.results
+            const results = resultSet.results.filter(
+              r => !isHiddenSearchResult(r.document),
+            );
+            const templates = results
               .filter(r => (r.document as any).kind === 'Template')
               .slice(0, 2);
-            const others = resultSet.results.filter(
+            const others = results.filter(
               r => (r.document as any).kind !== 'Template',
             );
             return (

@@ -1,3 +1,4 @@
+import { ConflictError, NotFoundError } from '@backstage/errors';
 import { mockErrorHandler } from '@backstage/backend-test-utils';
 import express from 'express';
 import request from 'supertest';
@@ -18,8 +19,8 @@ function createMockServices() {
   return {
     environmentInfoService: {
       fetchDeploymentInfo: jest.fn(),
-      promoteComponent: jest.fn(),
       deleteReleaseBinding: jest.fn(),
+      updateReleaseBinding: jest.fn(),
       updateComponentBinding: jest.fn(),
       rolloutRestartReleaseBinding: jest.fn(),
       createComponentRelease: jest.fn(),
@@ -32,6 +33,9 @@ function createMockServices() {
       fetchResourceEnvironmentInfo: jest.fn(),
       updateResourceReleaseBinding: jest.fn(),
       deleteResourceReleaseBinding: jest.fn(),
+      fetchEndpointEnvironmentInfo: jest.fn(),
+      updateEndpointReleaseBinding: jest.fn(),
+      deleteEndpointReleaseBinding: jest.fn(),
       fetchProjectEnvironmentInfo: jest.fn(),
       fetchProjectReleaseBindings: jest.fn(),
       updateProjectReleaseBinding: jest.fn(),
@@ -50,6 +54,7 @@ function createMockServices() {
       updateComponentConfig: jest.fn(),
       createComponent: jest.fn(),
       deleteComponent: jest.fn(),
+      updateReleaseLine: jest.fn(),
     },
     projectInfoService: {
       fetchProjectDetails: jest.fn(),
@@ -86,6 +91,25 @@ function createMockServices() {
     resourceReleaseInfoService: {
       fetchResourceRelease: jest.fn(),
       fetchResourceReleaseSchema: jest.fn(),
+    },
+    endpointInfoService: {
+      fetchEndpointRelease: jest.fn(),
+      fetchEndpointReleaseSchema: jest.fn(),
+      addEndpointBackend: jest.fn(),
+      updateEndpointBackendWeight: jest.fn(),
+      removeEndpointBackend: jest.fn(),
+      fetchEndpointTypeSchema: jest.fn(),
+      fetchClusterEndpointTypeSchema: jest.fn(),
+      fetchComponentEndpoints: jest.fn(),
+      fetchReleaseLineEndpointDrafts: jest.fn(),
+      createComponentEndpoint: jest.fn(),
+      updateComponentEndpoint: jest.fn(),
+      deleteComponentEndpoint: jest.fn(),
+    },
+    componentEndpointFollowService: {
+      checkPromotion: jest.fn(),
+      follow: jest.fn(),
+      remove: jest.fn(),
     },
     projectReleaseInfoService: {
       fetchProjectRelease: jest.fn(),
@@ -129,6 +153,10 @@ function createMockServices() {
     },
     catalogService: {
       getEntities: jest.fn(),
+      getEntityByRef: jest.fn(),
+    },
+    immediateCatalog: {
+      insertEntity: jest.fn(),
     },
     auth: {
       getPluginRequestToken: jest.fn(),
@@ -249,54 +277,6 @@ describe('createRouter', () => {
     });
   });
 
-  describe('POST /promote-deployment', () => {
-    it('should promote a deployment on success', async () => {
-      const mockResult = { success: true };
-      services.environmentInfoService.promoteComponent.mockResolvedValue(
-        mockResult,
-      );
-
-      const response = await request(app).post('/promote-deployment').send({
-        sourceEnv: 'dev',
-        targetEnv: 'prod',
-        componentName: 'my-component',
-        projectName: 'my-project',
-        namespaceName: 'my-namespace',
-      });
-
-      expect(response.status).toBe(200);
-      expect(response.body).toEqual(mockResult);
-      expect(
-        services.environmentInfoService.promoteComponent,
-      ).toHaveBeenCalledWith(
-        {
-          sourceEnvironment: 'dev',
-          targetEnvironment: 'prod',
-          componentName: 'my-component',
-          projectName: 'my-project',
-          namespaceName: 'my-namespace',
-        },
-        'mock-user-token',
-      );
-    });
-
-    it('should return 400 when required body fields are missing', async () => {
-      const response = await request(app).post('/promote-deployment').send({
-        sourceEnv: 'dev',
-        targetEnv: 'prod',
-      });
-
-      expect(response.status).toBe(400);
-      expect(response.body).toMatchObject({
-        error: expect.objectContaining({
-          message: expect.stringContaining(
-            'sourceEnv, targetEnv, componentName, projectName and namespaceName are required',
-          ),
-        }),
-      });
-    });
-  });
-
   describe('GET /builds', () => {
     it('should return builds on success', async () => {
       const mockBuilds = {
@@ -319,6 +299,45 @@ describe('createRouter', () => {
         'my-namespace',
         'my-project',
         'my-component',
+        undefined,
+        'mock-user-token',
+      );
+    });
+
+    it('passes the release line of the request', async () => {
+      services.buildInfoService.fetchBuilds.mockResolvedValue([]);
+
+      await request(app).get('/builds').query({
+        componentName: 'my-component',
+        projectName: 'my-project',
+        namespaceName: 'my-namespace',
+        releaseLine: 'next',
+      });
+
+      expect(services.buildInfoService.fetchBuilds).toHaveBeenCalledWith(
+        'my-namespace',
+        'my-project',
+        'my-component',
+        'next',
+        'mock-user-token',
+      );
+    });
+
+    it('leaves the main line out of the request', async () => {
+      services.buildInfoService.fetchBuilds.mockResolvedValue([]);
+
+      await request(app).get('/builds').query({
+        componentName: 'my-component',
+        projectName: 'my-project',
+        namespaceName: 'my-namespace',
+        releaseLine: 'main',
+      });
+
+      expect(services.buildInfoService.fetchBuilds).toHaveBeenCalledWith(
+        'my-namespace',
+        'my-project',
+        'my-component',
+        undefined,
         'mock-user-token',
       );
     });
@@ -375,6 +394,84 @@ describe('createRouter', () => {
           ),
         }),
       });
+    });
+  });
+
+  describe('POST /release-lines', () => {
+    it.each([
+      ['main', 'main is the implicit line of every component'],
+      ['default', "default is reserved, the component's implicit line is main"],
+    ])('rejects a line named %s', async (name, message) => {
+      const response = await request(app)
+        .post('/release-lines')
+        .send({
+          componentName: 'my-component',
+          namespaceName: 'my-namespace',
+          releaseLine: { metadata: { name } },
+        });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        error: expect.objectContaining({ message }),
+      });
+    });
+  });
+
+  describe('PUT /release-line', () => {
+    it("adds the line to the catalog with its component's repository and its own branch", async () => {
+      services.componentInfoService.updateReleaseLine.mockResolvedValue({
+        metadata: { name: 'next' },
+        spec: {
+          owner: { projectName: 'my-project', componentName: 'my-component' },
+          workflow: {
+            parameters: {
+              repository: { revision: { branch: 'release-next' } },
+            },
+          },
+        },
+      });
+      services.componentInfoService.fetchComponentDetails.mockResolvedValue({
+        name: 'my-component',
+        componentWorkflow: {
+          name: 'dockerfile-builder',
+          parameters: {
+            repository: {
+              url: 'https://github.com/org/repo',
+              revision: { branch: 'main' },
+            },
+          },
+        },
+      });
+      services.catalogService.getEntityByRef.mockResolvedValue({
+        spec: { owner: 'group:default/team' },
+      });
+
+      const response = await request(app)
+        .put('/release-line')
+        .send({
+          componentName: 'my-component',
+          namespaceName: 'my-namespace',
+          releaseLineName: 'next',
+          releaseLine: { spec: {} },
+        });
+
+      expect(response.status).toBe(200);
+      expect(
+        services.componentInfoService.fetchComponentDetails,
+      ).toHaveBeenCalledWith(
+        'my-namespace',
+        'my-project',
+        'my-component',
+        'mock-user-token',
+      );
+      const [entity] = services.immediateCatalog.insertEntity.mock.calls[0];
+      expect(entity.metadata.annotations).toEqual(
+        expect.objectContaining({
+          'backstage.io/source-location':
+            'url:https://github.com/org/repo/tree/release-next/',
+          'openchoreo.io/branch': 'release-next',
+        }),
+      );
     });
   });
 
@@ -651,6 +748,24 @@ describe('createRouter', () => {
       );
     });
 
+    it.each(['ObservabilityPlane', 'ClusterObservabilityPlane'])(
+      'accepts %s as targetPlane.kind',
+      async kind => {
+        services.secretsService.createSecret.mockResolvedValue({
+          name: 's1',
+          namespace: 'ns',
+          keys: ['k'],
+        });
+
+        const response = await request(app)
+          .post('/secrets')
+          .query({ namespaceName: 'ns' })
+          .send({ ...validBody, targetPlane: { kind, name: 'default' } });
+
+        expect(response.status).toBe(201);
+      },
+    );
+
     it('rejects when data is not an object', async () => {
       const response = await request(app)
         .post('/secrets')
@@ -856,6 +971,283 @@ describe('createRouter', () => {
           ),
         }),
       });
+    });
+  });
+
+  describe("a component's Endpoints follow it", () => {
+    const followed = {
+      bound: [{ endpoint: 'orders-api', releaseName: 'orders-api-r1' }],
+      removed: [],
+      skipped: [],
+      failed: [],
+    };
+    const owner = {
+      componentName: 'orders',
+      projectName: 'shop',
+      namespaceName: 'acme',
+    };
+
+    it('moves them from the source environment on a promote', async () => {
+      services.environmentInfoService.updateReleaseBinding.mockResolvedValue({
+        metadata: { name: 'orders-staging' },
+      });
+      services.componentEndpointFollowService.follow.mockResolvedValue(
+        followed,
+      );
+
+      const response = await request(app)
+        .put('/update-release-binding')
+        .send({
+          ...owner,
+          environment: 'staging',
+          releaseName: 'orders-r3',
+          sourceEnvironment: 'dev',
+        });
+
+      expect(response.status).toBe(200);
+      expect(
+        services.componentEndpointFollowService.follow,
+      ).toHaveBeenCalledWith(
+        {
+          ...owner,
+          releaseLine: undefined,
+          environment: 'staging',
+          action: 'promote',
+          sourceEnvironment: 'dev',
+        },
+        'mock-user-token',
+      );
+      expect(response.body).toEqual({
+        metadata: { name: 'orders-staging' },
+        endpoints: followed,
+      });
+    });
+
+    it('checks them before promoting the component', async () => {
+      services.environmentInfoService.updateReleaseBinding.mockResolvedValue(
+        {},
+      );
+      services.componentEndpointFollowService.follow.mockResolvedValue(
+        followed,
+      );
+
+      await request(app)
+        .put('/update-release-binding')
+        .send({
+          ...owner,
+          environment: 'staging',
+          releaseName: 'orders-r3',
+          sourceEnvironment: 'dev',
+        });
+
+      expect(
+        services.componentEndpointFollowService.checkPromotion,
+      ).toHaveBeenCalledWith(
+        {
+          ...owner,
+          releaseLine: undefined,
+          environment: 'staging',
+          sourceEnvironment: 'dev',
+        },
+        'mock-user-token',
+      );
+      expect(
+        services.componentEndpointFollowService.checkPromotion.mock
+          .invocationCallOrder[0],
+      ).toBeLessThan(
+        services.environmentInfoService.updateReleaseBinding.mock
+          .invocationCallOrder[0],
+      );
+    });
+
+    it('rejects a promotion, changing nothing, when an Endpoint is not deployed in the source', async () => {
+      services.componentEndpointFollowService.checkPromotion.mockRejectedValue(
+        new ConflictError(
+          "Can't promote orders to staging: Endpoint orders-api isn't deployed in dev.",
+        ),
+      );
+
+      const response = await request(app)
+        .put('/update-release-binding')
+        .send({
+          ...owner,
+          environment: 'staging',
+          releaseName: 'orders-r3',
+          sourceEnvironment: 'dev',
+        });
+
+      expect(response.status).toBe(409);
+      expect(response.body.error.message).toContain(
+        "Endpoint orders-api isn't deployed in dev",
+      );
+      expect(
+        services.environmentInfoService.updateReleaseBinding,
+      ).not.toHaveBeenCalled();
+      expect(
+        services.componentEndpointFollowService.follow,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("rejects a promotion when the Endpoints can't be checked", async () => {
+      services.componentEndpointFollowService.checkPromotion.mockRejectedValue(
+        new Error('forbidden'),
+      );
+
+      const response = await request(app)
+        .put('/update-release-binding')
+        .send({
+          ...owner,
+          environment: 'staging',
+          releaseName: 'orders-r3',
+          sourceEnvironment: 'dev',
+        });
+
+      expect(response.status).toBe(500);
+      expect(
+        services.environmentInfoService.updateReleaseBinding,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('deploys them without a source environment', async () => {
+      services.environmentInfoService.updateReleaseBinding.mockResolvedValue(
+        {},
+      );
+      services.componentEndpointFollowService.follow.mockResolvedValue(
+        followed,
+      );
+
+      await request(app)
+        .put('/update-release-binding')
+        .send({ ...owner, environment: 'dev', releaseName: 'orders-r3' });
+
+      expect(
+        services.componentEndpointFollowService.follow.mock.calls[0][0],
+      ).toMatchObject({ environment: 'dev', action: 'deploy' });
+      expect(
+        services.componentEndpointFollowService.checkPromotion,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("reports, without failing the deploy, when they can't be read", async () => {
+      services.environmentInfoService.updateReleaseBinding.mockResolvedValue(
+        {},
+      );
+      services.componentEndpointFollowService.follow.mockRejectedValue(
+        new Error('forbidden'),
+      );
+
+      const response = await request(app)
+        .put('/update-release-binding')
+        .send({ ...owner, environment: 'dev', releaseName: 'orders-r3' });
+
+      expect(response.status).toBe(200);
+      expect(response.body.endpoints.failed).toEqual([
+        { endpoint: '', reason: 'forbidden' },
+      ]);
+    });
+
+    it('leaves them alone when the component deploy fails', async () => {
+      services.environmentInfoService.updateReleaseBinding.mockRejectedValue(
+        new ConflictError('taken'),
+      );
+
+      const response = await request(app)
+        .put('/update-release-binding')
+        .send({ ...owner, environment: 'dev', releaseName: 'orders-r3' });
+
+      expect(response.status).toBe(409);
+      expect(
+        services.componentEndpointFollowService.follow,
+      ).not.toHaveBeenCalled();
+    });
+
+    it.each(['Undeploy', 'Suspend', 'Active'])(
+      'leaves them as they are when the component is set to %s',
+      async releaseState => {
+        services.environmentInfoService.updateComponentBinding.mockResolvedValue(
+          [],
+        );
+
+        const response = await request(app)
+          .patch('/update-binding')
+          .send({ ...owner, bindingName: 'orders-staging', releaseState });
+
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual([]);
+        expect(
+          services.componentEndpointFollowService.remove,
+        ).not.toHaveBeenCalled();
+        expect(
+          services.componentEndpointFollowService.follow,
+        ).not.toHaveBeenCalled();
+      },
+    );
+
+    // deleteReleaseBinding runs its beforeDelete step once the binding is found.
+    const deletesBinding = () =>
+      services.environmentInfoService.deleteReleaseBinding.mockImplementation(
+        async (
+          _request: unknown,
+          _token: unknown,
+          beforeDelete?: () => Promise<void>,
+        ) => {
+          await beforeDelete?.();
+          return [];
+        },
+      );
+
+    it('removes them when the deployment is removed', async () => {
+      deletesBinding();
+      services.componentEndpointFollowService.remove.mockResolvedValue(
+        followed,
+      );
+
+      const response = await request(app)
+        .delete('/delete-release-binding')
+        .send({ ...owner, environment: 'staging' });
+
+      expect(response.status).toBe(200);
+      expect(
+        services.componentEndpointFollowService.remove,
+      ).toHaveBeenCalledWith(
+        { ...owner, releaseLine: undefined, environment: 'staging' },
+        'mock-user-token',
+      );
+      expect(response.body).toEqual({ environments: [], endpoints: followed });
+    });
+
+    it('leaves them when the deployment to remove is missing', async () => {
+      services.environmentInfoService.deleteReleaseBinding.mockRejectedValue(
+        new NotFoundError('No release binding'),
+      );
+
+      const response = await request(app)
+        .delete('/delete-release-binding')
+        .send({ ...owner, environment: 'staging' });
+
+      expect(response.status).toBe(404);
+      expect(
+        services.componentEndpointFollowService.remove,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("still removes the deployment when the Endpoints can't be removed", async () => {
+      services.componentEndpointFollowService.remove.mockRejectedValue(
+        new Error('forbidden'),
+      );
+      deletesBinding();
+
+      const response = await request(app)
+        .delete('/delete-release-binding')
+        .send({ ...owner, environment: 'staging' });
+
+      expect(response.status).toBe(200);
+      expect(
+        services.environmentInfoService.deleteReleaseBinding,
+      ).toHaveBeenCalled();
+      expect(response.body.endpoints.failed).toEqual([
+        { endpoint: '', reason: 'forbidden' },
+      ]);
     });
   });
 
@@ -1079,6 +1471,468 @@ describe('createRouter', () => {
             'resourceName, projectName and namespaceName are required',
           ),
         }),
+      });
+    });
+  });
+
+  describe('Endpoint routes', () => {
+    const endpointQuery = {
+      endpointName: 'orders-api',
+      projectName: 'store',
+      namespaceName: 'acme',
+    };
+
+    it('GET /endpoint-environment-info forwards to the service', async () => {
+      const envInfo = [{ name: 'dev', bindingName: 'orders-api-dev' }];
+      services.environmentInfoService.fetchEndpointEnvironmentInfo.mockResolvedValue(
+        envInfo,
+      );
+
+      const response = await request(app)
+        .get('/endpoint-environment-info')
+        .query(endpointQuery);
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual(envInfo);
+      expect(
+        services.environmentInfoService.fetchEndpointEnvironmentInfo,
+      ).toHaveBeenCalledWith(endpointQuery, 'mock-user-token');
+    });
+
+    it('GET /endpoint-environment-info requires the endpoint coordinates', async () => {
+      const response = await request(app)
+        .get('/endpoint-environment-info')
+        .query({ endpointName: 'orders-api' });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        error: expect.objectContaining({
+          message: expect.stringContaining(
+            'endpointName, projectName and namespaceName are required',
+          ),
+        }),
+      });
+    });
+
+    it('PUT /update-endpoint-release-binding passes only the provided fields', async () => {
+      services.environmentInfoService.updateEndpointReleaseBinding.mockResolvedValue(
+        {},
+      );
+
+      const response = await request(app)
+        .put('/update-endpoint-release-binding')
+        .send({ ...endpointQuery, environment: 'dev' });
+
+      expect(response.status).toBe(200);
+      expect(
+        services.environmentInfoService.updateEndpointReleaseBinding,
+      ).toHaveBeenCalledWith(
+        {
+          ...endpointQuery,
+          environment: 'dev',
+          releaseName: undefined,
+          endpointTypeEnvironmentConfigs: undefined,
+        },
+        'mock-user-token',
+      );
+    });
+
+    it('PUT /update-endpoint-release-binding requires an environment', async () => {
+      const response = await request(app)
+        .put('/update-endpoint-release-binding')
+        .send(endpointQuery);
+
+      expect(response.status).toBe(400);
+    });
+
+    it('DELETE /delete-endpoint-release-binding forwards to the service', async () => {
+      services.environmentInfoService.deleteEndpointReleaseBinding.mockResolvedValue(
+        { success: true },
+      );
+
+      const response = await request(app)
+        .delete('/delete-endpoint-release-binding')
+        .send({ ...endpointQuery, environment: 'dev' });
+
+      expect(response.status).toBe(200);
+      expect(
+        services.environmentInfoService.deleteEndpointReleaseBinding,
+      ).toHaveBeenCalledWith(
+        { ...endpointQuery, environment: 'dev' },
+        'mock-user-token',
+      );
+    });
+
+    it('GET /endpoint-release-schema requires a release', async () => {
+      const response = await request(app)
+        .get('/endpoint-release-schema')
+        .query({ namespaceName: 'acme' });
+
+      expect(response.status).toBe(400);
+      expect(
+        services.endpointInfoService.fetchEndpointReleaseSchema,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('GET /endpoint-release-schema forwards to the service', async () => {
+      services.endpointInfoService.fetchEndpointReleaseSchema.mockResolvedValue(
+        { success: true, data: {} },
+      );
+
+      const response = await request(app)
+        .get('/endpoint-release-schema')
+        .query({ namespaceName: 'acme', releaseName: 'orders-api-abc' });
+
+      expect(response.status).toBe(200);
+      expect(
+        services.endpointInfoService.fetchEndpointReleaseSchema,
+      ).toHaveBeenCalledWith('acme', 'orders-api-abc', 'mock-user-token');
+    });
+
+    describe('/component-endpoints', () => {
+      const componentRef = {
+        componentName: 'orders',
+        projectName: 'store',
+        namespaceName: 'acme',
+      };
+
+      it("GET returns a line's Endpoints, reading main as the main line", async () => {
+        services.endpointInfoService.fetchComponentEndpoints.mockResolvedValue({
+          endpoints: [],
+          allowedEndpoints: [],
+        });
+
+        const response = await request(app)
+          .get('/component-endpoints')
+          .query({
+            ...componentRef,
+            releaseLine: 'main',
+            componentTypeKind: 'ClusterComponentType',
+            componentTypeName: 'service',
+          });
+
+        expect(response.status).toBe(200);
+        expect(
+          services.endpointInfoService.fetchComponentEndpoints,
+        ).toHaveBeenCalledWith(
+          {
+            ...componentRef,
+            releaseLine: undefined,
+            componentTypeKind: 'ClusterComponentType',
+            componentTypeName: 'service',
+          },
+          'mock-user-token',
+        );
+      });
+
+      it('GET requires the component and its type', async () => {
+        const missingType = await request(app)
+          .get('/component-endpoints')
+          .query(componentRef);
+        const missingProject = await request(app)
+          .get('/component-endpoints')
+          .query({ componentName: 'orders', componentTypeName: 'service' });
+
+        expect(missingType.status).toBe(400);
+        expect(missingProject.status).toBe(400);
+        expect(
+          services.endpointInfoService.fetchComponentEndpoints,
+        ).not.toHaveBeenCalled();
+      });
+
+      it("POST creates an Endpoint for a release line's workload endpoint", async () => {
+        services.endpointInfoService.createComponentEndpoint.mockResolvedValue({
+          name: 'orders-next-api',
+        });
+
+        const response = await request(app)
+          .post('/component-endpoints')
+          .send({
+            ...componentRef,
+            releaseLine: 'next',
+            workloadEndpoint: 'api',
+            typeKind: 'ClusterEndpointType',
+            typeName: 'http-route',
+            visibility: ['external'],
+            autoDeploy: true,
+          });
+
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual({ name: 'orders-next-api' });
+        expect(
+          services.endpointInfoService.createComponentEndpoint,
+        ).toHaveBeenCalledWith(
+          {
+            ...componentRef,
+            releaseLine: 'next',
+            workloadEndpoint: 'api',
+            typeKind: 'ClusterEndpointType',
+            typeName: 'http-route',
+            visibility: ['external'],
+            parameters: undefined,
+            autoDeploy: true,
+          },
+          'mock-user-token',
+        );
+      });
+
+      it('POST requires a workload endpoint, type and visibility', async () => {
+        const response = await request(app)
+          .post('/component-endpoints')
+          .send({ ...componentRef, workloadEndpoint: 'api' });
+
+        expect(response.status).toBe(400);
+        expect(
+          services.endpointInfoService.createComponentEndpoint,
+        ).not.toHaveBeenCalled();
+      });
+
+      it("PUT updates one of the component's Endpoints", async () => {
+        services.endpointInfoService.updateComponentEndpoint.mockResolvedValue({
+          name: 'orders-api',
+        });
+        const body = {
+          ...componentRef,
+          endpointName: 'orders-api',
+          visibility: ['internal'],
+          parameters: { host: 'a' },
+          workloadEndpoint: 'http',
+        };
+
+        const response = await request(app)
+          .put('/component-endpoints')
+          .send(body);
+
+        expect(response.status).toBe(200);
+        expect(
+          services.endpointInfoService.updateComponentEndpoint,
+        ).toHaveBeenCalledWith(
+          { ...body, releaseLine: undefined },
+          'mock-user-token',
+        );
+      });
+
+      it("DELETE deletes one of the component's Endpoints", async () => {
+        services.endpointInfoService.deleteComponentEndpoint.mockResolvedValue({
+          success: true,
+        });
+
+        const response = await request(app)
+          .delete('/component-endpoints')
+          .send({ ...componentRef, endpointName: 'orders-api' });
+
+        expect(response.status).toBe(200);
+        expect(
+          services.endpointInfoService.deleteComponentEndpoint,
+        ).toHaveBeenCalledWith(
+          {
+            ...componentRef,
+            releaseLine: undefined,
+            endpointName: 'orders-api',
+          },
+          'mock-user-token',
+        );
+      });
+
+      it("GET /release-line-endpoint-drafts drafts a release line's Endpoints", async () => {
+        services.endpointInfoService.fetchReleaseLineEndpointDrafts.mockResolvedValue(
+          [{ name: 'orders-next-api' }],
+        );
+
+        const response = await request(app)
+          .get('/release-line-endpoint-drafts')
+          .query({ ...componentRef, releaseLine: 'next' });
+
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual([{ name: 'orders-next-api' }]);
+        expect(
+          services.endpointInfoService.fetchReleaseLineEndpointDrafts,
+        ).toHaveBeenCalledWith(
+          { ...componentRef, releaseLine: 'next' },
+          'mock-user-token',
+        );
+      });
+
+      it('GET /endpoint-type-schema reads an EndpointType', async () => {
+        services.endpointInfoService.fetchEndpointTypeSchema.mockResolvedValue({
+          success: true,
+          data: {},
+        });
+
+        const response = await request(app)
+          .get('/endpoint-type-schema')
+          .query({ namespaceName: 'acme', etName: 'http-route' });
+
+        expect(response.status).toBe(200);
+        expect(
+          services.endpointInfoService.fetchEndpointTypeSchema,
+        ).toHaveBeenCalledWith('acme', 'http-route', 'mock-user-token');
+      });
+
+      it('GET /cluster-endpoint-type-schema reads a ClusterEndpointType', async () => {
+        services.endpointInfoService.fetchClusterEndpointTypeSchema.mockResolvedValue(
+          { success: true, data: {} },
+        );
+
+        const response = await request(app)
+          .get('/cluster-endpoint-type-schema')
+          .query({ cetName: 'http-route' });
+        const missing = await request(app).get('/cluster-endpoint-type-schema');
+
+        expect(response.status).toBe(200);
+        expect(missing.status).toBe(400);
+        expect(
+          services.endpointInfoService.fetchClusterEndpointTypeSchema,
+        ).toHaveBeenCalledWith('http-route', 'mock-user-token');
+      });
+
+      it('GET /release-line-endpoint-drafts refuses the main line', async () => {
+        const response = await request(app)
+          .get('/release-line-endpoint-drafts')
+          .query({ ...componentRef, releaseLine: 'main' });
+
+        expect(response.status).toBe(400);
+        expect(
+          services.endpointInfoService.fetchReleaseLineEndpointDrafts,
+        ).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('/endpoint-backends', () => {
+      const endpointRef = { namespaceName: 'acme', endpointName: 'orders-api' };
+
+      it('POST adds a backend', async () => {
+        services.endpointInfoService.addEndpointBackend.mockResolvedValue({
+          name: 'orders-api',
+          backendName: 'payments-http',
+        });
+        const body = {
+          ...endpointRef,
+          component: 'payments',
+          workloadEndpoint: 'http',
+          weight: 2,
+        };
+
+        const response = await request(app)
+          .post('/endpoint-backends')
+          .send(body);
+
+        expect(response.status).toBe(200);
+        expect(response.body.backendName).toBe('payments-http');
+        expect(
+          services.endpointInfoService.addEndpointBackend,
+        ).toHaveBeenCalledWith(body, 'mock-user-token');
+      });
+
+      it.each([
+        ['a release line', 'next', 'next'],
+        ['the main line by name', 'main', undefined],
+      ])('POST passes %s through', async (_, sent, stored) => {
+        services.endpointInfoService.addEndpointBackend.mockResolvedValue({
+          name: 'orders-api',
+          backendName: 'payments-next-http',
+        });
+        const body = {
+          ...endpointRef,
+          component: 'payments',
+          workloadEndpoint: 'http',
+        };
+
+        const response = await request(app)
+          .post('/endpoint-backends')
+          .send({ ...body, releaseLine: sent });
+
+        expect(response.status).toBe(200);
+        expect(
+          services.endpointInfoService.addEndpointBackend,
+        ).toHaveBeenCalledWith(
+          { ...body, releaseLine: stored, weight: undefined },
+          'mock-user-token',
+        );
+      });
+
+      it('POST requires a component and workload endpoint', async () => {
+        const response = await request(app)
+          .post('/endpoint-backends')
+          .send({ ...endpointRef, component: 'payments' });
+
+        expect(response.status).toBe(400);
+        expect(
+          services.endpointInfoService.addEndpointBackend,
+        ).not.toHaveBeenCalled();
+      });
+
+      it.each([-1, 1.5, 1_000_001, '2'])(
+        'POST rejects weight %p',
+        async weight => {
+          const response = await request(app)
+            .post('/endpoint-backends')
+            .send({
+              ...endpointRef,
+              component: 'payments',
+              workloadEndpoint: 'http',
+              weight,
+            });
+
+          expect(response.status).toBe(400);
+          expect(
+            services.endpointInfoService.addEndpointBackend,
+          ).not.toHaveBeenCalled();
+        },
+      );
+
+      it("PATCH sets a backend's weight", async () => {
+        services.endpointInfoService.updateEndpointBackendWeight.mockResolvedValue(
+          { success: true },
+        );
+        const body = { ...endpointRef, backendName: 'orders-api', weight: 0 };
+
+        const response = await request(app)
+          .patch('/endpoint-backends')
+          .send(body);
+
+        expect(response.status).toBe(200);
+        expect(
+          services.endpointInfoService.updateEndpointBackendWeight,
+        ).toHaveBeenCalledWith(body, 'mock-user-token');
+      });
+
+      it('PATCH requires a weight', async () => {
+        const response = await request(app)
+          .patch('/endpoint-backends')
+          .send({ ...endpointRef, backendName: 'orders-api' });
+
+        expect(response.status).toBe(400);
+        expect(
+          services.endpointInfoService.updateEndpointBackendWeight,
+        ).not.toHaveBeenCalled();
+      });
+
+      it('DELETE removes a backend', async () => {
+        services.endpointInfoService.removeEndpointBackend.mockResolvedValue({
+          success: true,
+        });
+        const body = { ...endpointRef, backendName: 'orders-api' };
+
+        const response = await request(app)
+          .delete('/endpoint-backends')
+          .send(body);
+
+        expect(response.status).toBe(200);
+        expect(
+          services.endpointInfoService.removeEndpointBackend,
+        ).toHaveBeenCalledWith(body, 'mock-user-token');
+      });
+
+      it('DELETE requires a backend name', async () => {
+        const response = await request(app)
+          .delete('/endpoint-backends')
+          .send(endpointRef);
+
+        expect(response.status).toBe(400);
+        expect(
+          services.endpointInfoService.removeEndpointBackend,
+        ).not.toHaveBeenCalled();
       });
     });
   });
@@ -1369,11 +2223,46 @@ describe('createRouter', () => {
           environmentName: 'dev',
           projectName: 'proj',
           componentName: 'svc',
+          releaseLine: undefined,
+          allReleaseLines: false,
         },
         'mock-user-token',
         expect.any(AbortSignal),
       );
     });
+
+    it.each([
+      [{ releaseLine: 'canary' }, 'canary', false],
+      [{ releaseLine: 'main' }, undefined, false],
+      [{ allReleaseLines: 'true' }, undefined, true],
+    ])(
+      'passes the release line scope %o through to the service',
+      async (scope, releaseLine, allReleaseLines) => {
+        services.wirelogsInfoService.openStream.mockResolvedValue(
+          makeUpstream([]),
+        );
+
+        await request(app)
+          .get('/wirelogs/stream')
+          .query({
+            namespaceName: 'ns',
+            environmentName: 'dev',
+            projectName: 'proj',
+            componentName: 'svc',
+            ...scope,
+          });
+
+        expect(services.wirelogsInfoService.openStream).toHaveBeenCalledWith(
+          expect.objectContaining({
+            componentName: 'svc',
+            releaseLine,
+            allReleaseLines,
+          }),
+          'mock-user-token',
+          expect.any(AbortSignal),
+        );
+      },
+    );
 
     it('writes an SSE error frame when openStream rejects', async () => {
       services.wirelogsInfoService.openStream.mockRejectedValue(

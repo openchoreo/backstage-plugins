@@ -20,6 +20,7 @@ const ALPHA_EXTENSION_NAMES = [
   ['entity-context-menu-item', 'edit-annotations'],
   // shared
   ['entity-content', 'resource-definition'],
+  ['entity-content', 'release-line-definition'],
   // component-page
   ['entity-content', 'component-deploy'],
   ['entity-card', 'deployment-status'],
@@ -39,6 +40,11 @@ const ALPHA_EXTENSION_NAMES = [
   ['entity-card', 'resource-parameters'],
   ['entity-card', 'resource-deployments'],
   ['entity-card', 'consuming-components'],
+  // endpoint
+  ['entity-content', 'endpoint-deploy'],
+  ['entity-card', 'endpoint-routing'],
+  ['entity-card', 'endpoint-deployments'],
+  ['entity-card', 'endpoint-api'],
   // environment
   ['entity-card', 'environment-status-summary'],
   ['entity-card', 'environment-promotion'],
@@ -59,6 +65,7 @@ const ALPHA_EXTENSION_NAMES = [
   ['entity-card', 'observability-plane-linked-planes'],
   ['entity-card', 'cluster-observability-plane-status'],
   ['entity-card', 'cluster-observability-plane-linked-planes'],
+  ['entity-card', 'notification-channel-config'],
   // deployment pipeline
   ['entity-card', 'deployment-pipeline-visualization'],
   ['entity-card', 'promotion-paths'],
@@ -97,6 +104,8 @@ const ALPHA_EXTENSION_NAMES = [
   ['scaffolder-form-field', 'project-namespace-field'],
   ['scaffolder-form-field', 'project-parameters-field'],
   ['scaffolder-form-field', 'project-type-yaml-editor'],
+  ['scaffolder-form-field', 'endpoint-backends-field'],
+  ['scaffolder-form-field', 'endpoint-schema-field'],
   ['scaffolder-form-field', 'resource-name-picker'],
   ['scaffolder-form-field', 'resource-parameters-field'],
   ['scaffolder-form-field', 'resource-type-yaml-editor'],
@@ -106,9 +115,11 @@ const ALPHA_EXTENSION_NAMES = [
   ['scaffolder-form-field', 'workload-details-field'],
   // per-kind Overview layouts
   ['entity-content-layout', 'component-overview'],
+  ['entity-content-layout', 'release-line-overview'],
   ['entity-content-layout', 'system-overview'],
   ['entity-content-layout', 'domain-overview'],
   ['entity-content-layout', 'resource-overview'],
+  ['entity-content-layout', 'endpoint-overview'],
   ['entity-content-layout', 'environment-overview'],
   ['entity-content-layout', 'dataplane-overview'],
   ['entity-content-layout', 'cluster-dataplane-overview'],
@@ -116,6 +127,7 @@ const ALPHA_EXTENSION_NAMES = [
   ['entity-content-layout', 'cluster-workflow-plane-overview'],
   ['entity-content-layout', 'observability-plane-overview'],
   ['entity-content-layout', 'cluster-observability-plane-overview'],
+  ['entity-content-layout', 'notification-channel-overview'],
   ['entity-content-layout', 'deployment-pipeline-overview'],
   ['entity-content-layout', 'component-type-overview'],
   ['entity-content-layout', 'resource-type-overview'],

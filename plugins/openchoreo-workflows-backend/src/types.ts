@@ -62,6 +62,7 @@ export interface WorkflowRun {
   createdAt?: string;
   finishedAt?: string;
   conditions?: any[];
+  labels?: Record<string, string>;
 }
 
 /**

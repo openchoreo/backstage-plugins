@@ -8,6 +8,7 @@ import catalogPluginAlphaBase from '@backstage/plugin-catalog/alpha';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import type { Entity } from '@backstage/catalog-model';
 import type { OpenChoreoRoute } from './OpenChoreoCatalogEntityPageContent';
+import { sortByGroupOrder } from './entityContentGroupOrder';
 
 // Handles callable filters + simple `kind:x,y` / `type:x,y` expressions.
 // Other expression shapes warn and hide the tab.
@@ -46,32 +47,6 @@ function buildFilterFn(
 // TODO(nfs-native): replace with `EntityHeaderLayoutBlueprint` once we're
 // on Backstage >= 1.52; drops this file + OpenChoreoCatalogEntityPageContent.
 
-// Tab-group order for the flat tab bar. Tabs whose `group` is missing here
-// fall to the end in registration order.
-const GROUP_ORDER = [
-  'overview',
-  'documentation',
-  'definition',
-  'api-try-out',
-  'development',
-  'build',
-  'deploy',
-  'cell-diagram',
-  'diagram',
-  'logs',
-  'events',
-  'metrics',
-  'alerts',
-  'wirelogs',
-  'traces',
-  'incidents',
-  'rca-reports',
-  'cost-analysis',
-  'deployment',
-  'operation',
-  'observability',
-  'external',
-] as const;
 export const openChoreoEntityPageOverride = createFrontendModule({
   pluginId: 'catalog',
   extensions: [
@@ -85,38 +60,35 @@ export const openChoreoEntityPageOverride = createFrontendModule({
             (element as ReactElement).props as { node?: AppNode } | undefined
           )?.node?.spec.id;
           const id = nodeId ?? `content-${registrationIndex}`;
+          const group =
+            output.get(EntityContentBlueprint.dataRefs.group) ?? 'overview';
           return {
             route: {
               id,
               path: output.get(coreExtensionData.routePath),
               title: output.get(EntityContentBlueprint.dataRefs.title),
+              group,
               element,
               if: buildFilterFn(
                 output.get(EntityContentBlueprint.dataRefs.filterFunction),
                 output.get(EntityContentBlueprint.dataRefs.filterExpression),
               ),
             } satisfies OpenChoreoRoute,
-            group:
-              output.get(EntityContentBlueprint.dataRefs.group) ?? 'overview',
-            registrationIndex,
+            group,
           };
         });
 
-        // Sort by GROUP_ORDER (unknown → end), tie-break on registration order.
-        const groupPriority = (group: string) => {
-          const i = (GROUP_ORDER as readonly string[]).indexOf(group);
-          return i === -1 ? GROUP_ORDER.length : i;
-        };
-        decorated.sort((a, b) => {
-          const gp = groupPriority(a.group) - groupPriority(b.group);
-          if (gp !== 0) return gp;
-          return a.registrationIndex - b.registrationIndex;
-        });
-
-        const routes: OpenChoreoRoute[] = decorated.map(d => d.route);
+        const routes: OpenChoreoRoute[] = sortByGroupOrder(
+          decorated,
+          d => d.group,
+        ).map(d => d.route);
 
         return originalFactory({
           params: {
+            // OpenChoreoEntityLayout renders its own header. Upstream's entity
+            // page set this itself until Backstage 1.53, so without it the app
+            // stacks a plugin header ("Catalog") on top of ours.
+            noHeader: true,
             loader: async () => {
               const { OpenChoreoCatalogEntityPageContent } = await import(
                 './OpenChoreoCatalogEntityPageContent'

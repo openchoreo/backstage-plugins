@@ -17,7 +17,15 @@ import { DoraMetricTile } from './DoraMetricTile';
 import { DoraTrendChart } from './DoraTrendChart';
 import { DoraBreakdownTable } from './DoraBreakdownTable';
 import { DoraEnvironmentCards } from './DoraEnvironmentCards';
-import { ScopeFilters, type ScopeSelection } from '../ScopeFilters';
+import { useComponentReleaseLines } from '../../hooks/useComponentReleaseLines';
+import { MAIN_RELEASE_LINE } from '@openchoreo/backstage-plugin-common';
+import {
+  ScopeFilterProvider,
+  NamespaceFilter,
+  ProjectFilter,
+  ComponentFilter,
+  type ScopeSelection,
+} from '../ScopeFilters';
 import { useNamespaceEnvironments } from '../CostInsights/useNamespaceEnvironments';
 import {
   INSIGHTS_TIME_RANGES,
@@ -87,6 +95,8 @@ export interface DeliveryInsightsContentProps {
   onRangeDaysChange: (days: number) => void;
   onGranularityChange: (granularity: DoraGranularity) => void;
   onEnvFilterChange: (environment: string) => void;
+  /** Release line of the component, or '' for every line. */
+  onReleaseLineChange: (releaseLine: string) => void;
   /**
    * Drill into a breakdown row one level down (a project or component). Absent
    * at component level, where rows are environments and apply as a filter.
@@ -114,8 +124,15 @@ export const DeliveryInsightsContent = ({
   onRangeDaysChange,
   onGranularityChange,
   onEnvFilterChange,
+  onReleaseLineChange,
   onDrill,
 }: DeliveryInsightsContentProps) => {
+  // A component with release lines can be narrowed to one line; the filter only
+  // appears for such components.
+  const releaseLines = useComponentReleaseLines(
+    scope?.namespace,
+    level === 'component' ? scope?.component : undefined,
+  );
   // The environment filter narrows the headline tiles/charts, and the
   // project/component breakdown children inherit it. The per-environment cards
   // below do not: they scope each card explicitly, so they stay a comparison
@@ -244,11 +261,63 @@ export const DeliveryInsightsContent = ({
   return (
     <Box>
       <Box display="flex" alignItems="center" style={{ gap: 12 }} mb={2}>
-        <ScopeFilters
+        <ScopeFilterProvider
           scope={scope ?? {}}
           onScopeChange={onScopeChange}
           queryKeyPrefix="insights-scope"
-        />
+        >
+          <NamespaceFilter />
+          {/*
+            Environment selects which data is shown rather than how it is drawn,
+            so it belongs among the scope controls and not after time range and
+            granularity. It is not part of the scope hierarchy, but namespace is
+            the only level above it.
+          */}
+          <TextField
+            select
+            size="small"
+            variant="outlined"
+            label="Environment"
+            value={envFilter}
+            onChange={event => onEnvFilterChange(event.target.value)}
+            style={{ minWidth: 160 }}
+          >
+            {breakdown.environments.map(env => (
+              <MenuItem key={env} value={env}>
+                {environmentLabel(env)}
+              </MenuItem>
+            ))}
+          </TextField>
+          <ProjectFilter />
+          <ComponentFilter />
+        </ScopeFilterProvider>
+        {/*
+          Release line narrows which data is shown too, so it stays with the
+          scope controls. It sits after the component because it is a property
+          of one, and outside the provider because it is the page's own filter.
+        */}
+        {releaseLines.length > 0 && (
+          <TextField
+            select
+            size="small"
+            variant="outlined"
+            id="insights-release-line"
+            label="Release line"
+            value={scope?.releaseLine ?? ''}
+            onChange={event => onReleaseLineChange(event.target.value)}
+            SelectProps={{ displayEmpty: true }}
+            InputLabelProps={{ shrink: true }}
+            style={{ minWidth: 150 }}
+          >
+            <MenuItem value="">All lines</MenuItem>
+            <MenuItem value={MAIN_RELEASE_LINE}>{MAIN_RELEASE_LINE}</MenuItem>
+            {releaseLines.map(line => (
+              <MenuItem key={line} value={line}>
+                {line}
+              </MenuItem>
+            ))}
+          </TextField>
+        )}
         <TextField
           select
           size="small"
@@ -280,21 +349,6 @@ export const DeliveryInsightsContent = ({
           {granularityOptions.map(option => (
             <MenuItem key={option} value={option}>
               {GRANULARITY_LABELS[option]}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          select
-          size="small"
-          variant="outlined"
-          label="Environment"
-          value={envFilter}
-          onChange={event => onEnvFilterChange(event.target.value)}
-          style={{ minWidth: 160 }}
-        >
-          {breakdown.environments.map(env => (
-            <MenuItem key={env} value={env}>
-              {environmentLabel(env)}
             </MenuItem>
           ))}
         </TextField>

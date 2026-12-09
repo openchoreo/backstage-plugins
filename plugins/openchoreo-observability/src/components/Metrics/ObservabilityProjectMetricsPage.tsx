@@ -37,7 +37,7 @@ import {
   useProjectMetrics,
   useUrlFilters,
 } from '../../hooks';
-import { EnvironmentsStatusNotice } from '../common';
+import { EnvironmentsStatusNotice, ReleaseLineFilter } from '../common';
 import {
   CpuUsageMetrics,
   MemoryUsageMetrics,
@@ -289,6 +289,17 @@ const ObservabilityProjectMetricsContent = () => {
             : undefined
         }
         disabled={metricsLoading}
+        releaseLineFilter={
+          <ReleaseLineFilter
+            gridItem
+            namespace={namespace}
+            component={
+              filters.components?.length === 1
+                ? filters.components[0]
+                : undefined
+            }
+          />
+        }
       />
 
       {filters.environment &&

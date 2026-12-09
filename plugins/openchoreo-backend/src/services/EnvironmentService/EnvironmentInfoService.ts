@@ -1,5 +1,5 @@
 import { LoggerService } from '@backstage/backend-plugin-api';
-import { NotFoundError } from '@backstage/errors';
+import { ConflictError, InputError, NotFoundError } from '@backstage/errors';
 import {
   EnvironmentService,
   Environment,
@@ -7,6 +7,7 @@ import {
   ResourceEnvironment,
   ResourceBindingOutput,
   ProjectEnvironment,
+  EndpointEnvironment,
 } from '../../types';
 import {
   createOpenChoreoApiClient,
@@ -14,9 +15,10 @@ import {
   fetchAllPages,
   type OpenChoreoComponents,
 } from '@openchoreo/openchoreo-client-node';
-import type {
-  EnvironmentResponse,
-  ReleaseBindingResponse,
+import {
+  isSameReleaseLine,
+  type EnvironmentResponse,
+  type ReleaseBindingResponse,
 } from '@openchoreo/backstage-plugin-common';
 import {
   transformEnvironment,
@@ -24,10 +26,16 @@ import {
   transformReleaseBinding,
 } from '../transformers';
 import { deriveBindingStatusDetailed } from '../transformers/release-binding';
+import { transformResolvedEndpointBackends } from '../transformers/endpoint-release-binding';
 import {
   deriveProjectDeploymentStatus,
   type ProjectDeploymentStatus,
 } from '../transformers/project-release-binding';
+import { scopedName } from '../releaseLineNames';
+import { toEndpointInvokeURLs } from './endpointUrls';
+
+import { applyComponentEndpointUrls } from './componentEndpointUrls';
+import { listComponentEndpoints } from '../EndpointService/componentEndpoints';
 
 type ModelsEnvironment = EnvironmentResponse;
 
@@ -42,6 +50,13 @@ type NewProjectReleaseBinding =
   OpenChoreoComponents['schemas']['ProjectReleaseBinding'];
 
 type NewProject = OpenChoreoComponents['schemas']['Project'];
+
+type NewEndpointReleaseBinding =
+  OpenChoreoComponents['schemas']['EndpointReleaseBinding'];
+
+type NewEndpoint = OpenChoreoComponents['schemas']['Endpoint'];
+
+type OpenChoreoApiClient = ReturnType<typeof createOpenChoreoApiClient>;
 
 /**
  * Thrown when the deployment pipeline that governs a component/project/resource
@@ -87,6 +102,26 @@ function getSourceEnvName(ref: unknown): string {
 }
 
 /**
+ * Name a new ReleaseBinding of a component gets in an environment, as OpenChoreo
+ * names it. Existing bindings are found by owner instead, since bindings created
+ * elsewhere may be named otherwise.
+ */
+function releaseBindingName(
+  componentName: string,
+  environment: string,
+  releaseLine?: string,
+): string {
+  return scopedName(componentName, releaseLine, environment);
+}
+
+/** The owner of a component's bindings on a line, for messages. */
+function describeOwner(componentName: string, releaseLine?: string): string {
+  return releaseLine
+    ? `release line ${releaseLine} of component ${componentName}`
+    : `component ${componentName}`;
+}
+
+/**
  * Service for managing and retrieving environment-related information for deployments.
  * This service handles fetching environment details from the OpenChoreo API.
  * All methods require a user token to be passed for authentication.
@@ -125,6 +160,7 @@ export class EnvironmentInfoService implements EnvironmentService {
       projectName: string;
       componentName: string;
       namespaceName: string;
+      releaseLine?: string;
     },
     token?: string,
   ): Promise<Environment[]> {
@@ -191,22 +227,23 @@ export class EnvironmentInfoService implements EnvironmentService {
 
       // Fetch release bindings filtered by component (not paginated)
       const bindingsPromise = createTimedPromise(
-        (async () => {
-          const { data, error, response } = await client.GET(
-            '/api/v1/namespaces/{namespaceName}/releasebindings',
-            {
+        fetchAllPages(cursor =>
+          client
+            .GET('/api/v1/namespaces/{namespaceName}/releasebindings', {
               params: {
                 path: { namespaceName: request.namespaceName },
-                query: { component: request.componentName },
+                query: {
+                  component: request.componentName,
+                  limit: 100,
+                  cursor,
+                },
               },
-            },
-          );
-          assertApiResponse(
-            { data, error, response },
-            'fetch release bindings',
-          );
-          return data!.items || [];
-        })(),
+            })
+            .then(res => {
+              assertApiResponse(res, 'fetch release bindings');
+              return res.data;
+            }),
+        ),
         'bindings',
       );
 
@@ -304,10 +341,13 @@ export class EnvironmentInfoService implements EnvironmentService {
       // Transform new K8s-style environments to legacy shape
       const environments = newEnvironments.map(transformEnvironment);
 
-      // Transform new K8s-style bindings to legacy shape
-      const bindings: ReleaseBindingResponse[] = newBindings.map(
-        transformReleaseBinding,
-      );
+      // Transform new K8s-style bindings to legacy shape, scoped to the
+      // release line, or to the main line when none is given.
+      const bindings: ReleaseBindingResponse[] = newBindings
+        .map(transformReleaseBinding)
+        .filter(binding =>
+          isSameReleaseLine(binding.releaseLine, request.releaseLine),
+        );
 
       // Enrich with per-env project-deployment status: whether the owning
       // project is deployed in each environment (its cell namespace exists),
@@ -324,13 +364,21 @@ export class EnvironmentInfoService implements EnvironmentService {
 
       // Transform environment data with bindings and promotion information
       const transformStart = Date.now();
-      const result = this.transformEnvironmentDataWithBindings(
+      const transformed = this.transformEnvironmentDataWithBindings(
         environments,
         bindings,
         deploymentPipeline,
         projectBindings,
       );
       const transformEnd = Date.now();
+
+      // Workload endpoints the line's own Endpoints expose take their URLs
+      // from those Endpoints; everything else keeps the ReleaseBinding's.
+      const result = await this.overlayComponentEndpointUrls(
+        client,
+        request,
+        transformed,
+      );
 
       const totalTime = Date.now() - startTime;
       this.logger.debug(
@@ -711,87 +759,51 @@ export class EnvironmentInfoService implements EnvironmentService {
   }
 
   /**
-   * Promotes a component from source environment to target environment.
-   * Uses the OpenChoreo API client to perform the promotion and returns updated environment data.
-   *
-   * @param {Object} request - The promotion request parameters
-   * @param {string} request.sourceEnvironment - Source environment name
-   * @param {string} request.targetEnvironment - Target environment name
-   * @param {string} request.componentName - Name of the component to promote
-   * @param {string} request.projectName - Name of the project containing the component
-   * @param {string} request.namespaceName - Name of the namespace owning the project
-   * @returns {Promise<Environment[]>} Array of environments with updated deployment information
-   * @throws {Error} When there's an error promoting the component
+   * Finds the ReleaseBinding of a component's release line, the main line
+   * without one, in an environment by its owner rather than its name.
    */
-  async promoteComponent(
+  private async findReleaseBinding(
+    client: ReturnType<typeof createOpenChoreoApiClient>,
     request: {
-      sourceEnvironment: string;
-      targetEnvironment: string;
-      componentName: string;
-      projectName: string;
       namespaceName: string;
+      componentName: string;
+      environment: string;
+      releaseLine?: string;
     },
-    token?: string,
-  ): Promise<Environment[]> {
-    const startTime = Date.now();
-    try {
-      this.logger.info(
-        `Starting promotion for component: ${request.componentName} from ${request.sourceEnvironment} to ${request.targetEnvironment}`,
-      );
-
-      const client = createOpenChoreoApiClient({
-        baseUrl: this.baseUrl,
-        token,
-        logger: this.logger,
-      });
-
-      const { error, response } = await (client as any).POST(
-        '/api/v1/namespaces/{namespaceName}/components/{componentName}/promote',
-        {
+  ): Promise<NewReleaseBinding | undefined> {
+    const items = await fetchAllPages(cursor =>
+      client
+        .GET('/api/v1/namespaces/{namespaceName}/releasebindings', {
           params: {
-            path: {
-              namespaceName: request.namespaceName,
-              componentName: request.componentName,
-            },
+            path: { namespaceName: request.namespaceName },
+            query: { component: request.componentName, limit: 100, cursor },
           },
-          body: {
-            sourceEnv: request.sourceEnvironment,
-            targetEnv: request.targetEnvironment,
-          },
-        },
+        })
+        .then(res => {
+          assertApiResponse(res, 'fetch release bindings');
+          return res.data;
+        }),
+    );
+    const matches = items.filter(
+      binding =>
+        binding.spec?.owner?.componentName === request.componentName &&
+        binding.spec?.environment === request.environment &&
+        isSameReleaseLine(
+          binding.spec?.owner?.releaseLine,
+          request.releaseLine,
+        ),
+    );
+    if (matches.length > 1) {
+      throw new ConflictError(
+        `Found ${matches.length} release bindings of ${describeOwner(
+          request.componentName,
+          request.releaseLine,
+        )} in environment ${request.environment}: ${matches
+          .map(binding => binding.metadata.name)
+          .join(', ')}`,
       );
-
-      assertApiResponse(
-        { data: undefined, error, response },
-        'promote component',
-      );
-
-      this.logger.debug(`Promotion completed successfully.`);
-
-      // Fetch fresh environment data to return updated information
-      const refreshedEnvironments = await this.fetchDeploymentInfo(
-        {
-          componentName: request.componentName,
-          projectName: request.projectName,
-          namespaceName: request.namespaceName,
-        },
-        token,
-      );
-
-      const totalTime = Date.now() - startTime;
-      this.logger.debug(
-        `Component promotion completed for ${request.componentName}: Total: ${totalTime}ms`,
-      );
-
-      return refreshedEnvironments;
-    } catch (error: unknown) {
-      const totalTime = Date.now() - startTime;
-      this.logger.error(
-        `Error promoting component ${request.componentName} from ${request.sourceEnvironment} to ${request.targetEnvironment} (${totalTime}ms):`,
-        error as Error,
-      );
-      throw error;
     }
+    return matches[0];
   }
 
   /**
@@ -811,9 +823,16 @@ export class EnvironmentInfoService implements EnvironmentService {
       componentName: string;
       projectName: string;
       namespaceName: string;
+      releaseLine?: string;
       environment: string;
     },
     token?: string,
+    /**
+     * Runs once the binding is known to exist, before it's deleted: the
+     * component's Endpoints are taken out here, so a request for a binding
+     * that isn't there changes nothing.
+     */
+    beforeDelete?: () => Promise<void>,
   ): Promise<Environment[]> {
     const startTime = Date.now();
     try {
@@ -827,7 +846,16 @@ export class EnvironmentInfoService implements EnvironmentService {
         logger: this.logger,
       });
 
-      const bindingName = `${request.componentName}-${request.environment}`;
+      const binding = await this.findReleaseBinding(client, request);
+      if (!binding) {
+        throw new NotFoundError(
+          `No release binding of ${describeOwner(
+            request.componentName,
+            request.releaseLine,
+          )} in environment ${request.environment}`,
+        );
+      }
+      await beforeDelete?.();
 
       const { error, response } = await client.DELETE(
         '/api/v1/namespaces/{namespaceName}/releasebindings/{releaseBindingName}',
@@ -835,7 +863,7 @@ export class EnvironmentInfoService implements EnvironmentService {
           params: {
             path: {
               namespaceName: request.namespaceName,
-              releaseBindingName: bindingName,
+              releaseBindingName: binding.metadata.name,
             },
           },
         },
@@ -856,6 +884,7 @@ export class EnvironmentInfoService implements EnvironmentService {
           componentName: request.componentName,
           projectName: request.projectName,
           namespaceName: request.namespaceName,
+          releaseLine: request.releaseLine,
         },
         token,
       );
@@ -894,6 +923,7 @@ export class EnvironmentInfoService implements EnvironmentService {
       componentName: string;
       projectName: string;
       namespaceName: string;
+      releaseLine?: string;
       bindingName: string;
       releaseState: 'Active' | 'Suspend' | 'Undeploy';
     },
@@ -973,6 +1003,7 @@ export class EnvironmentInfoService implements EnvironmentService {
           componentName: request.componentName,
           projectName: request.projectName,
           namespaceName: request.namespaceName,
+          releaseLine: request.releaseLine,
         },
         token,
       );
@@ -1017,6 +1048,7 @@ export class EnvironmentInfoService implements EnvironmentService {
       componentName: string;
       projectName: string;
       namespaceName: string;
+      releaseLine?: string;
       bindingName: string;
     },
     token?: string,
@@ -1093,6 +1125,7 @@ export class EnvironmentInfoService implements EnvironmentService {
           componentName: request.componentName,
           projectName: request.projectName,
           namespaceName: request.namespaceName,
+          releaseLine: request.releaseLine,
         },
         token,
       );
@@ -1129,6 +1162,7 @@ export class EnvironmentInfoService implements EnvironmentService {
       componentName: string;
       projectName: string;
       namespaceName: string;
+      releaseLine?: string;
       releaseName?: string;
     },
     token?: string,
@@ -1156,6 +1190,9 @@ export class EnvironmentInfoService implements EnvironmentService {
           },
           body: {
             releaseName: request.releaseName,
+            ...(request.releaseLine
+              ? { releaseLine: request.releaseLine }
+              : {}),
           },
         },
       );
@@ -1207,6 +1244,7 @@ export class EnvironmentInfoService implements EnvironmentService {
       componentName: string;
       projectName: string;
       namespaceName: string;
+      releaseLine?: string;
       releaseName: string;
     },
     token?: string,
@@ -1250,6 +1288,7 @@ export class EnvironmentInfoService implements EnvironmentService {
           componentName: request.componentName,
           projectName: request.projectName,
           namespaceName: request.namespaceName,
+          releaseLine: request.releaseLine,
         },
         token,
       );
@@ -1393,7 +1432,8 @@ export class EnvironmentInfoService implements EnvironmentService {
   }
 
   /**
-   * Fetches all release bindings for a specific component.
+   * Fetches the release bindings of a component's release line, its main
+   * line when none is given, or of every line with `allReleaseLines`.
    *
    * @param {Object} request - The request parameters
    * @param {string} request.componentName - Name of the component
@@ -1406,6 +1446,8 @@ export class EnvironmentInfoService implements EnvironmentService {
       componentName: string;
       projectName: string;
       namespaceName: string;
+      releaseLine?: string;
+      allReleaseLines?: boolean;
     },
     token?: string,
   ) {
@@ -1421,24 +1463,35 @@ export class EnvironmentInfoService implements EnvironmentService {
         logger: this.logger,
       });
 
-      const { data, error, response } = await client.GET(
-        '/api/v1/namespaces/{namespaceName}/releasebindings',
-        {
-          params: {
-            path: { namespaceName: request.namespaceName },
-            query: { component: request.componentName },
-          },
-        },
+      const items = await fetchAllPages(cursor =>
+        client
+          .GET('/api/v1/namespaces/{namespaceName}/releasebindings', {
+            params: {
+              path: { namespaceName: request.namespaceName },
+              query: { component: request.componentName, limit: 100, cursor },
+            },
+          })
+          .then(res => {
+            assertApiResponse(res, 'fetch release bindings');
+            return res.data;
+          }),
       );
-
-      assertApiResponse({ data, error, response }, 'fetch release bindings');
 
       const totalTime = Date.now() - startTime;
       this.logger.debug(
         `Release bindings fetched for ${request.componentName}: Total: ${totalTime}ms`,
       );
 
-      return data;
+      return {
+        items: request.allReleaseLines
+          ? items
+          : items.filter(binding =>
+              isSameReleaseLine(
+                binding.spec?.owner?.releaseLine,
+                request.releaseLine,
+              ),
+            ),
+      };
     } catch (error: unknown) {
       const totalTime = Date.now() - startTime;
       this.logger.error(
@@ -2176,6 +2229,552 @@ export class EnvironmentInfoService implements EnvironmentService {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Endpoint release bindings
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Lists the EndpointReleaseBindings of an Endpoint, restricted to the
+   * owning project. The openchoreo-api filters by endpoint name only, so the
+   * project check keeps two projects' same-named Endpoints apart.
+   */
+  private async listEndpointBindings(
+    client: OpenChoreoApiClient,
+    namespaceName: string,
+    endpointName: string,
+    projectName: string,
+  ): Promise<NewEndpointReleaseBinding[]> {
+    const items = await fetchAllPages(cursor =>
+      client
+        .GET('/api/v1/namespaces/{namespaceName}/endpointreleasebindings', {
+          params: {
+            path: { namespaceName },
+            query: { endpoint: endpointName, limit: 100, cursor },
+          },
+        })
+        .then(res => {
+          assertApiResponse(res, 'fetch endpoint release bindings');
+          return res.data;
+        }),
+    );
+    return items.filter(b => b.spec?.owner?.projectName === projectName);
+  }
+
+  /**
+   * Puts the URLs of the component line's own Endpoints over the deploy
+   * page's ReleaseBinding URLs; see applyComponentEndpointUrls. Never throws:
+   * any failure leaves the ReleaseBinding URLs, which is all a component
+   * without Endpoints ever shows.
+   */
+  private async overlayComponentEndpointUrls(
+    client: OpenChoreoApiClient,
+    request: {
+      componentName: string;
+      projectName: string;
+      namespaceName: string;
+      releaseLine?: string;
+    },
+    environments: Environment[],
+  ): Promise<Environment[]> {
+    if (environments.length === 0) return environments;
+    try {
+      const endpoints = await listComponentEndpoints(client, request);
+      if (endpoints.length === 0) return environments;
+      const withBindings = await Promise.all(
+        endpoints.map(async endpoint => ({
+          endpoint,
+          bindings: await this.listEndpointBindings(
+            client,
+            request.namespaceName,
+            endpoint.metadata.name,
+            request.projectName,
+          ),
+        })),
+      );
+      return applyComponentEndpointUrls(environments, withBindings, request);
+    } catch (error) {
+      const forbidden =
+        error instanceof Error &&
+        (error.name === 'NotAllowedError' ||
+          error.name === 'AuthenticationError');
+      const message = `Could not read the Endpoints of component ${request.componentName}; showing ReleaseBinding URLs: ${error}`;
+      if (forbidden) this.logger.debug(message);
+      else this.logger.warn(message);
+      return environments;
+    }
+  }
+
+  /**
+   * Finds the binding that pins an Endpoint to one environment. Bindings are
+   * looked up by owner and environment rather than by name, because bindings
+   * created outside the portal (occ, MCP) need not follow the
+   * `<endpoint>-<environment>` convention the portal uses when creating one.
+   */
+  private async findEndpointBindingForEnv(
+    client: OpenChoreoApiClient,
+    request: {
+      endpointName: string;
+      projectName: string;
+      namespaceName: string;
+      environment: string;
+    },
+  ): Promise<NewEndpointReleaseBinding | undefined> {
+    const bindings = await this.listEndpointBindings(
+      client,
+      request.namespaceName,
+      request.endpointName,
+      request.projectName,
+    );
+    const env = request.environment.toLowerCase();
+    return bindings.find(b => b.spec?.environment?.toLowerCase() === env);
+  }
+
+  /**
+   * Fetches the per-environment view of an Endpoint: one entry per
+   * environment in the project's deployment pipeline, joined with the
+   * Endpoint's bindings and status.latestRelease. Environments without a
+   * binding are included so the UI can offer to deploy there. Mirrors
+   * fetchResourceEnvironmentInfo, reporting backend resolution in place of
+   * resource outputs.
+   */
+  async fetchEndpointEnvironmentInfo(
+    request: {
+      endpointName: string;
+      projectName: string;
+      namespaceName: string;
+    },
+    token?: string,
+  ): Promise<EndpointEnvironment[]> {
+    const client = createOpenChoreoApiClient({
+      baseUrl: this.baseUrl,
+      token,
+      logger: this.logger,
+    });
+
+    const isAuthError = (error: unknown) =>
+      error instanceof Error &&
+      (error.name === 'NotAllowedError' ||
+        error.name === 'AuthenticationError');
+
+    // Bindings and the Endpoint soft-fail: the view still renders the
+    // pipeline when either is unavailable. Environments and the pipeline
+    // are required.
+    const [environments, bindings, pipeline, endpoint] = await Promise.all([
+      fetchAllPages(cursor =>
+        client
+          .GET('/api/v1/namespaces/{namespaceName}/environments', {
+            params: {
+              path: { namespaceName: request.namespaceName },
+              query: { limit: 100, cursor },
+            },
+          })
+          .then(res => {
+            assertApiResponse(res, 'fetch environments');
+            return res.data;
+          }),
+      ),
+      this.listEndpointBindings(
+        client,
+        request.namespaceName,
+        request.endpointName,
+        request.projectName,
+      ).catch(error => {
+        if (isAuthError(error)) throw error;
+        this.logger.warn(
+          `Failed to fetch endpoint bindings for ${request.endpointName}: ${error}`,
+        );
+        return [] as NewEndpointReleaseBinding[];
+      }),
+      this.fetchProjectPipeline(
+        client,
+        request.namespaceName,
+        request.projectName,
+      ),
+      client
+        .GET('/api/v1/namespaces/{namespaceName}/endpoints/{endpointName}', {
+          params: {
+            path: {
+              namespaceName: request.namespaceName,
+              endpointName: request.endpointName,
+            },
+          },
+        })
+        .then(({ data, error, response }) =>
+          error || !response.ok ? null : (data as NewEndpoint),
+        )
+        .catch(error => {
+          if (isAuthError(error)) throw error;
+          this.logger.warn(
+            `Failed to fetch endpoint ${request.endpointName}: ${error}`,
+          );
+          return null;
+        }),
+    ]);
+
+    if (environments.length === 0) {
+      return [];
+    }
+    if (!pipeline) {
+      throw new PipelineUnavailableError(
+        `The deployment pipeline for project "${request.projectName}" could not be loaded. It may be missing or misconfigured.`,
+      );
+    }
+
+    const latestRelease = endpoint?.status?.latestRelease?.name;
+    return this.orderByPipeline(
+      environments.map(transformEnvironment),
+      bindings,
+      pipeline,
+      (env, binding, promotionTargets) =>
+        this.createEndpointEnvironment(
+          env,
+          binding,
+          promotionTargets,
+          latestRelease,
+        ),
+    );
+  }
+
+  /**
+   * Resolves the deployment pipeline of a project, or null when the project
+   * has none or it cannot be read. Authorization errors propagate.
+   */
+  private async fetchProjectPipeline(
+    client: OpenChoreoApiClient,
+    namespaceName: string,
+    projectName: string,
+  ): Promise<any | null> {
+    const {
+      data: project,
+      error: projectError,
+      response: projectResponse,
+    } = await client.GET(
+      '/api/v1/namespaces/{namespaceName}/projects/{projectName}',
+      { params: { path: { namespaceName, projectName } } },
+    );
+    assertPipelineFetchAllowed(
+      { data: project, error: projectError, response: projectResponse },
+      'fetch project',
+    );
+    const pipelineName = project?.spec?.deploymentPipelineRef?.name;
+    if (projectError || !projectResponse.ok || !pipelineName) {
+      return null;
+    }
+
+    const { data, error, response } = await client.GET(
+      '/api/v1/namespaces/{namespaceName}/deploymentpipelines/{deploymentPipelineName}',
+      {
+        params: {
+          path: { namespaceName, deploymentPipelineName: pipelineName },
+        },
+      },
+    );
+    assertPipelineFetchAllowed(
+      { data, error, response },
+      'fetch deployment pipeline',
+    );
+    if (error || !response.ok) {
+      return null;
+    }
+    return transformDeploymentPipeline(data!);
+  }
+
+  /**
+   * Orders environments by the deployment pipeline and pairs each with the
+   * binding pinned to it, building one view entry per environment.
+   * Environments a binding references but the pipeline does not are
+   * appended, so drift is visible instead of silently hidden.
+   */
+  private orderByPipeline<B extends { spec?: { environment?: string } }, T>(
+    environmentData: ModelsEnvironment[],
+    bindings: B[],
+    deploymentPipeline: any,
+    create: (
+      env: ModelsEnvironment,
+      binding: B | undefined,
+      promotionTargets: any[] | undefined,
+    ) => T,
+  ): T[] {
+    const envMap = new Map<string, ModelsEnvironment>();
+    const envNameMap = new Map<string, string>();
+    for (const env of environmentData) {
+      const displayName = env.displayName || env.name;
+      envMap.set(displayName, env);
+      envMap.set(displayName.toLowerCase(), env);
+      envNameMap.set(displayName.toLowerCase(), displayName);
+      if (env.name && env.name.toLowerCase() !== displayName.toLowerCase()) {
+        envMap.set(env.name, env);
+        envMap.set(env.name.toLowerCase(), env);
+        envNameMap.set(env.name.toLowerCase(), displayName);
+      }
+    }
+
+    const bindingsByEnv = new Map<string, B>();
+    for (const binding of bindings) {
+      const envKey = binding.spec?.environment;
+      if (!envKey) continue;
+      bindingsByEnv.set(
+        envNameMap.get(envKey.toLowerCase()) || envKey,
+        binding,
+      );
+    }
+
+    const promotionPaths = deploymentPipeline?.promotionPaths ?? [];
+    if (promotionPaths.length === 0) {
+      return [];
+    }
+
+    const promotionMap = new Map<string, any[]>();
+    for (const path of promotionPaths) {
+      const sourceRef = getSourceEnvName(path.sourceEnvironmentRef);
+      const sourceEnv = envNameMap.get(sourceRef.toLowerCase()) || sourceRef;
+      const targets = path.targetEnvironmentRefs.map((ref: any) => ({
+        ...ref,
+        name: envNameMap.get(ref.name.toLowerCase()) || ref.name,
+        resourceName: ref.name,
+      }));
+      promotionMap.set(sourceEnv, [
+        ...(promotionMap.get(sourceEnv) ?? []),
+        ...targets,
+      ]);
+    }
+
+    const ordered: T[] = [];
+    const processed = new Set<string>();
+    for (const envName of this.getEnvironmentOrder(
+      promotionPaths,
+      envNameMap,
+    )) {
+      const envData = envMap.get(envName);
+      if (envData && !processed.has(envName)) {
+        processed.add(envName);
+        ordered.push(
+          create(
+            envData,
+            bindingsByEnv.get(envName),
+            promotionMap.get(envName),
+          ),
+        );
+      }
+    }
+    for (const [envName, binding] of bindingsByEnv.entries()) {
+      const envData = envMap.get(envName);
+      if (envData && !processed.has(envName)) {
+        processed.add(envName);
+        ordered.push(create(envData, binding, undefined));
+      }
+    }
+    return ordered;
+  }
+
+  private createEndpointEnvironment(
+    envData: ModelsEnvironment,
+    binding: NewEndpointReleaseBinding | undefined,
+    promotionTargets: any[] | undefined,
+    latestRelease: string | undefined,
+  ): EndpointEnvironment {
+    const result: EndpointEnvironment = {
+      uid: envData.uid,
+      name: envData.displayName || envData.name,
+      resourceName: envData.name,
+      dataPlaneRef: envData.dataPlaneRef?.name,
+      dataPlaneKind: envData.dataPlaneRef?.kind as
+        | 'DataPlane'
+        | 'ClusterDataPlane'
+        | undefined,
+      latestRelease,
+    };
+
+    if (binding) {
+      result.bindingName = binding.metadata?.name;
+      result.endpointRelease = binding.spec?.endpointRelease;
+      result.endpointTypeEnvironmentConfigs = binding.spec
+        ?.endpointTypeEnvironmentConfigs as Record<string, unknown> | undefined;
+      // The controller stamps lastSpecUpdateTime on every deploy. Ready's
+      // transition time doesn't move while the binding stays Ready, so it
+      // only stands in for bindings last reconciled by a controller that
+      // predates the stamp; creation covers ones not reconciled at all.
+      const readyCond = (
+        binding.status?.conditions as
+          | Array<{ type?: string; lastTransitionTime?: string }>
+          | undefined
+      )?.find(c => c.type === 'Ready');
+      result.lastDeployed =
+        binding.status?.lastSpecUpdateTime ??
+        readyCond?.lastTransitionTime ??
+        binding.metadata?.creationTimestamp;
+      const derived = deriveBindingStatusDetailed(binding as any);
+      if (derived) {
+        result.status = derived.status;
+        result.statusReason = derived.reason;
+        result.statusMessage = derived.message;
+      }
+      result.backends = transformResolvedEndpointBackends(binding);
+      const urls = toEndpointInvokeURLs(binding.status?.urls);
+      if (urls) result.urls = urls;
+    }
+
+    if (promotionTargets && promotionTargets.length > 0) {
+      result.promotionTargets = promotionTargets.map((ref: any) => ({
+        name: ref.name,
+        resourceName: ref.resourceName,
+      }));
+    }
+
+    return result;
+  }
+
+  /**
+   * Deploys or promotes an Endpoint to an environment: updates the binding
+   * pinned to that environment, or creates `<endpoint>-<environment>` when
+   * there is none. Only the provided fields change on an existing binding,
+   * so saving overrides keeps the pinned release and vice versa. Creating a
+   * binding requires a release.
+   */
+  async updateEndpointReleaseBinding(
+    request: {
+      endpointName: string;
+      projectName: string;
+      namespaceName: string;
+      environment: string;
+      releaseName?: string;
+      endpointTypeEnvironmentConfigs?: Record<string, unknown>;
+    },
+    token?: string,
+  ) {
+    const client = createOpenChoreoApiClient({
+      baseUrl: this.baseUrl,
+      token,
+      logger: this.logger,
+    });
+
+    const specChanges = {
+      ...(request.releaseName !== undefined
+        ? { endpointRelease: request.releaseName }
+        : {}),
+      ...(request.endpointTypeEnvironmentConfigs !== undefined
+        ? {
+            endpointTypeEnvironmentConfigs:
+              request.endpointTypeEnvironmentConfigs,
+          }
+        : {}),
+    };
+    const applyToExisting = async (existing: NewEndpointReleaseBinding) => {
+      const { data, error, response } = await client.PUT(
+        '/api/v1/namespaces/{namespaceName}/endpointreleasebindings/{endpointReleaseBindingName}',
+        {
+          params: {
+            path: {
+              namespaceName: request.namespaceName,
+              endpointReleaseBindingName: existing.metadata!.name!,
+            },
+          },
+          body: {
+            ...existing,
+            spec: { ...existing.spec!, ...specChanges },
+          },
+        },
+      );
+      assertApiResponse(
+        { data, error, response },
+        'update endpoint release binding',
+      );
+      return data;
+    };
+
+    const existing = await this.findEndpointBindingForEnv(client, request);
+    if (existing?.metadata?.name) {
+      return applyToExisting(existing);
+    }
+
+    // A new binding deploys the Endpoint to the environment, so it needs a
+    // release; saving overrides alone must not create an unpinned one.
+    if (request.releaseName === undefined) {
+      throw new InputError(
+        `Endpoint ${request.endpointName} is not deployed to ${request.environment}; a releaseName is required to deploy it there`,
+      );
+    }
+
+    const bindingName = `${request.endpointName}-${request.environment}`;
+    const { data, error, response } = await client.POST(
+      '/api/v1/namespaces/{namespaceName}/endpointreleasebindings',
+      {
+        params: { path: { namespaceName: request.namespaceName } },
+        body: {
+          metadata: { name: bindingName, namespace: request.namespaceName },
+          spec: {
+            owner: {
+              projectName: request.projectName,
+              endpointName: request.endpointName,
+            },
+            environment: request.environment,
+            ...specChanges,
+          },
+        },
+      },
+    );
+    // A concurrent request created the binding first: apply this request's
+    // changes to that binding instead of failing.
+    if (response.status === 409) {
+      this.logger.debug(
+        `Endpoint release binding ${bindingName} already exists (409 conflict), updating it`,
+      );
+      const created = await this.findEndpointBindingForEnv(client, request);
+      if (created?.metadata?.name) {
+        return applyToExisting(created);
+      }
+    }
+    assertApiResponse(
+      { data, error, response },
+      'create endpoint release binding',
+    );
+    return data;
+  }
+
+  /**
+   * Undeploys an Endpoint from an environment by deleting the binding pinned
+   * to it. Its finalizer removes the rendered routes from the data plane.
+   */
+  async deleteEndpointReleaseBinding(
+    request: {
+      endpointName: string;
+      projectName: string;
+      namespaceName: string;
+      environment: string;
+    },
+    token?: string,
+  ) {
+    const client = createOpenChoreoApiClient({
+      baseUrl: this.baseUrl,
+      token,
+      logger: this.logger,
+    });
+
+    const existing = await this.findEndpointBindingForEnv(client, request);
+    if (!existing?.metadata?.name) {
+      throw new NotFoundError(
+        `Endpoint ${request.endpointName} has no binding in environment ${request.environment}`,
+      );
+    }
+
+    const { error, response } = await client.DELETE(
+      '/api/v1/namespaces/{namespaceName}/endpointreleasebindings/{endpointReleaseBindingName}',
+      {
+        params: {
+          path: {
+            namespaceName: request.namespaceName,
+            endpointReleaseBindingName: existing.metadata.name,
+          },
+        },
+      },
+    );
+    assertApiResponse(
+      { data: undefined, error, response },
+      'delete endpoint release binding',
+    );
+    return { success: true };
+  }
+
   /**
    * Fetches per-environment deploy state for a Project. Joins environments,
    * the project's deployment pipeline, ProjectReleaseBindings owned by the
@@ -2884,24 +3483,26 @@ export class EnvironmentInfoService implements EnvironmentService {
         logger: this.logger,
       });
 
-      const { data, error, response } = await client.GET(
-        '/api/v1/namespaces/{namespaceName}/componentreleases',
-        {
-          params: {
-            path: { namespaceName: request.namespaceName },
-            query: { component: request.componentName },
-          },
-        },
+      const items = await fetchAllPages(cursor =>
+        client
+          .GET('/api/v1/namespaces/{namespaceName}/componentreleases', {
+            params: {
+              path: { namespaceName: request.namespaceName },
+              query: { component: request.componentName, limit: 100, cursor },
+            },
+          })
+          .then(res => {
+            assertApiResponse(res, 'list component releases');
+            return res.data;
+          }),
       );
-
-      assertApiResponse({ data, error, response }, 'list component releases');
 
       const totalTime = Date.now() - startTime;
       this.logger.debug(
         `Component releases listed for ${request.componentName}: Total: ${totalTime}ms`,
       );
 
-      return data;
+      return { items };
     } catch (error: unknown) {
       const totalTime = Date.now() - startTime;
       this.logger.error(
@@ -3075,6 +3676,7 @@ export class EnvironmentInfoService implements EnvironmentService {
       componentName: string;
       projectName: string;
       namespaceName: string;
+      releaseLine?: string;
       environment: string;
       componentTypeEnvironmentConfigs?: any;
       traitEnvironmentConfigs?: any;
@@ -3095,26 +3697,14 @@ export class EnvironmentInfoService implements EnvironmentService {
         logger: this.logger,
       });
 
-      const bindingName = `${request.componentName}-${request.environment}`;
-
-      // Try to GET the existing binding
-      const {
-        data: existing,
-        error: getError,
-        response: getResponse,
-      } = await client.GET(
-        '/api/v1/namespaces/{namespaceName}/releasebindings/{releaseBindingName}',
-        {
-          params: {
-            path: {
-              namespaceName: request.namespaceName,
-              releaseBindingName: bindingName,
-            },
-          },
-        },
+      const existing = await this.findReleaseBinding(client, request);
+      const bindingName = releaseBindingName(
+        request.componentName,
+        request.environment,
+        request.releaseLine,
       );
 
-      if (getResponse.ok && existing) {
+      if (existing) {
         // Binding exists — update it with PUT
         const updated = {
           ...existing,
@@ -3143,7 +3733,7 @@ export class EnvironmentInfoService implements EnvironmentService {
             params: {
               path: {
                 namespaceName: request.namespaceName,
-                releaseBindingName: bindingName,
+                releaseBindingName: existing.metadata.name,
               },
             },
             body: updated,
@@ -3160,17 +3750,7 @@ export class EnvironmentInfoService implements EnvironmentService {
         return data;
       }
 
-      // Non-404 error — surface it rather than falling through to create
-      if (getResponse.status !== 404) {
-        const errorDetail = getError ? JSON.stringify(getError) : '';
-        throw new Error(
-          `Failed to fetch release binding: ${getResponse.status} ${
-            getResponse.statusText
-          }${errorDetail ? ` ${errorDetail}` : ''}`,
-        );
-      }
-
-      // Binding does not exist (404) — create it with POST
+      // The line has no binding in the environment, so create it with POST
       const newBinding = {
         metadata: {
           name: bindingName,
@@ -3180,6 +3760,9 @@ export class EnvironmentInfoService implements EnvironmentService {
           owner: {
             projectName: request.projectName,
             componentName: request.componentName,
+            ...(request.releaseLine
+              ? { releaseLine: request.releaseLine }
+              : {}),
           },
           environment: request.environment,
           releaseName: request.releaseName,
@@ -3215,37 +3798,22 @@ export class EnvironmentInfoService implements EnvironmentService {
         },
       );
 
-      // Handle 409 Conflict — binding was created concurrently, fetch it
+      // 409 Conflict: the name is taken, by this line's binding created
+      // concurrently, or by a binding of another component or line.
       if (createResponse.status === 409) {
         this.logger.debug(
-          `Release binding ${bindingName} already exists (409 conflict), fetching existing`,
+          `Release binding ${bindingName} already exists (409 conflict), looking it up by owner`,
         );
-        const {
-          data: conflictExisting,
-          error: conflictGetError,
-          response: conflictGetResponse,
-        } = await client.GET(
-          '/api/v1/namespaces/{namespaceName}/releasebindings/{releaseBindingName}',
-          {
-            params: {
-              path: {
-                namespaceName: request.namespaceName,
-                releaseBindingName: bindingName,
-              },
-            },
-          },
+        const concurrent = await this.findReleaseBinding(client, request);
+        if (concurrent) {
+          return concurrent;
+        }
+        throw new ConflictError(
+          `Cannot create release binding ${bindingName} for ${describeOwner(
+            request.componentName,
+            request.releaseLine,
+          )}: another component or release line has a binding with that name`,
         );
-
-        assertApiResponse(
-          {
-            data: conflictExisting,
-            error: conflictGetError,
-            response: conflictGetResponse,
-          },
-          'fetch release binding after 409 conflict',
-        );
-
-        return conflictExisting;
       }
 
       assertApiResponse(
@@ -3271,7 +3839,7 @@ export class EnvironmentInfoService implements EnvironmentService {
 
   /**
    * Patches a release binding with component type environment overrides.
-   * Creates the binding if it doesn't exist.
+   * Fails when the line has no binding in the environment.
    *
    * @param {Object} request - The request parameters
    * @param {string} request.componentName - Name of the component
@@ -3288,6 +3856,7 @@ export class EnvironmentInfoService implements EnvironmentService {
       componentName: string;
       projectName: string;
       namespaceName: string;
+      releaseLine?: string;
       environment: string;
       componentTypeEnvironmentConfigs: any;
       traitEnvironmentConfigs?: any;
@@ -3308,34 +3877,21 @@ export class EnvironmentInfoService implements EnvironmentService {
         logger: this.logger,
       });
 
-      const bindingName = `${request.componentName}-${request.environment}`;
-
-      // New API uses PUT (full update): GET existing, merge overrides, PUT back
-      const {
-        data: existing,
-        error: getError,
-        response: getResponse,
-      } = await client.GET(
-        '/api/v1/namespaces/{namespaceName}/releasebindings/{releaseBindingName}',
-        {
-          params: {
-            path: {
-              namespaceName: request.namespaceName,
-              releaseBindingName: bindingName,
-            },
-          },
-        },
-      );
-
-      assertApiResponse(
-        { data: existing, error: getError, response: getResponse },
-        'fetch binding for patch',
-      );
+      // New API uses PUT (full update): find the binding, merge overrides, PUT back
+      const existing = await this.findReleaseBinding(client, request);
+      if (!existing) {
+        throw new NotFoundError(
+          `No release binding of ${describeOwner(
+            request.componentName,
+            request.releaseLine,
+          )} in environment ${request.environment}`,
+        );
+      }
 
       const updated = {
-        ...existing!,
+        ...existing,
         spec: {
-          ...existing!.spec!,
+          ...existing.spec!,
           componentTypeEnvironmentConfigs:
             request.componentTypeEnvironmentConfigs,
           traitEnvironmentConfigs: request.traitEnvironmentConfigs,
@@ -3350,7 +3906,7 @@ export class EnvironmentInfoService implements EnvironmentService {
           params: {
             path: {
               namespaceName: request.namespaceName,
-              releaseBindingName: bindingName,
+              releaseBindingName: existing.metadata.name,
             },
           },
           body: updated,

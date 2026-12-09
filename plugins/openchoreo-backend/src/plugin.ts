@@ -19,6 +19,8 @@ import { ClusterComponentTypeInfoService } from './services/ClusterComponentType
 import { ResourceTypeInfoService } from './services/ResourceTypeService/ResourceTypeInfoService';
 import { ClusterResourceTypeInfoService } from './services/ClusterResourceTypeService/ClusterResourceTypeInfoService';
 import { ResourceReleaseInfoService } from './services/ResourceReleaseService/ResourceReleaseInfoService';
+import { ComponentEndpointFollowService } from './services/EnvironmentService/ComponentEndpointFollowService';
+import { EndpointInfoService } from './services/EndpointService/EndpointInfoService';
 import { ProjectReleaseInfoService } from './services/ProjectReleaseService/ProjectReleaseInfoService';
 import { SecretReferencesService } from './services/SecretReferencesService/SecretReferencesService';
 import { SecretsService } from './services/SecretsService/SecretsService';
@@ -34,7 +36,10 @@ import {
   matchesCapability,
   openchoreoNamespacedResourceRef,
 } from '@openchoreo/backstage-plugin-permission-backend-module-openchoreo-policy';
-import { annotationStoreRef } from '@openchoreo/backstage-plugin-catalog-backend-module';
+import {
+  annotationStoreRef,
+  immediateCatalogServiceRef,
+} from '@openchoreo/backstage-plugin-catalog-backend-module';
 
 /**
  * choreoPlugin backend plugin
@@ -57,6 +62,7 @@ export const choreoPlugin = createBackendPlugin({
         config: coreServices.rootConfig,
         tokenService: openChoreoTokenServiceRef,
         annotationStore: annotationStoreRef,
+        immediateCatalog: immediateCatalogServiceRef,
       },
       async init({
         logger,
@@ -67,6 +73,7 @@ export const choreoPlugin = createBackendPlugin({
         permissionsRegistry,
         auth,
         annotationStore,
+        immediateCatalog,
       }) {
         const openchoreoConfig = config.getOptionalConfig('openchoreo');
 
@@ -142,6 +149,16 @@ export const choreoPlugin = createBackendPlugin({
           logger,
           baseUrl,
         );
+
+        const endpointInfoService = new EndpointInfoService(logger, baseUrl);
+        // Takes a component's Endpoints with it on deploy, promote, redeploy
+        // and undeploy, writing their bindings through the environment service.
+        const componentEndpointFollowService =
+          new ComponentEndpointFollowService(
+            logger,
+            baseUrl,
+            environmentInfoService,
+          );
 
         const projectReleaseInfoService = new ProjectReleaseInfoService(
           logger,
@@ -239,6 +256,8 @@ export const choreoPlugin = createBackendPlugin({
             resourceTypeInfoService,
             clusterResourceTypeInfoService,
             resourceReleaseInfoService,
+            endpointInfoService,
+            componentEndpointFollowService,
             projectReleaseInfoService,
             secretReferencesInfoService,
             secretsService,
@@ -249,6 +268,9 @@ export const choreoPlugin = createBackendPlugin({
             wirelogsInfoService,
             versionService,
             annotationStore,
+            immediateCatalog,
+            defaultOwner:
+              config.getOptionalString('openchoreo.defaultOwner') || 'guests',
             catalogService: catalog,
             auth,
             tokenService,

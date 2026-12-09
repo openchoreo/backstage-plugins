@@ -39,6 +39,12 @@ import {
   openchoreoClusterProjectTypeDeletePermission,
   openchoreoResourceUpdatePermission,
   openchoreoResourceDeletePermission,
+  openchoreoEndpointUpdatePermission,
+  openchoreoEndpointDeletePermission,
+  openchoreoEndpointTypeUpdatePermission,
+  openchoreoEndpointTypeDeletePermission,
+  openchoreoClusterEndpointTypeUpdatePermission,
+  openchoreoClusterEndpointTypeDeletePermission,
   openchoreoClusterTraitUpdatePermission,
   openchoreoClusterTraitDeletePermission,
   openchoreoClusterDataplaneUpdatePermission,
@@ -102,9 +108,25 @@ export const KIND_TO_PERMISSIONS: Record<string, PermissionEntry> = {
     delete: openchoreoComponentUpdatePermission, // Components use update permission only; delete is not exposed in the UI
     isResourceScoped: true,
   },
+  // Release lines are changed and deleted with their component's update permission.
+  releaseline: {
+    update: openchoreoComponentUpdatePermission,
+    delete: openchoreoComponentUpdatePermission,
+    isResourceScoped: true,
+  },
   resource: {
     update: openchoreoResourceUpdatePermission,
     delete: openchoreoResourceDeletePermission,
+    isResourceScoped: true,
+  },
+  endpoint: {
+    update: openchoreoEndpointUpdatePermission,
+    delete: openchoreoEndpointDeletePermission,
+    isResourceScoped: true,
+  },
+  endpointtype: {
+    update: openchoreoEndpointTypeUpdatePermission,
+    delete: openchoreoEndpointTypeDeletePermission,
     isResourceScoped: true,
   },
   componenttype: {
@@ -175,6 +197,11 @@ export const KIND_TO_PERMISSIONS: Record<string, PermissionEntry> = {
   clusterresourcetype: {
     update: openchoreoClusterResourceTypeUpdatePermission,
     delete: openchoreoClusterResourceTypeDeletePermission,
+    isResourceScoped: false,
+  },
+  clusterendpointtype: {
+    update: openchoreoClusterEndpointTypeUpdatePermission,
+    delete: openchoreoClusterEndpointTypeDeletePermission,
     isResourceScoped: false,
   },
   clusterprojecttype: {

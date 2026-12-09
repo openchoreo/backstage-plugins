@@ -8,6 +8,7 @@ import {
   translateNewNotificationChannelToEntity,
   translateNewProjectToEntity,
   translateNewProjectTypeToEntity,
+  translateNewReleaseLineToEntity,
   translateNewResourceToEntity,
   translateNewResourceTypeToEntity,
   translateNotificationChannelToEntity,
@@ -478,7 +479,11 @@ describe('translateNotificationChannelToEntity', () => {
             },
             tls: { insecureSkipVerify: false },
           },
-          template: { subject: 'Alert', body: 'Body' },
+          template: {
+            subject: 'Alert',
+            body: 'Body',
+            contentType: 'text/html',
+          },
         },
         createdAt: '2026-05-14T10:00:00Z',
       },
@@ -502,6 +507,7 @@ describe('translateNotificationChannelToEntity', () => {
     expect(entity.spec.isEnvDefault).toBe(true);
     expect(entity.spec.type).toBe('email');
     expect(entity.spec.emailConfig?.from).toBe('alerts@example.com');
+    expect(entity.spec.emailConfig?.template?.contentType).toBe('text/html');
     expect(entity.spec.webhookConfig).toBeUndefined();
   });
 
@@ -928,6 +934,76 @@ describe('translateComponentToEntity — spec.dependsOn', () => {
   });
 });
 
+describe('translateComponentToEntity — repository annotations', () => {
+  const config = {
+    defaultOwner: 'group:default/openchoreo',
+    componentTypeUtils: { generateTags: () => [] } as any,
+    locationKey: 'test',
+  };
+  const withRepository = (repository: Record<string, unknown>) =>
+    translateComponentToEntity(
+      {
+        name: 'api',
+        type: 'service',
+        componentWorkflow: { name: 'build', parameters: { repository } },
+      } as any,
+      'finance',
+      'analytics',
+      config,
+    );
+
+  it('points source-location at the branch and app path', () => {
+    const entity = withRepository({
+      url: 'https://github.com/org/repo.git',
+      revision: { branch: 'feature/login' },
+      appPath: './services/api',
+    });
+
+    expect(entity.metadata.annotations).toMatchObject({
+      'backstage.io/source-location':
+        'url:https://github.com/org/repo/tree/feature/login/services/api/',
+      'openchoreo.io/branch': 'feature/login',
+    });
+  });
+
+  it('falls back to the repository URL without a branch', () => {
+    const entity = withRepository({ url: 'https://github.com/org/repo' });
+
+    expect(entity.metadata.annotations?.['backstage.io/source-location']).toBe(
+      'url:https://github.com/org/repo/',
+    );
+    expect(
+      entity.metadata.annotations?.['openchoreo.io/branch'],
+    ).toBeUndefined();
+  });
+
+  it('keeps the repository URL on hosts without a /tree/ form', () => {
+    const entity = withRepository({
+      url: 'https://bitbucket.org/ws/repo.git',
+      revision: { branch: 'main' },
+      appPath: 'svc',
+    });
+
+    expect(entity.metadata.annotations).toMatchObject({
+      'backstage.io/source-location': 'url:https://bitbucket.org/ws/repo/',
+      'openchoreo.io/branch': 'main',
+    });
+  });
+
+  it('sets no repository annotations for a component without a build workflow', () => {
+    const entity = translateComponentToEntity(
+      { name: 'api', type: 'service' } as any,
+      'finance',
+      'analytics',
+      config,
+    );
+
+    expect(
+      entity.metadata.annotations?.['backstage.io/source-location'],
+    ).toBeUndefined();
+  });
+});
+
 describe('translateNewComponentToEntity — spec.dependsOn', () => {
   const ctx = {
     providerName: 'openchoreo-provider',
@@ -979,5 +1055,169 @@ describe('translateNewComponentToEntity — spec.dependsOn', () => {
     );
 
     expect((entity.spec as any).dependsOn).toBeUndefined();
+  });
+
+  it('marks a component with release lines besides the main line', () => {
+    const component = {
+      apiVersion: 'openchoreo.dev/v1alpha1',
+      kind: 'Component',
+      metadata: { name: 'hello', namespace: 'default' } as any,
+      spec: {
+        componentType: { kind: 'ClusterComponentType', name: 'service' },
+        owner: { projectName: 'default' },
+      } as any,
+    } as any;
+    const translate = (hasReleaseLines?: boolean) =>
+      translateNewComponentToEntity(
+        component,
+        'default',
+        'default',
+        'group:default/owner',
+        ctx as any,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        hasReleaseLines,
+      );
+
+    expect(
+      translate(true).metadata.annotations?.['openchoreo.io/has-release-lines'],
+    ).toBe('true');
+    expect(
+      translate().metadata.annotations?.['openchoreo.io/has-release-lines'],
+    ).toBeUndefined();
+  });
+});
+
+describe('translateNewReleaseLineToEntity', () => {
+  const ctx = { providerName: 'OpenChoreoEntityProvider' };
+
+  it('translates a release line under its component', () => {
+    const entity = translateNewReleaseLineToEntity(
+      {
+        apiVersion: 'openchoreo.dev/v1alpha1',
+        kind: 'ReleaseLine',
+        metadata: {
+          name: 'next',
+          namespace: 'default',
+          creationTimestamp: '2026-10-01T00:00:00Z',
+          annotations: { 'openchoreo.dev/description': 'Builds next' },
+        } as any,
+        spec: {
+          owner: { projectName: 'default', componentName: 'hello' },
+          parameters: { logLevel: 'warn' },
+          workflow: {
+            parameters: { repository: { revision: { branch: 'next' } } },
+          },
+          traits: [],
+        },
+      } as any,
+      'default',
+      'group:default/owner',
+      ctx as any,
+    );
+
+    expect(entity.kind).toBe('ReleaseLine');
+    expect(entity.metadata.name).toBe('next');
+    expect(entity.metadata.title).toBe('hello:next');
+    expect(entity.metadata.description).toBe('Builds next');
+    expect(entity.metadata.namespace).toBe('default');
+    expect(entity.metadata.labels).toEqual({ 'openchoreo.io/managed': 'true' });
+    expect(entity.metadata.annotations).toEqual(
+      expect.objectContaining({
+        'openchoreo.io/namespace': 'default',
+        'openchoreo.io/project': 'default',
+        'openchoreo.io/component': 'hello',
+        'openchoreo.io/release-line': 'next',
+        'backstage.io/managed-by-location': 'provider:OpenChoreoEntityProvider',
+      }),
+    );
+    expect(entity.spec).toEqual({
+      component: 'component:default/hello',
+      system: 'default',
+      owner: 'group:default/owner',
+      parameters: { logLevel: 'warn' },
+      workflow: {
+        parameters: { repository: { revision: { branch: 'next' } } },
+      },
+    });
+  });
+
+  describe('source location and branch', () => {
+    const line = (workflowParameters?: Record<string, unknown>) =>
+      ({
+        metadata: { name: 'next', namespace: 'default' },
+        spec: {
+          owner: { projectName: 'default', componentName: 'hello' },
+          ...(workflowParameters && {
+            workflow: { parameters: workflowParameters },
+          }),
+        },
+      } as any);
+    const component = (workflow?: Record<string, unknown>) =>
+      ({
+        metadata: { name: 'hello', namespace: 'default' },
+        spec: { owner: { projectName: 'default' }, workflow },
+      } as any);
+    const sourceWorkflow = {
+      kind: 'ClusterWorkflow',
+      name: 'dockerfile-builder',
+      parameters: {
+        repository: {
+          url: 'https://github.com/org/repo',
+          revision: { branch: 'main' },
+          appPath: '/service',
+        },
+      },
+    };
+    const translate = (
+      releaseLine: ReturnType<typeof line>,
+      owner?: ReturnType<typeof component>,
+    ) =>
+      translateNewReleaseLineToEntity(
+        releaseLine,
+        'default',
+        'group:default/owner',
+        ctx as any,
+        owner,
+      ).metadata.annotations;
+
+    it("keeps the component's repository when the line overrides only the branch", () => {
+      const annotations = translate(
+        line({ repository: { revision: { branch: 'release-next' } } }),
+        component(sourceWorkflow),
+      );
+
+      expect(annotations?.['backstage.io/source-location']).toBe(
+        'url:https://github.com/org/repo/tree/release-next/service/',
+      );
+      expect(annotations?.['openchoreo.io/branch']).toBe('release-next');
+    });
+
+    it("builds from the component's branch when the line has no override", () => {
+      const annotations = translate(line(), component(sourceWorkflow));
+
+      expect(annotations?.['backstage.io/source-location']).toBe(
+        'url:https://github.com/org/repo/tree/main/service/',
+      );
+      expect(annotations?.['openchoreo.io/branch']).toBe('main');
+    });
+
+    it('leaves both out for a component built from an image', () => {
+      const annotations = translate(line(), component());
+
+      expect(annotations).not.toHaveProperty('backstage.io/source-location');
+      expect(annotations).not.toHaveProperty('openchoreo.io/branch');
+    });
+
+    it('leaves both out when the component is unknown', () => {
+      const annotations = translate(
+        line({ repository: { revision: { branch: 'release-next' } } }),
+      );
+
+      expect(annotations).not.toHaveProperty('backstage.io/source-location');
+      expect(annotations).not.toHaveProperty('openchoreo.io/branch');
+    });
   });
 });

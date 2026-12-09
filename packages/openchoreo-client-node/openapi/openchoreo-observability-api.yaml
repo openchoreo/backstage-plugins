@@ -231,6 +231,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Not Implemented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                title: 'notImplemented'
+                errorCode: 'OBS-V1-M-06'
+                message: 'the adapter does not support filtering by release line: metrics adapter'
 
   # Runtime topology endpoint (for cell diagram with runtime observability)
   /api/v1alpha1/metrics/runtime-topology:
@@ -329,6 +339,16 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+        '501':
+          description: Not Implemented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                title: 'notImplemented'
+                errorCode: 'OBS-V1-T-08'
+                message: 'the adapter does not support filtering by release line: tracing adapter'
   /api/v1alpha1/traces/{traceId}/spans/query:
     post:
       tags:
@@ -381,6 +401,16 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+        '501':
+          description: Not Implemented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                title: 'notImplemented'
+                errorCode: 'OBS-V1-T-08'
+                message: 'the adapter does not support filtering by release line: tracing adapter'
   /api/v1alpha1/traces/{traceId}/spans/{spanId}:
     get:
       tags:
@@ -793,6 +823,12 @@ components:
           type: string
         environment:
           type: string
+        releaseLine:
+          type: string
+          description: Restricts the result to one release line of the component, and main to its main line. Omitted covers the component's main line, unless allReleaseLines is set. Requires component. Logs, events, metrics and traces also require environment.
+        allReleaseLines:
+          type: boolean
+          description: Covers every line of the component, its main line and its release lines. Can't be combined with releaseLine. Has no effect without component, since a project or environment scope already covers every line.
       required: [namespace]
 
     WorkflowSearchScope:
@@ -805,6 +841,19 @@ components:
         taskName:
           type: string
       required: [namespace]
+
+    ResourceSearchScope:
+      type: object
+      properties:
+        namespace:
+          type: string
+        project:
+          type: string
+        resource:
+          type: string
+        environment:
+          type: string
+      required: [namespace, project, resource, environment]
 
     LogsQueryRequest:
       type: object
@@ -831,9 +880,11 @@ components:
             - desc
           default: desc
         searchScope:
-          oneOf:
+          description: The fields decide the scope kind. A scope that names a resource is a resource scope, one that names a workflowRunName is a workflow scope, and any other is a component scope.
+          anyOf:
             - $ref: '#/components/schemas/ComponentSearchScope'
             - $ref: '#/components/schemas/WorkflowSearchScope'
+            - $ref: '#/components/schemas/ResourceSearchScope'
         logLevels:
           type: array
           uniqueItems: true
@@ -886,6 +937,19 @@ components:
               type: string
               description: The OpenChoreo environment UID that generated the log
               format: uuid
+            releaseLineName:
+              type: string
+              description: The component's release line that generated the log. Absent for its main line.
+            releaseLineUid:
+              type: string
+              description: The UID of the component's release line that generated the log. Absent for its main line.
+              format: uuid
+            resourceName:
+              type: string
+              description: The OpenChoreo Resource name that generated the log. Present for resource-scoped queries.
+            resourceUid:
+              type: string
+              description: The OpenChoreo Resource UID that generated the log. Present for resource-scoped queries.
             containerName:
               type: string
               description: The container name that generated the log
@@ -952,9 +1016,11 @@ components:
             - desc
           default: desc
         searchScope:
-          oneOf:
+          description: The fields decide the scope kind. A scope that names a resource is a resource scope, one that names a workflowRunName is a workflow scope, and any other is a component scope.
+          anyOf:
             - $ref: '#/components/schemas/ComponentSearchScope'
             - $ref: '#/components/schemas/WorkflowSearchScope'
+            - $ref: '#/components/schemas/ResourceSearchScope'
       required: [startTime, endTime, searchScope]
 
     # Response schemas for events
@@ -1002,6 +1068,12 @@ components:
               type: string
               description: The OpenChoreo environment UID the event is associated with
               format: uuid
+            resourceName:
+              type: string
+              description: The OpenChoreo Resource name the event is associated with. Present for resource-scoped queries.
+            resourceUid:
+              type: string
+              description: The OpenChoreo Resource UID the event is associated with. Present for resource-scoped queries.
             objectKind:
               type: string
               description: The kind of the Kubernetes object the event involves (e.g. CronJob)
@@ -1049,7 +1121,10 @@ components:
           type: string
           description: The step of the query to determine the number of points to return. E.g. 1m, 5m, 15m, 30m, 1h
         searchScope:
-          $ref: '#/components/schemas/ComponentSearchScope'
+          description: A resource scope accepts only metric resource.
+          anyOf:
+            - $ref: '#/components/schemas/ComponentSearchScope'
+            - $ref: '#/components/schemas/ResourceSearchScope'
       required: [metric, startTime, endTime, searchScope]
 
     # Response schemas for metrics
@@ -1868,6 +1943,13 @@ components:
                         type: string
                         description: The UID of the project
                         format: uuid
+                      releaseLineName:
+                        type: string
+                        description: The name of the component's release line. Absent for its main line.
+                      releaseLineUid:
+                        type: string
+                        description: The UID of the component's release line. Absent for its main line.
+                        format: uuid
         total:
           type: integer
           description: The total number of alerts
@@ -1977,6 +2059,13 @@ components:
                   projectUid:
                     type: string
                     description: The UID of the project
+                    format: uuid
+                  releaseLineName:
+                    type: string
+                    description: The name of the component's release line. Absent for its main line.
+                  releaseLineUid:
+                    type: string
+                    description: The UID of the component's release line. Absent for its main line.
                     format: uuid
         total:
           type: integer

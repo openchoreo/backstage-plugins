@@ -130,6 +130,9 @@ const logRowActionRendererApi = ApiBlueprint.makeWithOverrides({
  * so the tab is in-tree (so routing stays valid) but renders an
  * empty-state when the host has observability disabled.
  *
+ * Logs, Events and Metrics also show on Resource pages (kind:resource), scoped
+ * to the Resource.
+ *
  * The runtime-logs tab does NOT pass a `renderRowAction` prop — the page
  * component reads the host-registered renderer through
  * `useApiHolder().get(logRowActionRendererApiRef)` (see Step 1).
@@ -140,7 +143,7 @@ const runtimeLogsEntityContent = EntityContentBlueprint.make({
     path: '/runtime-logs',
     title: 'Logs',
     group: 'logs',
-    filter: isOpenChoreoManagedOfKind('component'),
+    filter: isOpenChoreoManagedOfKind('component', 'resource'),
     loader: () =>
       import('./components/RuntimeLogs/ObservabilityRuntimeLogsPage').then(
         m => (
@@ -158,7 +161,7 @@ const runtimeEventsEntityContent = EntityContentBlueprint.make({
     path: '/runtime-events',
     title: 'Events',
     group: 'events',
-    filter: isOpenChoreoManagedOfKind('component'),
+    filter: isOpenChoreoManagedOfKind('component', 'resource'),
     loader: () =>
       import('./components/RuntimeEvents/ObservabilityRuntimeEventsPage').then(
         m => (
@@ -176,7 +179,7 @@ const metricsEntityContent = EntityContentBlueprint.make({
     path: '/metrics',
     title: 'Metrics',
     group: 'metrics',
-    filter: isOpenChoreoManagedOfKind('component'),
+    filter: isOpenChoreoManagedOfKind('component', 'resource'),
     loader: () =>
       import('./components/Metrics/ObservabilityMetricsPage').then(m => (
         <FeatureGatedContent feature="observability">

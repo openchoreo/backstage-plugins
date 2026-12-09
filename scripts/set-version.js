@@ -25,6 +25,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 const ROOT_DIR = path.join(__dirname, '..');
 const DEP_FIELDS = [
@@ -64,6 +65,73 @@ function findPackageJsonFiles() {
   }
 
   return files;
+}
+
+/**
+ * Rewrite the topmost changelog section to `<version>`: its `## ` heading and
+ * the `@openchoreo/*@x.y.z` lines under "Updated dependencies".
+ * Returns the new content, or null if there is nothing to change.
+ */
+function rewriteTopSection(content, version) {
+  const match = /^## (.*)$/m.exec(content);
+  if (!match) return null;
+  // Only touch headings that look like a version, never e.g. "## Unreleased".
+  if (!/^\d+\.\d+\.\d+/.test(match[1])) return null;
+
+  const bodyStart = match.index + match[0].length;
+  const nextHeading = content.indexOf('\n## ', bodyStart);
+  const bodyEnd = nextHeading === -1 ? content.length : nextHeading;
+  const body = content
+    .slice(bodyStart, bodyEnd)
+    .replace(
+      /^([ \t]*- @openchoreo\/[^@\s]+@)\d+\.\d+\.\d+\S*$/gm,
+      `$1${version}`,
+    );
+
+  const next =
+    content.slice(0, match.index) +
+    `## ${version}` +
+    body +
+    content.slice(bodyEnd);
+  return next === content ? null : next; // idempotent
+}
+
+/**
+ * CHANGELOG.md files that `changeset version` just modified or created.
+ * Uses ls-files so brand-new (untracked) changelogs are included too.
+ */
+function findTouchedChangelogs() {
+  const out = execFileSync(
+    'git',
+    [
+      'ls-files',
+      '--modified',
+      '--others',
+      '--exclude-standard',
+      '--',
+      'CHANGELOG.md',
+      '*/CHANGELOG.md',
+    ],
+    { cwd: ROOT_DIR, encoding: 'utf-8' },
+  );
+  return [...new Set(out.split('\n').filter(Boolean))]
+    .map(f => path.join(ROOT_DIR, f))
+    .filter(f => fs.existsSync(f)); // --modified also lists deleted files
+}
+
+function fixChangelogs() {
+  const files = findTouchedChangelogs();
+  let changed = 0;
+  for (const file of files) {
+    const next = rewriteTopSection(fs.readFileSync(file, 'utf-8'), VERSION);
+    if (next === null) continue;
+    fs.writeFileSync(file, next);
+    changed++;
+    console.log(
+      `   set changelog ${path.relative(ROOT_DIR, file)} -> ${VERSION}`,
+    );
+  }
+  console.log(`set-version: updated ${changed} CHANGELOG.md file(s)`);
 }
 
 /**
@@ -116,6 +184,7 @@ function main() {
   console.log(
     `\nset-version: updated ${changed} package.json file(s) to ${VERSION}`,
   );
+  fixChangelogs();
 }
 
 main();

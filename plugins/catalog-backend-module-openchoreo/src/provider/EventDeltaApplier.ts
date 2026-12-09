@@ -23,8 +23,10 @@ import {
   extractWorkloadDependencies,
   extractWorkloadResourceDependencies,
   filterDependenciesWithSchema,
+  findMainWorkload,
   resolveComponentOwner,
   resolveProvidesAndConsumes,
+  withoutMainReleaseLine,
 } from '../utils/helpers';
 import { WorkloadEndpoint } from '../utils/types';
 import {
@@ -47,8 +49,13 @@ import {
   translateNewProjectToEntity,
   translateNewClusterProjectTypeToEntity,
   translateNewProjectTypeToEntity,
+  translateNewReleaseLineToEntity,
   translateNewResourceToEntity,
   translateNewResourceTypeToEntity,
+  translateNewEndpointToEntities,
+  translateNewEndpointTypeToEntity,
+  translateNewClusterEndpointTypeToEntity,
+  endpointApiEntityName,
   translateNewTraitToEntity,
   translateNewWorkflowPlaneToEntity,
   translateNewWorkflowToEntity,
@@ -66,6 +73,11 @@ import {
 } from '../converters/RemoteTemplateFetcher';
 import { CtdToTemplateConverter } from '../converters/CtdToTemplateConverter';
 import { RtdToTemplateConverter } from '../converters/RtdToTemplateConverter';
+import {
+  EtdToTemplateConverter,
+  endpointTemplateName,
+} from '../converters/EtdToTemplateConverter';
+import { buildEndpointTypeTemplate } from './endpointTypeTemplates';
 import {
   PtdToTemplateConverter,
   ProjectTypeCRD,
@@ -89,6 +101,11 @@ type NewProjectType = OpenChoreoComponents['schemas']['ProjectType'];
 type NewClusterProjectType =
   OpenChoreoComponents['schemas']['ClusterProjectType'];
 type NewResource = OpenChoreoComponents['schemas']['ResourceInstance'];
+type NewReleaseLine = OpenChoreoComponents['schemas']['ReleaseLine'];
+type NewEndpoint = OpenChoreoComponents['schemas']['Endpoint'];
+type NewEndpointType = OpenChoreoComponents['schemas']['EndpointType'];
+type NewClusterEndpointType =
+  OpenChoreoComponents['schemas']['ClusterEndpointType'];
 type NewTrait = OpenChoreoComponents['schemas']['Trait'];
 type NewWorkflow = OpenChoreoComponents['schemas']['Workflow'];
 type NewClusterComponentType =
@@ -130,6 +147,7 @@ export class EventDeltaApplier {
   private readonly getConnection: () => EntityProviderConnection | undefined;
   private readonly ctdConverter: CtdToTemplateConverter;
   private readonly rtdConverter: RtdToTemplateConverter;
+  private readonly etdConverter: EtdToTemplateConverter;
   private readonly ptdConverter: PtdToTemplateConverter;
   private readonly remoteTemplateFetcher?: RemoteTemplateFetcher;
   private readonly catalogService?: CatalogService;
@@ -144,6 +162,8 @@ export class EventDeltaApplier {
     getConnection: () => EntityProviderConnection | undefined;
     ctdConverter: CtdToTemplateConverter;
     rtdConverter: RtdToTemplateConverter;
+    /** Defaults to a converter using `defaultOwner`. */
+    etdConverter?: EtdToTemplateConverter;
     ptdConverter: PtdToTemplateConverter;
     /** Resolves custom templates; shared with the provider. Undefined disables it. */
     remoteTemplateFetcher?: RemoteTemplateFetcher;
@@ -167,6 +187,9 @@ export class EventDeltaApplier {
     this.translatorContext = opts.translatorContext;
     this.ctdConverter = opts.ctdConverter;
     this.rtdConverter = opts.rtdConverter;
+    this.etdConverter =
+      opts.etdConverter ??
+      new EtdToTemplateConverter({ defaultOwner: opts.defaultOwner });
     this.ptdConverter = opts.ptdConverter;
     this.remoteTemplateFetcher = opts.remoteTemplateFetcher;
     this.getConnection = opts.getConnection;
@@ -374,7 +397,7 @@ export class EventDeltaApplier {
         )}`,
       );
     }
-    return res.data?.items?.[0] as NewWorkload | undefined;
+    return findMainWorkload(res.data?.items as NewWorkload[] | undefined);
   }
 
   private fetchEnvironment(
@@ -576,6 +599,41 @@ export class EventDeltaApplier {
     );
   }
 
+  private fetchEndpoint(client: OpenChoreoApiClient, ns: string, name: string) {
+    return this.fetchOne<NewEndpoint>(
+      client.GET(
+        '/api/v1/namespaces/{namespaceName}/endpoints/{endpointName}',
+        { params: { path: { namespaceName: ns, endpointName: name } } },
+      ) as any,
+      'endpoint',
+      `${ns}/${name}`,
+    );
+  }
+
+  private fetchEndpointType(
+    client: OpenChoreoApiClient,
+    ns: string,
+    name: string,
+  ) {
+    return this.fetchOne<NewEndpointType>(
+      client.GET('/api/v1/namespaces/{namespaceName}/endpointtypes/{etName}', {
+        params: { path: { namespaceName: ns, etName: name } },
+      }) as any,
+      'endpointtype',
+      `${ns}/${name}`,
+    );
+  }
+
+  private fetchClusterEndpointType(client: OpenChoreoApiClient, name: string) {
+    return this.fetchOne<NewClusterEndpointType>(
+      client.GET('/api/v1/clusterendpointtypes/{cetName}', {
+        params: { path: { cetName: name } },
+      }) as any,
+      'clusterendpointtype',
+      name,
+    );
+  }
+
   private fetchClusterProjectType(client: OpenChoreoApiClient, name: string) {
     return this.fetchOne<NewClusterProjectType>(
       client.GET('/api/v1/clusterprojecttypes/{cptName}', {
@@ -757,7 +815,11 @@ export class EventDeltaApplier {
       // Resolve the owning System *before* removing the component — once the
       // component entity is gone we can no longer read its `partOf` relation.
       const parentSystemRef = await this.findParentSystemRef(ns, name);
-      await this.removeEntityRefs([this.buildEntityRef('component', ns, name)]);
+      const releaseLineRefs = await this.findReleaseLineRefs(ns, name);
+      await this.removeEntityRefs([
+        this.buildEntityRef('component', ns, name),
+        ...releaseLineRefs,
+      ]);
       // Removing the component leaves the System's reverse `hasPart` relation
       // dangling: the System's denormalized relations are only recomputed when
       // it is itself re-processed, and the periodic full sync re-emits it
@@ -877,6 +939,18 @@ export class EventDeltaApplier {
 
     const workloadName = workload?.metadata?.name;
 
+    const releaseLineEntities = (
+      await this.fetchReleaseLines(client, ns, name)
+    ).map(line =>
+      translateNewReleaseLineToEntity(
+        line,
+        ns,
+        resolvedOwner,
+        this.translatorContext,
+        component,
+      ),
+    );
+
     const componentEntity = translateNewComponentToEntity(
       component,
       ns,
@@ -887,6 +961,7 @@ export class EventDeltaApplier {
       consumesApis,
       workloadName,
       buildComponentDependsOnRefs(resourceDependencies, ns),
+      releaseLineEntities.length > 0,
     );
 
     // API entities exist only because a Workload exposes schema-bearing
@@ -906,7 +981,171 @@ export class EventDeltaApplier {
           })
         : [];
 
-    await this.upsertEntities([componentEntity, ...apiEntities]);
+    await this.upsertEntities([
+      componentEntity,
+      ...apiEntities,
+      ...releaseLineEntities,
+    ]);
+  }
+
+  /**
+   * Refreshes a ReleaseLine entity, then its component, whose
+   * `has-release-lines` annotation follows its lines. The API serves release
+   * lines under their component, so the owning component is read from the
+   * catalog entity, or, for a line the catalog has not seen yet, found among
+   * the namespace's components.
+   */
+  private async refreshReleaseLine(ns: string, name: string): Promise<void> {
+    const client = await this.createApiClient();
+    const ref = this.buildEntityRef('releaseline', ns, name);
+    const known = await this.findReleaseLineComponent(ns, name);
+    const candidates = known
+      ? [known]
+      : await this.listReleaseLineComponents(client, ns);
+
+    for (const componentName of candidates) {
+      const line = await this.fetchOne<NewReleaseLine>(
+        client.GET(
+          '/api/v1/namespaces/{namespaceName}/components/{componentName}/releaselines/{releaseLineName}',
+          {
+            params: {
+              path: {
+                namespaceName: ns,
+                componentName,
+                releaseLineName: name,
+              },
+            },
+          },
+        ) as any,
+        'releaseline',
+        `${ns}/${componentName}/${name}`,
+      );
+      if (line) {
+        const component = await this.fetchComponent(client, ns, componentName);
+        const owner = component
+          ? resolveComponentOwner(component, undefined, this.defaultOwner)
+          : this.defaultOwner;
+        await this.upsertEntities([
+          translateNewReleaseLineToEntity(
+            line,
+            ns,
+            owner,
+            this.translatorContext,
+            component,
+          ),
+        ]);
+        if (!known) {
+          await this.refreshComponent(ns, componentName);
+        }
+        return;
+      }
+    }
+    await this.removeEntityRefs([ref]);
+    if (known) {
+      await this.refreshComponent(ns, known);
+    }
+  }
+
+  private async fetchReleaseLines(
+    client: OpenChoreoApiClient,
+    ns: string,
+    componentName: string,
+  ): Promise<NewReleaseLine[]> {
+    const res = await client.GET(
+      '/api/v1/namespaces/{namespaceName}/components/{componentName}/releaselines',
+      {
+        params: {
+          path: { namespaceName: ns, componentName },
+          query: { limit: 100 },
+        },
+      },
+    );
+    if (res.error) {
+      throw new Error(
+        `Failed to fetch release lines for component ${ns}/${componentName}`,
+      );
+    }
+    return withoutMainReleaseLine(res.data?.items ?? []);
+  }
+
+  /** The namespace's components, any of which may own a new release line. */
+  private async listReleaseLineComponents(
+    client: OpenChoreoApiClient,
+    ns: string,
+  ): Promise<string[]> {
+    const res = await client.GET(
+      '/api/v1/namespaces/{namespaceName}/components',
+      {
+        params: { path: { namespaceName: ns }, query: { limit: 100 } },
+      },
+    );
+    if (res.error) {
+      throw new Error(`Failed to fetch components for namespace ${ns}`);
+    }
+    return (res.data?.items ?? []).map(component => component.metadata.name);
+  }
+
+  /** The component a ReleaseLine entity in the catalog belongs to. */
+  private async findReleaseLineComponent(
+    ns: string,
+    name: string,
+  ): Promise<string | undefined> {
+    if (!this.catalogService || !this.auth) {
+      return undefined;
+    }
+    const credentials = await this.auth.getOwnServiceCredentials();
+    const entity = await this.catalogService.getEntityByRef(
+      this.buildEntityRef('releaseline', ns, name),
+      { credentials },
+    );
+    return entity?.metadata.annotations?.[CHOREO_ANNOTATIONS.COMPONENT];
+  }
+
+  /**
+   * Refs of the ReleaseLine entities in the catalog that belong to a component
+   * the catalog knows to have release lines.
+   */
+  private async findReleaseLineRefs(
+    ns: string,
+    componentName: string,
+  ): Promise<string[]> {
+    if (!this.catalogService || !this.auth) {
+      return [];
+    }
+    try {
+      const credentials = await this.auth.getOwnServiceCredentials();
+      const component = await this.catalogService.getEntityByRef(
+        this.buildEntityRef('component', ns, componentName),
+        { credentials },
+      );
+      if (
+        component?.metadata.annotations?.[
+          CHOREO_ANNOTATIONS.HAS_RELEASE_LINES
+        ] !== 'true'
+      ) {
+        return [];
+      }
+      const { items } = await this.catalogService.getEntities(
+        {
+          filter: {
+            kind: 'ReleaseLine',
+            'metadata.namespace': ns,
+            [`metadata.annotations.${CHOREO_ANNOTATIONS.COMPONENT}`]:
+              componentName,
+          },
+          fields: ['metadata.name'],
+        },
+        { credentials },
+      );
+      return items.map(item =>
+        this.buildEntityRef('releaseline', ns, item.metadata.name),
+      );
+    } catch (err) {
+      this.logger.warn(
+        `Could not resolve release lines of component ${ns}/${componentName}: ${err}`,
+      );
+      return [];
+    }
   }
 
   private async refreshEnvironment(ns: string, name: string): Promise<void> {
@@ -1453,6 +1692,92 @@ export class EventDeltaApplier {
     ]);
   }
 
+  /**
+   * Refresh an Endpoint and the API entity carrying its schema. The API
+   * entity's name is derived from the Endpoint name, so it is removed by
+   * ref both when the Endpoint is deleted and when it no longer declares a
+   * schema.
+   */
+  private async refreshEndpoint(ns: string, name: string): Promise<void> {
+    const client = await this.createApiClient();
+    const endpoint = await this.fetchEndpoint(client, ns, name);
+    const apiRef = this.buildEntityRef('api', ns, endpointApiEntityName(name));
+    if (!endpoint) {
+      await this.removeEntityRefs([
+        this.buildEntityRef('endpoint', ns, name),
+        apiRef,
+      ]);
+      return;
+    }
+    const entities = translateNewEndpointToEntities(
+      endpoint,
+      ns,
+      this.translatorContext,
+    );
+    await this.upsertEntities(entities);
+    if (!entities.some(e => e.kind === 'API')) {
+      await this.removeEntityRefs([apiRef]);
+    }
+  }
+
+  private async refreshEndpointType(ns: string, name: string): Promise<void> {
+    const client = await this.createApiClient();
+    const et = await this.fetchEndpointType(client, ns, name);
+    if (!et) {
+      await this.removeEntityRefs([
+        this.buildEntityRef('endpointtype', ns, name),
+        this.buildEntityRef('template', ns, endpointTemplateName(name)),
+      ]);
+      return;
+    }
+    const template = await buildEndpointTypeTemplate({
+      client,
+      converter: this.etdConverter,
+      type: et,
+      namespaceName: ns,
+      locationKey: this.locationKey(),
+      logger: this.logger,
+    });
+    await this.upsertEntities([
+      translateNewEndpointTypeToEntity(
+        et,
+        ns,
+        this.translatorContext,
+      ) as Entity,
+      ...(template ? [template] : []),
+    ]);
+  }
+
+  private async refreshClusterEndpointType(name: string): Promise<void> {
+    const client = await this.createApiClient();
+    const cet = await this.fetchClusterEndpointType(client, name);
+    if (!cet) {
+      await this.removeEntityRefs([
+        this.buildEntityRef('clusterendpointtype', 'openchoreo-cluster', name),
+        this.buildEntityRef(
+          'template',
+          'openchoreo-cluster',
+          endpointTemplateName(name),
+        ),
+      ]);
+      return;
+    }
+    const template = await buildEndpointTypeTemplate({
+      client,
+      converter: this.etdConverter,
+      type: cet,
+      locationKey: this.locationKey(),
+      logger: this.logger,
+    });
+    await this.upsertEntities([
+      translateNewClusterEndpointTypeToEntity(
+        cet,
+        this.translatorContext,
+      ) as Entity,
+      ...(template ? [template] : []),
+    ]);
+  }
+
   private async refreshWorkflow(ns: string, name: string): Promise<void> {
     const client = await this.createApiClient();
     const wf = await this.fetchWorkflow(client, ns, name);
@@ -1725,6 +2050,15 @@ export class EventDeltaApplier {
       case 'resource':
         await this.refreshResource(ns, name);
         return;
+      case 'releaseline':
+        await this.refreshReleaseLine(ns, name);
+        return;
+      case 'endpoint':
+        await this.refreshEndpoint(ns, name);
+        return;
+      case 'endpointtype':
+        await this.refreshEndpointType(ns, name);
+        return;
       case 'workflow':
         await this.refreshWorkflow(ns, name);
         return;
@@ -1733,6 +2067,9 @@ export class EventDeltaApplier {
         return;
       case 'clusterresourcetype':
         await this.refreshClusterResourceType(name);
+        return;
+      case 'clusterendpointtype':
+        await this.refreshClusterEndpointType(name);
         return;
       case 'clusterprojecttype':
         await this.refreshClusterProjectType(name);
