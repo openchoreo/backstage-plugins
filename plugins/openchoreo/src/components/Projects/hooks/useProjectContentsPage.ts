@@ -79,6 +79,12 @@ export interface ProjectContentsPageParams {
    * current page in place (e.g. after a component is marked for deletion).
    */
   refreshToken?: number;
+  /**
+   * Poll the catalog page at this interval (ms), e.g. while a row is being
+   * deleted; `false` or omitted disables polling. Deployment status re-runs
+   * whenever the set of rows changes.
+   */
+  pollInterval?: number | false;
 }
 
 export interface ProjectContentsPageResult {
@@ -278,6 +284,7 @@ export function useProjectContentsPage(
     cursor,
     limit,
     refreshToken,
+    pollInterval = false,
   } = params;
   const project = systemEntity.metadata.name;
   const namespace =
@@ -331,7 +338,11 @@ export function useProjectContentsPage(
         nextCursor: response.pageInfo.nextCursor,
       };
     },
-    { enabled: canFetchPage, keepPreviousData: true },
+    {
+      enabled: canFetchPage,
+      keepPreviousData: true,
+      refetchInterval: pollInterval,
+    },
   );
 
   const baseItems = useMemo(
