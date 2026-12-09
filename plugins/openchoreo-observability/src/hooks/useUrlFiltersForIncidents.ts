@@ -7,10 +7,13 @@ import { parseUrlTimeRange, writeUrlTimeRange } from '../utils/urlTimeRange';
 
 interface UseUrlFiltersForIncidentsOptions {
   environments: Environment[];
+  /** Time range used when the URL has none (defaults to '10m') */
+  defaultTimeRange?: string;
 }
 
 export function useUrlFiltersForIncidents({
   environments,
+  defaultTimeRange,
 }: UseUrlFiltersForIncidentsOptions): {
   filters: IncidentsFilters;
   updateFilters: (newFilters: Partial<IncidentsFilters>) => void;
@@ -20,8 +23,10 @@ export function useUrlFiltersForIncidents({
 
   const filters = useMemo<IncidentsFilters>(() => {
     const envName = searchParams.get('env');
-    const { timeRange, customStartTime, customEndTime } =
-      parseUrlTimeRange(searchParams);
+    const { timeRange, customStartTime, customEndTime } = parseUrlTimeRange(
+      searchParams,
+      defaultTimeRange,
+    );
     const rawSortOrder = searchParams.get('sort');
     const sortOrder: 'asc' | 'desc' =
       rawSortOrder === 'asc' || rawSortOrder === 'desc' ? rawSortOrder : 'desc';
@@ -47,7 +52,7 @@ export function useUrlFiltersForIncidents({
       status: status.length > 0 ? status : undefined,
       searchQuery,
     };
-  }, [searchParams, environments]);
+  }, [searchParams, environments, defaultTimeRange]);
 
   useAutoSelectFirstEnvironment(environments, searchParams, setSearchParams);
 
@@ -63,7 +68,7 @@ export function useUrlFiltersForIncidents({
         }
       }
 
-      writeUrlTimeRange(newParams, newFilters);
+      writeUrlTimeRange(newParams, newFilters, defaultTimeRange);
 
       if (newFilters.sortOrder !== undefined) {
         if (newFilters.sortOrder === 'desc') {
@@ -99,7 +104,7 @@ export function useUrlFiltersForIncidents({
 
       setSearchParams(newParams, { replace: true });
     },
-    [searchParams, setSearchParams],
+    [searchParams, setSearchParams, defaultTimeRange],
   );
 
   const resetFilters = useCallback(() => {
