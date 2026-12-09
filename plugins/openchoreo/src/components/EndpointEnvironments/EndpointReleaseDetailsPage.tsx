@@ -85,18 +85,20 @@ export const EndpointReleaseDetailsPage = ({
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const cancelledRef = useRef(false);
+  // Numbers each load; only the latest may write state. Loads overlap when
+  // the environment changes mid-load or a refresh meets a poll, and can
+  // finish out of order. Unmounting bumps it too, so no load writes after.
+  const latestLoadRef = useRef(0);
 
-  useEffect(() => {
-    cancelledRef.current = false;
-    return () => {
-      cancelledRef.current = true;
-    };
-  }, []);
+  useEffect(
+    () => () => {
+      latestLoadRef.current += 1;
+    },
+    [],
+  );
 
-  // Loads the environment's binding, then the tree its releases deploy.
-  // Throws on failure so each caller decides how to surface it.
-  const load = useCallback(async () => {
+  // Fetches the environment's binding, then the tree its releases deploy.
+  const fetchData = useCallback(async () => {
     const envs = await client.fetchEndpointEnvironmentInfo(entity);
     const match =
       (envs ?? []).find(e => envResourceName(e) === envName) ?? null;
@@ -107,55 +109,53 @@ export const EndpointReleaseDetailsPage = ({
             match.bindingName,
           )) as ResourceTreeData | undefined)
         : undefined;
-    if (cancelledRef.current) return;
-    setEnv(match);
-    setTree(nextTree ?? EMPTY_TREE);
-    setError(null);
+    return { match, nextTree: nextTree ?? EMPTY_TREE };
   }, [client, entity, envName, namespaceName]);
 
-  const loadWithState = useCallback(async () => {
-    setLoading(true);
-    try {
-      await load();
-    } catch (err) {
-      if (!cancelledRef.current) {
+  // `initial` shows the spinner, `refresh` the refresh indicator. A failed
+  // `poll` keeps the last good tree instead of showing an error.
+  const load = useCallback(
+    async (mode: 'initial' | 'refresh' | 'poll') => {
+      latestLoadRef.current += 1;
+      const loadId = latestLoadRef.current;
+      const isLatest = () => latestLoadRef.current === loadId;
+      if (mode === 'initial') setLoading(true);
+      if (mode === 'refresh') setRefreshing(true);
+      try {
+        const { match, nextTree } = await fetchData();
+        if (!isLatest()) return;
+        setEnv(match);
+        setTree(nextTree);
+        setError(null);
+      } catch (err) {
+        if (!isLatest() || mode === 'poll') return;
         setError(
           isForbiddenError(err) ? FORBIDDEN_MESSAGE : getErrorMessage(err),
         );
+      } finally {
+        // The latest load clears both flags, including ones an earlier,
+        // superseded load set.
+        if (isLatest()) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
-    } finally {
-      if (!cancelledRef.current) setLoading(false);
-    }
-  }, [load]);
+    },
+    [fetchData],
+  );
 
   useEffect(() => {
-    void loadWithState();
-  }, [loadWithState]);
+    void load('initial');
+  }, [load]);
 
-  // Background polling keeps the last good tree on a failed poll.
   const poll = useCallback(() => {
-    void load().catch(() => undefined);
+    void load('poll');
   }, [load]);
   useEnvironmentPolling(Boolean(env?.bindingName), poll);
 
-  const handleRefresh = useCallback(async () => {
-    setRefreshing(true);
-    try {
-      await load();
-    } catch (err) {
-      if (!cancelledRef.current) {
-        setError(
-          isForbiddenError(err) ? FORBIDDEN_MESSAGE : getErrorMessage(err),
-        );
-      }
-    } finally {
-      if (!cancelledRef.current) setRefreshing(false);
-    }
-  }, [load]);
-
   const actions = error ? (
     <Button
-      onClick={() => void loadWithState()}
+      onClick={() => void load('initial')}
       color="primary"
       variant="outlined"
     >
@@ -199,7 +199,7 @@ export const EndpointReleaseDetailsPage = ({
         releaseBindingData={endpointBindingData(env)}
         namespaceName={namespaceName}
         releaseBindingName={env.bindingName}
-        onRefresh={() => void handleRefresh()}
+        onRefresh={() => void load('refresh')}
         isRefreshing={refreshing}
         bindingKind="EndpointReleaseBinding"
       />

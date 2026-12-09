@@ -185,6 +185,106 @@ describe('EndpointReleaseDetailsPage', () => {
     }
   });
 
+  it("keeps the new environment's tree when the old one's load finishes last", async () => {
+    const staging: EndpointEnvironment = {
+      name: 'Staging',
+      resourceName: 'staging',
+      bindingName: 'orders-api-staging',
+      endpointRelease: 'orders-api-abc',
+      status: 'Ready',
+    };
+    const stagingTree = {
+      renderedReleases: [
+        { name: 'orders-api-staging', targetPlane: 'dataplane', nodes: [] },
+      ],
+    };
+    let resolveDevTree: (value: unknown) => void = () => {};
+    const mockClient = createMockOpenChoreoClient();
+    mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([dev, staging]);
+    mockClient.fetchEndpointResourceTree.mockImplementation(
+      (_ns: string, binding: string) =>
+        binding === 'orders-api-development'
+          ? new Promise(resolve => {
+              resolveDevTree = resolve;
+            })
+          : Promise.resolve(stagingTree),
+    );
+
+    const { rerender } = renderPage(mockClient, 'development');
+    await waitFor(() =>
+      expect(mockClient.fetchEndpointResourceTree).toHaveBeenCalledTimes(1),
+    );
+    rerender(
+      <TestApiProvider apis={[[openChoreoClientApiRef, mockClient]]}>
+        <EndpointReleaseDetailsPage envName="staging" onBack={() => {}} />
+      </TestApiProvider>,
+    );
+    await screen.findByTestId('tree-view');
+
+    await act(async () => {
+      resolveDevTree(tree);
+    });
+
+    expect(screen.getByText('Staging')).toBeInTheDocument();
+    expect(mockTreeView).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        resourceTreeData: stagingTree,
+        releaseBindingName: 'orders-api-staging',
+      }),
+    );
+  });
+
+  it('keeps the latest refresh when an earlier one finishes last', async () => {
+    const mockClient = createMockOpenChoreoClient();
+    mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([dev]);
+    mockClient.fetchEndpointResourceTree.mockResolvedValue(tree);
+
+    renderPage(mockClient, 'development');
+    await screen.findByTestId('tree-view');
+
+    let resolveFirst: (value: unknown) => void = () => {};
+    const stale = { renderedReleases: [] };
+    const latest = {
+      renderedReleases: [
+        { name: 'orders-api-latest', targetPlane: 'dataplane', nodes: [] },
+      ],
+    };
+    mockClient.fetchEndpointResourceTree
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveFirst = resolve;
+          }),
+      )
+      .mockResolvedValueOnce(latest);
+
+    await act(async () => {
+      mockTreeView.mock.lastCall[0].onRefresh();
+    });
+    await act(async () => {
+      mockTreeView.mock.lastCall[0].onRefresh();
+    });
+    await waitFor(() =>
+      expect(mockTreeView).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          resourceTreeData: latest,
+          isRefreshing: false,
+        }),
+      ),
+    );
+
+    await act(async () => {
+      resolveFirst(stale);
+    });
+
+    expect(mockTreeView).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        resourceTreeData: latest,
+        isRefreshing: false,
+      }),
+    );
+  });
+
   it('shows a permission error, and loads again on retry', async () => {
     const mockClient = createMockOpenChoreoClient();
     mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([dev]);
