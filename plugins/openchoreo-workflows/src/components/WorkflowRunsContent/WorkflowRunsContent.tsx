@@ -8,6 +8,7 @@ import {
   StructuredMetadataTable,
 } from '@backstage/core-components';
 import { useApi } from '@backstage/core-plugin-api';
+import { WorkflowRunConditionsCard } from '../WorkflowRunDetailsPage/WorkflowRunConditionsCard';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import {
   Alert,
@@ -675,6 +676,10 @@ const RunDetailView = ({
             <InfoCard title="Run Details">
               <StructuredMetadataTable metadata={metadata} />
             </InfoCard>
+            <WorkflowRunConditionsCard
+              conditions={run.conditions}
+              className={classes.section}
+            />
             {run.parameters && Object.keys(run.parameters).length > 0 && (
               <Box className={classes.section}>
                 <InfoCard title="Parameters">
