@@ -192,4 +192,40 @@ describe('RunMetadataContent', () => {
 
     expect(screen.getByText('build-42')).toBeInTheDocument();
   });
+
+  it('renders workflow run conditions table when conditions are present', () => {
+    mockUseWorkflowRun.mockReturnValue({
+      workflowRun: {
+        ...baseBuild,
+        conditions: [
+          {
+            type: 'WorkflowCompleted',
+            status: 'False',
+            reason: 'ParameterResolutionFailed',
+            message: 'missing parameter foo',
+            lastTransitionTime: '2024-06-01T10:01:00Z',
+          },
+          {
+            type: 'WorkflowRunning',
+            status: 'True',
+            reason: 'Running',
+          },
+          {
+            type: 'WorkflowQueued',
+            status: 'Unknown',
+          },
+        ],
+      },
+      loading: false,
+      error: null,
+    });
+
+    renderContent();
+
+    expect(screen.getByText('WorkflowCompleted')).toBeInTheDocument();
+    expect(screen.getByText('ParameterResolutionFailed')).toBeInTheDocument();
+    expect(screen.getByText('missing parameter foo')).toBeInTheDocument();
+    expect(screen.getByText('WorkflowRunning')).toBeInTheDocument();
+    expect(screen.getByText('WorkflowQueued')).toBeInTheDocument();
+  });
 });
