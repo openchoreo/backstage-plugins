@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { TestApiProvider } from '@backstage/test-utils';
+import { ResponseError } from '@backstage/errors';
 import {
   createMockOpenChoreoClient,
   type MockOpenChoreoClient,
@@ -183,6 +184,108 @@ describe('EndpointReleaseDetailsPage', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('keeps the tree and polling when a poll briefly loses the binding', async () => {
+    jest.useFakeTimers();
+    try {
+      const mockClient = createMockOpenChoreoClient();
+      mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([dev]);
+      mockClient.fetchEndpointResourceTree.mockResolvedValue(tree);
+
+      renderPage(mockClient, 'development');
+      await screen.findByTestId('tree-view');
+
+      // The backend reads a failed binding list as no bindings.
+      mockClient.fetchEndpointEnvironmentInfo.mockResolvedValueOnce([
+        { ...dev, bindingName: undefined, endpointRelease: undefined },
+      ]);
+      const polled = { renderedReleases: [] };
+      mockClient.fetchEndpointResourceTree.mockResolvedValueOnce(polled);
+      await act(async () => {
+        jest.advanceTimersByTime(10_000);
+      });
+
+      expect(mockClient.fetchEndpointResourceTree).toHaveBeenLastCalledWith(
+        'ns-1',
+        'orders-api-development',
+      );
+      expect(mockTreeView).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          resourceTreeData: polled,
+          releaseBindingName: 'orders-api-development',
+        }),
+      );
+
+      // Polling carries on.
+      await act(async () => {
+        jest.advanceTimersByTime(10_000);
+      });
+      expect(mockClient.fetchEndpointEnvironmentInfo).toHaveBeenCalledTimes(3);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('shows the endpoint as undeployed when a poll finds its binding gone', async () => {
+    jest.useFakeTimers();
+    try {
+      const mockClient = createMockOpenChoreoClient();
+      mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([dev]);
+      mockClient.fetchEndpointResourceTree.mockResolvedValue(tree);
+
+      renderPage(mockClient, 'development');
+      await screen.findByTestId('tree-view');
+
+      mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([
+        { ...dev, bindingName: undefined, endpointRelease: undefined },
+      ]);
+      mockClient.fetchEndpointResourceTree.mockRejectedValue(
+        await ResponseError.fromResponse(
+          new Response('not found', { status: 404 }),
+        ),
+      );
+      await act(async () => {
+        jest.advanceTimersByTime(10_000);
+      });
+
+      expect(
+        screen.getByText("The endpoint isn't deployed to this environment"),
+      ).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps the tree when a refresh briefly loses the binding', async () => {
+    const mockClient = createMockOpenChoreoClient();
+    mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([dev]);
+    mockClient.fetchEndpointResourceTree.mockResolvedValue(tree);
+
+    renderPage(mockClient, 'development');
+    await screen.findByTestId('tree-view');
+
+    mockClient.fetchEndpointEnvironmentInfo.mockResolvedValueOnce([
+      { ...dev, bindingName: undefined, endpointRelease: undefined },
+    ]);
+    await act(async () => {
+      mockTreeView.mock.lastCall[0].onRefresh();
+    });
+
+    await waitFor(() =>
+      expect(mockClient.fetchEndpointResourceTree).toHaveBeenCalledTimes(2),
+    );
+    expect(screen.getByTestId('tree-view')).toBeInTheDocument();
+    expect(
+      screen.queryByText("The endpoint isn't deployed to this environment"),
+    ).not.toBeInTheDocument();
+    expect(mockTreeView).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        resourceTreeData: tree,
+        releaseBindingName: 'orders-api-development',
+        isRefreshing: false,
+      }),
+    );
   });
 
   it('skips polls while a slow refresh is pending, then shows its tree', async () => {

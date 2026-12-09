@@ -9,7 +9,11 @@ import {
   openChoreoClientApiRef,
   type EndpointEnvironment,
 } from '../../api/OpenChoreoClientApi';
-import { isForbiddenError, getErrorMessage } from '../../utils/errorUtils';
+import {
+  isForbiddenError,
+  isNotFoundError,
+  getErrorMessage,
+} from '../../utils/errorUtils';
 import { useEnvironmentPolling } from '../Environments/hooks';
 import { ResourceTreeView } from '../Environments/ReleaseDataRenderer/ResourceTreeView';
 import type { ResourceTreeData } from '../Environments/ReleaseDataRenderer/types';
@@ -92,6 +96,8 @@ export const EndpointReleaseDetailsPage = ({
   // Loads still running. A poll tick skips while any is, so a poll never
   // replaces a slow load or one for a newly picked environment.
   const pendingLoadsRef = useRef(0);
+  // The environment on screen, for a load to compare its result with.
+  const shownEnvRef = useRef<EndpointEnvironment | null>(null);
 
   useEffect(
     () => () => {
@@ -101,19 +107,38 @@ export const EndpointReleaseDetailsPage = ({
   );
 
   // Fetches the environment's binding, then the tree its releases deploy.
-  const fetchData = useCallback(async () => {
-    const envs = await client.fetchEndpointEnvironmentInfo(entity);
-    const match =
-      (envs ?? []).find(e => envResourceName(e) === envName) ?? null;
-    const nextTree =
-      match?.bindingName && namespaceName
-        ? ((await client.fetchEndpointResourceTree(
+  // `shown` is this environment as the page already shows it, if it does.
+  const fetchData = useCallback(
+    async (shown: EndpointEnvironment | null) => {
+      const envs = await client.fetchEndpointEnvironmentInfo(entity);
+      const match =
+        (envs ?? []).find(e => envResourceName(e) === envName) ?? null;
+      if (match?.bindingName && namespaceName) {
+        const nextTree = (await client.fetchEndpointResourceTree(
+          namespaceName,
+          match.bindingName,
+        )) as ResourceTreeData | undefined;
+        return { match, nextTree: nextTree ?? EMPTY_TREE };
+      }
+      // The environment list reads a failed binding list as no bindings, so
+      // "not deployed" may only mean OpenChoreo had an error. Ask for the
+      // shown binding's tree: only a 404 means it's gone. Otherwise keep the
+      // shown environment, so the page and its polling carry on.
+      if (shown?.bindingName && namespaceName) {
+        try {
+          const nextTree = (await client.fetchEndpointResourceTree(
             namespaceName,
-            match.bindingName,
-          )) as ResourceTreeData | undefined)
-        : undefined;
-    return { match, nextTree: nextTree ?? EMPTY_TREE };
-  }, [client, entity, envName, namespaceName]);
+            shown.bindingName,
+          )) as ResourceTreeData | undefined;
+          return { match: shown, nextTree: nextTree ?? EMPTY_TREE };
+        } catch (err) {
+          if (!isNotFoundError(err)) throw err;
+        }
+      }
+      return { match, nextTree: EMPTY_TREE };
+    },
+    [client, entity, envName, namespaceName],
+  );
 
   // `initial` shows the spinner, `refresh` the refresh indicator. A failed
   // `poll` keeps the last good tree instead of showing an error.
@@ -126,9 +151,19 @@ export const EndpointReleaseDetailsPage = ({
       const isLatest = () => latestLoadRef.current === loadId;
       if (mode === 'initial') setLoading(true);
       if (mode === 'refresh') setRefreshing(true);
+      // A refresh or poll checks a vanished binding against the shown one.
+      // An initial load (first, retry, or a new environment) takes the
+      // list's answer.
+      const shown =
+        mode !== 'initial' &&
+        shownEnvRef.current &&
+        envResourceName(shownEnvRef.current) === envName
+          ? shownEnvRef.current
+          : null;
       try {
-        const { match, nextTree } = await fetchData();
+        const { match, nextTree } = await fetchData(shown);
         if (!isLatest()) return;
+        shownEnvRef.current = match;
         setEnv(match);
         setTree(nextTree);
         setError(null);
@@ -147,7 +182,7 @@ export const EndpointReleaseDetailsPage = ({
         }
       }
     },
-    [fetchData],
+    [fetchData, envName],
   );
 
   useEffect(() => {
