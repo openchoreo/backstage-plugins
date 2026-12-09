@@ -30,7 +30,7 @@ type WorkflowRunStatusResponse = ComponentWorkflowRunStatusResponse;
  * definitively done and we never return an in-progress status, even if
  * the K8s conditions are stale (e.g. controller hasn't reconciled yet).
  */
-function deriveWorkflowRunStatus(run: any): string {
+export function deriveWorkflowRunStatus(run: any): string {
   const completedCondition = (run.status?.conditions ?? []).find(
     (c: any) => c.type === 'WorkflowCompleted',
   );

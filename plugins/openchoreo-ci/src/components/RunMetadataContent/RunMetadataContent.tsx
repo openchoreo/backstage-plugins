@@ -366,10 +366,16 @@ export const RunMetadataContent = ({
                           <Chip
                             label={condition.status}
                             size="small"
-                            style={{
-                              backgroundColor: condition.status === 'True' ? '#e6f4ea' : condition.status === 'False' ? '#fce8e6' : '#e8f0fe',
-                              color: condition.status === 'True' ? '#137333' : condition.status === 'False' ? '#c5221f' : '#1967d2',
-                            }}
+                            style={
+                              condition.status === 'True'
+                                ? { backgroundColor: '#e6f4ea', color: '#137333' }
+                                : ({
+                                    False: { backgroundColor: '#fce8e6', color: '#c5221f' },
+                                  }[condition.status] ?? {
+                                    backgroundColor: '#e8f0fe',
+                                    color: '#1967d2',
+                                  })
+                            }
                           />
                         </TableCell>
                         <TableCell>
