@@ -185,6 +185,108 @@ describe('EndpointReleaseDetailsPage', () => {
     }
   });
 
+  it('skips polls while a slow refresh is pending, then shows its tree', async () => {
+    jest.useFakeTimers();
+    try {
+      const mockClient = createMockOpenChoreoClient();
+      mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([dev]);
+      mockClient.fetchEndpointResourceTree.mockResolvedValue(tree);
+
+      renderPage(mockClient, 'development');
+      await screen.findByTestId('tree-view');
+
+      let resolveRefresh: (value: unknown) => void = () => {};
+      mockClient.fetchEndpointResourceTree.mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveRefresh = resolve;
+          }),
+      );
+      await act(async () => {
+        mockTreeView.mock.lastCall[0].onRefresh();
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(30_000);
+      });
+
+      // Three poll ticks passed; none started a load over the refresh.
+      expect(mockClient.fetchEndpointResourceTree).toHaveBeenCalledTimes(2);
+
+      const refreshed = { renderedReleases: [] };
+      await act(async () => {
+        resolveRefresh(refreshed);
+      });
+      expect(mockTreeView).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          resourceTreeData: refreshed,
+          isRefreshing: false,
+        }),
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("skips polls while a new environment's load is pending", async () => {
+    jest.useFakeTimers();
+    try {
+      const staging: EndpointEnvironment = {
+        name: 'Staging',
+        resourceName: 'staging',
+        bindingName: 'orders-api-staging',
+        status: 'Ready',
+      };
+      const stagingTree = {
+        renderedReleases: [
+          { name: 'orders-api-staging', targetPlane: 'dataplane', nodes: [] },
+        ],
+      };
+      let resolveStaging: (value: unknown) => void = () => {};
+      const mockClient = createMockOpenChoreoClient();
+      mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([dev, staging]);
+      mockClient.fetchEndpointResourceTree.mockImplementation(
+        (_ns: string, binding: string) =>
+          binding === 'orders-api-staging'
+            ? new Promise(resolve => {
+                resolveStaging = resolve;
+              })
+            : Promise.resolve(tree),
+      );
+
+      const { rerender } = renderPage(mockClient, 'development');
+      await screen.findByTestId('tree-view');
+      await act(async () => {
+        rerender(
+          <TestApiProvider apis={[[openChoreoClientApiRef, mockClient]]}>
+            <EndpointReleaseDetailsPage envName="staging" onBack={() => {}} />
+          </TestApiProvider>,
+        );
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(10_000);
+      });
+
+      // The poll skipped, so the page still waits for staging instead of
+      // showing development's tree.
+      expect(mockClient.fetchEndpointResourceTree).toHaveBeenCalledTimes(2);
+      expect(
+        screen.getByText('Loading Kubernetes artifacts...'),
+      ).toBeInTheDocument();
+
+      await act(async () => {
+        resolveStaging(stagingTree);
+      });
+      expect(mockTreeView).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          resourceTreeData: stagingTree,
+          releaseBindingName: 'orders-api-staging',
+        }),
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("keeps the new environment's tree when the old one's load finishes last", async () => {
     const staging: EndpointEnvironment = {
       name: 'Staging',

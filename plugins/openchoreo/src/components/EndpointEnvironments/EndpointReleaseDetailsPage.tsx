@@ -89,6 +89,9 @@ export const EndpointReleaseDetailsPage = ({
   // the environment changes mid-load or a refresh meets a poll, and can
   // finish out of order. Unmounting bumps it too, so no load writes after.
   const latestLoadRef = useRef(0);
+  // Loads still running. A poll tick skips while any is, so a poll never
+  // replaces a slow load or one for a newly picked environment.
+  const pendingLoadsRef = useRef(0);
 
   useEffect(
     () => () => {
@@ -116,6 +119,8 @@ export const EndpointReleaseDetailsPage = ({
   // `poll` keeps the last good tree instead of showing an error.
   const load = useCallback(
     async (mode: 'initial' | 'refresh' | 'poll') => {
+      if (mode === 'poll' && pendingLoadsRef.current > 0) return;
+      pendingLoadsRef.current += 1;
       latestLoadRef.current += 1;
       const loadId = latestLoadRef.current;
       const isLatest = () => latestLoadRef.current === loadId;
@@ -133,6 +138,7 @@ export const EndpointReleaseDetailsPage = ({
           isForbiddenError(err) ? FORBIDDEN_MESSAGE : getErrorMessage(err),
         );
       } finally {
+        pendingLoadsRef.current -= 1;
         // The latest load clears both flags, including ones an earlier,
         // superseded load set.
         if (isLatest()) {
