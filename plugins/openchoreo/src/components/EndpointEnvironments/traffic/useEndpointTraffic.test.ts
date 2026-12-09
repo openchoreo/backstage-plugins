@@ -76,4 +76,25 @@ describe('useEndpointTraffic', () => {
     expect(result.current.loading).toBe(false);
     expect(result.current.error).toBeNull();
   });
+
+  it('never shows an Endpoint shown before while the new one fails to load', async () => {
+    mockClient.fetchEndpointTraffic.mockImplementationOnce(async (e: Entity) =>
+      trafficOf(e.metadata.name),
+    );
+    const { result, rerender } = renderHook(
+      ({ entity }) => useEndpointTraffic(entity),
+      { initialProps: { entity: endpoint('orders') } },
+    );
+    await waitFor(() =>
+      expect(result.current.info?.backends[0].name).toBe('orders'),
+    );
+
+    mockClient.fetchEndpointTraffic.mockRejectedValueOnce(
+      new Error('unavailable'),
+    );
+    rerender({ entity: endpoint('payments') });
+    expect(result.current.info).toBeNull();
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.info).toBeNull();
+  });
 });

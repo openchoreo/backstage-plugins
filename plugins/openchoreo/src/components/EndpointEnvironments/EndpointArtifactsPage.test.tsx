@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { TestApiProvider } from '@backstage/test-utils';
 import { useApi } from '@backstage/core-plugin-api';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
@@ -172,6 +172,72 @@ describe('EndpointArtifactsPage', () => {
     ).toBeInTheDocument();
     expect(client.fetchEndpointEnvironmentInfo).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
+      'Development',
+    );
+  });
+
+  it('drops a load for the environment shown before', async () => {
+    let answerDev: (envs: unknown) => void = () => {};
+    const client = {
+      fetchEndpointResourceTree: jest
+        .fn()
+        .mockResolvedValue({ renderedReleases: [] }),
+      fetchEndpointEnvironmentInfo: jest
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise(resolve => {
+              answerDev = resolve;
+            }),
+        )
+        // Production's load never answers.
+        .mockImplementation(() => new Promise(() => {})),
+    };
+    const ToProduction = () => {
+      const navigate = useNavigate();
+      return (
+        <button onClick={() => navigate('/artifacts/production')}>
+          production
+        </button>
+      );
+    };
+    render(
+      <MemoryRouter initialEntries={['/artifacts/development']}>
+        <TestApiProvider apis={[[openChoreoClientApiRef, client as any]]}>
+          <EntityProvider entity={ENTITY}>
+            <ToProduction />
+            <Routes>
+              <Route
+                path="/artifacts/:envName"
+                element={<EndpointArtifactsPage />}
+              />
+            </Routes>
+          </EntityProvider>
+        </TestApiProvider>
+      </MemoryRouter>,
+    );
+    await waitFor(() =>
+      expect(client.fetchEndpointEnvironmentInfo).toHaveBeenCalledTimes(1),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'production' }));
+    await waitFor(() =>
+      expect(client.fetchEndpointEnvironmentInfo).toHaveBeenCalledTimes(2),
+    );
+    answerDev([
+      {
+        name: 'Development',
+        resourceName: 'development',
+        bindingName: 'trips-development',
+      },
+    ]);
+
+    await waitFor(() =>
+      expect(client.fetchEndpointResourceTree).toHaveBeenCalled(),
+    );
+    await new Promise(r => setTimeout(r, 0));
+    expect(screen.queryByText('binding trips-development')).toBeNull();
+    expect(screen.getByRole('heading', { level: 2 })).not.toHaveTextContent(
       'Development',
     );
   });

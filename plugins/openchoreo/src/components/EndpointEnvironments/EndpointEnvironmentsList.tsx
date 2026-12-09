@@ -205,19 +205,21 @@ export const EndpointEnvironmentsList = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { beginAwaitingNewRelease, awaitingNewRelease } = releaseAwait;
-  const { backendChange, baseline } =
+  const { backendChange, baseline, target } =
     (location.state as {
       backendChange?: EndpointBackendChange;
       baseline?: string | null;
+      target?: string;
     } | null) ?? {};
   useEffect(() => {
     if (!backendChange) return;
-    beginAwaitingNewRelease(backendChange, baseline);
+    beginAwaitingNewRelease(backendChange, baseline, target);
     handleSelectSetup();
     navigate('.', { replace: true, state: null });
   }, [
     backendChange,
     baseline,
+    target,
     beginAwaitingNewRelease,
     handleSelectSetup,
     navigate,

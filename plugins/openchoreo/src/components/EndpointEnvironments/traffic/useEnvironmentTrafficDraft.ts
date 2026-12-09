@@ -141,8 +141,8 @@ export function useEnvironmentTrafficDraft(entity: Entity, envName: string) {
     pinned,
   ]);
   const reset = useCallback(
-    () => client.setEnvironmentSplit(entity, envName, null),
-    [client, entity, envName],
+    () => client.setEnvironmentSplit(entity, envName, null, undefined, pinned),
+    [client, entity, envName, pinned],
   );
 
   return {

@@ -27,7 +27,10 @@ const keyOf = (e: Entity) => `${e.metadata.namespace}/${e.metadata.name}`;
 /** Reads an Endpoint's traffic: its backends and environments. */
 export function useEndpointTraffic(entity: Entity): EndpointTrafficState {
   const client = useApi(openChoreoClientApiRef);
-  const [info, setInfo] = useState<EndpointTrafficInfo | null>(null);
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    info: EndpointTrafficInfo;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
@@ -39,13 +42,14 @@ export function useEndpointTraffic(entity: Entity): EndpointTrafficState {
   const currentKey = useRef(keyOf(entity));
   currentKey.current = keyOf(entity);
   const refetch = useCallback(async () => {
-    if (keyOf(entity) !== currentKey.current) return;
+    const key = keyOf(entity);
+    if (key !== currentKey.current) return;
     const read = ++latest.current;
     setLoading(true);
     try {
       const next = await client.fetchEndpointTraffic(entity);
       if (read !== latest.current) return;
-      setInfo(next);
+      setLoaded({ key, info: next });
       setError(null);
     } catch (e) {
       if (read === latest.current) setError(e as Error);
@@ -58,6 +62,8 @@ export function useEndpointTraffic(entity: Entity): EndpointTrafficState {
     void refetch();
   }, [refetch]);
 
+  // Traffic read for another Endpoint is never shown for this one.
+  const info = loaded?.key === keyOf(entity) ? loaded.info : null;
   return { info, loading, error, refetch };
 }
 

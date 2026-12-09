@@ -34,6 +34,7 @@ import {
   splitProblem,
   trafficOf,
   uniqueBackendName,
+  valueIn,
   type BackendTraffic,
   type EndpointBackendMatch,
   type EndpointTrafficBackend,
@@ -302,8 +303,15 @@ export const BackendPage = ({
   /** Focus this backend's share field. */
   focusShare?: boolean;
   /** Leaves the page, with the saved change when there is one. */
-  /** `baseline` is null when the release before saving couldn't be read. */
-  onBack: (change?: EndpointBackendChange, baseline?: string | null) => void;
+  /**
+   * `baseline` is null when the release before saving couldn't be read;
+   * `target` is the release the save cut, when it saw one.
+   */
+  onBack: (
+    change?: EndpointBackendChange,
+    baseline?: string | null,
+    target?: string,
+  ) => void;
 }) => {
   const classes = useStyles();
   const { entity } = useEntity();
@@ -412,7 +420,7 @@ export const BackendPage = ({
       ? initialShares[n] ?? 0
       : 0;
   const shareValue = (b: EndpointTrafficBackend) =>
-    shareDraft[b.name] ?? String(baseShare(b.name));
+    valueIn(shareDraft, b.name) ?? String(baseShare(b.name));
   const shareFields: ShareDraft = Object.fromEntries(
     sharedAfter.map(b => [b.name, shareValue(b)]),
   );
@@ -456,16 +464,21 @@ export const BackendPage = ({
         .fetchEndpointEnvironmentInfo(entity)
         .then(envs => (envs.length > 0 ? envs[0].latestRelease : null))
         .catch(() => null);
-      const { backendName } = await client.saveEndpointBackend(entity, {
-        ...target,
-        traffic,
-        ...(existing && { editing: existing.name }),
-        ...(sharesChanged && { split }),
-      });
+      const { backendName, latestRelease } = await client.saveEndpointBackend(
+        entity,
+        {
+          ...target,
+          traffic,
+          ...(existing && { editing: existing.name }),
+          ...(sharesChanged && { split }),
+        },
+      );
       refresh?.();
       // Waiting for the backend to be listed and a new release cut covers
       // an edit too: the backend is listed already, so only the release counts.
-      guard.pass(() => onBack({ kind: 'add', backendName }, baseline));
+      guard.pass(() =>
+        onBack({ kind: 'add', backendName }, baseline, latestRelease),
+      );
     } catch (e: unknown) {
       setError(
         isForbiddenError(e)
@@ -713,11 +726,13 @@ export const BackendPageRoute = () => {
     <BackendPage
       editing={editing}
       focusShare={search.get('focus') === 'share'}
-      onBack={(change, baseline) =>
+      onBack={(change, baseline, target) =>
         navigate(editing ? '../..' : '..', {
           relative: 'path',
           // The Deploy tab waits for the release this change cuts.
-          state: change ? { backendChange: change, baseline } : undefined,
+          state: change
+            ? { backendChange: change, baseline, target }
+            : undefined,
         })
       }
     />

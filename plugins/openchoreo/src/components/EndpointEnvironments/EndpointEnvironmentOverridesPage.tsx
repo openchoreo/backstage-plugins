@@ -380,6 +380,7 @@ export const EndpointEnvironmentOverridesPage = ({
     try {
       if (hasActualOverrides) {
         await persist({});
+        setOverrides({});
         setInitialOverrides({});
         setHasActualOverrides(false);
       }

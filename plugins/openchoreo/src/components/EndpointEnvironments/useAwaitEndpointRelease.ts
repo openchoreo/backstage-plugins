@@ -66,11 +66,14 @@ export function useAwaitEndpointRelease({
    * `baseline` is the latest release before the change, when the caller
    * saved it elsewhere; otherwise the one reported now. Null when the caller
    * couldn't read it: the first release reported then becomes the baseline,
-   * so the wait never ends on a release from before the change.
+   * so the wait never ends on a release from before the change. `target` is
+   * the release the change cut, when the save saw it; reporting it ends the
+   * wait whatever the baseline.
    */
   beginAwaitingNewRelease: (
     change: EndpointBackendChange,
     baseline?: string | null,
+    target?: string,
   ) => void;
   /** Polls again for an unconfirmed change. */
   retryAwait: () => void;
@@ -80,6 +83,7 @@ export function useAwaitEndpointRelease({
   const [pending, setPending] = useState<{
     baseline: string | undefined | null;
     change: EndpointBackendChange;
+    target?: string;
   } | null>(null);
   const [timedOut, setTimedOut] = useState(false);
 
@@ -90,10 +94,15 @@ export function useAwaitEndpointRelease({
   refreshRef.current = refreshEntity;
 
   const beginAwaitingNewRelease = useCallback(
-    (change: EndpointBackendChange, baseline?: string | null) => {
+    (
+      change: EndpointBackendChange,
+      baseline?: string | null,
+      target?: string,
+    ) => {
       setPending({
         baseline: baseline === undefined ? latestRelease : baseline,
         change,
+        target,
       });
       setTimedOut(false);
     },
@@ -107,13 +116,17 @@ export function useAwaitEndpointRelease({
 
   useEffect(() => {
     if (!pending) return;
-    if (pending.baseline === null) {
-      if (latestRelease) setPending({ ...pending, baseline: latestRelease });
+    const reached =
+      latestRelease !== undefined && latestRelease === pending.target;
+    if (pending.baseline === null && !reached) {
+      if (latestRelease && !pending.target) {
+        setPending({ ...pending, baseline: latestRelease });
+      }
       return;
     }
     if (
       latestRelease &&
-      latestRelease !== pending.baseline &&
+      (reached || latestRelease !== pending.baseline) &&
       backendsReflect(pending.change, backends)
     ) {
       setPending(null);

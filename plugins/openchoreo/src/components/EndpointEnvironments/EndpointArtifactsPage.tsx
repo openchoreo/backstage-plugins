@@ -65,8 +65,13 @@ export const EndpointArtifactsPage = () => {
   const committed = useRef(0);
   // Set until a load lands; a refresh that lands first then answers for it.
   const firstPending = useRef(true);
+  // Bumped when the environment or Endpoint changes, so a read started for
+  // the one shown before never lands on this one.
+  const scope = useRef(0);
   const load = useCallback(
     async (initial: boolean) => {
+      const inScope = scope.current;
+      const stale = () => inScope !== scope.current;
       const read = ++started.current;
       if (initial) {
         firstPending.current = true;
@@ -89,14 +94,14 @@ export const EndpointArtifactsPage = () => {
         const nextTree = match
           ? await client.fetchEndpointResourceTree(namespaceName, match.name)
           : { renderedReleases: [] };
-        if (read < committed.current) return;
+        if (stale() || read < committed.current) return;
         committed.current = read;
         setEnvLabel(env?.name ?? envName);
         setBinding(match);
         setTree(nextTree);
         setError(null);
       } catch (err) {
-        if (read < committed.current) return;
+        if (stale() || read < committed.current) return;
         if (!initial && !firstPending.current) throw err;
         setError(
           isForbiddenError(err)
@@ -104,7 +109,7 @@ export const EndpointArtifactsPage = () => {
             : getErrorMessage(err),
         );
       } finally {
-        if (read >= committed.current) {
+        if (!stale() && read >= committed.current) {
           firstPending.current = false;
           setLoading(false);
         }
@@ -114,6 +119,7 @@ export const EndpointArtifactsPage = () => {
   );
 
   useEffect(() => {
+    scope.current += 1;
     void load(true);
   }, [load]);
 

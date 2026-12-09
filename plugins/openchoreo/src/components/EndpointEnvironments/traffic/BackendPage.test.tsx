@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
   backendMatchProblems,
@@ -132,5 +132,51 @@ describe('BackendPage', () => {
     for (const kind of ['By weight', 'By condition', 'Mirror']) {
       expect(screen.getByRole('button', { name: kind })).toBeDisabled();
     }
+  });
+
+  it('renders a backend named constructor', () => {
+    const before = mockTraffic.info.backends;
+    mockTraffic.info.backends = [
+      backend('trips', 60),
+      backend('constructor', 40),
+    ];
+    try {
+      render(
+        <MemoryRouter>
+          <BackendPage editing="constructor" onBack={jest.fn()} />
+        </MemoryRouter>,
+      );
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+        'Edit constructor',
+      );
+    } finally {
+      mockTraffic.info.backends = before;
+    }
+  });
+
+  it('hands back the release the save cut', async () => {
+    mockClient.fetchEndpointEnvironmentInfo.mockRejectedValue(
+      new Error('unavailable'),
+    );
+    mockClient.saveEndpointBackend.mockResolvedValue({
+      backendName: 'trips-shadow',
+      latestRelease: 'trips-rel-2',
+    });
+    const onBack = jest.fn();
+    render(
+      <MemoryRouter>
+        <BackendPage editing="trips-shadow" onBack={onBack} />
+      </MemoryRouter>,
+    );
+    fireEvent.change(copyField(), { target: { value: '30' } });
+    fireEvent.click(save());
+
+    await waitFor(() =>
+      expect(onBack).toHaveBeenCalledWith(
+        { kind: 'add', backendName: 'trips-shadow' },
+        null,
+        'trips-rel-2',
+      ),
+    );
   });
 });

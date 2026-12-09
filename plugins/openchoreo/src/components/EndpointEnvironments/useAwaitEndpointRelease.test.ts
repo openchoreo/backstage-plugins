@@ -168,4 +168,36 @@ describe('useAwaitEndpointRelease', () => {
     rerender({ latestRelease: 'rel-2', backends });
     expect(result.current.awaitingNewRelease).toBe(false);
   });
+
+  it('ends on the release the save cut, even when it is reported first', () => {
+    const { result, rerender } = setup({ initialRelease: null });
+    const backends = [{ name: 'primary' }];
+
+    act(() =>
+      result.current.beginAwaitingNewRelease(
+        { kind: 'add', backendName: 'primary' },
+        null,
+        'rel-2',
+      ),
+    );
+    rerender({ latestRelease: 'rel-1', backends });
+    expect(result.current.awaitingNewRelease).toBe(true);
+
+    rerender({ latestRelease: 'rel-2', backends });
+    expect(result.current.awaitingNewRelease).toBe(false);
+  });
+
+  it('ends on the cut release when it is the first one reported', () => {
+    const { result, rerender } = setup({ initialRelease: null });
+
+    act(() =>
+      result.current.beginAwaitingNewRelease(
+        { kind: 'add', backendName: 'primary' },
+        null,
+        'rel-2',
+      ),
+    );
+    rerender({ latestRelease: 'rel-2', backends: [{ name: 'primary' }] });
+    expect(result.current.awaitingNewRelease).toBe(false);
+  });
 });

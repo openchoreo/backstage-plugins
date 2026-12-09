@@ -259,4 +259,56 @@ describe('EndpointEnvironmentOverridesPage', () => {
       { endpointTypeEnvironmentConfigs: { hostname: 'old.example.com' } },
     );
   });
+
+  it('shows the cleared configuration when clearing the traffic fails', async () => {
+    mockClient.fetchEndpointEnvironmentInfo.mockResolvedValue([
+      {
+        name: 'Staging',
+        resourceName: 'staging',
+        bindingName: 'orders-api-staging',
+        endpointRelease: 'orders-api-r1',
+        latestRelease: 'orders-api-r1',
+        endpointTypeEnvironmentConfigs: { hostname: 'old.example.com' },
+      },
+    ]);
+    mockDraft.current = {
+      applies: false,
+      changes: [],
+      dirty: false,
+      env: undefined,
+      error: null,
+      loading: false,
+      own: true,
+      problem: '',
+      reset: jest.fn().mockRejectedValue(new Error('traffic refused')),
+      save: jest.fn(),
+    };
+    render(
+      <MemoryRouter>
+        <EndpointEnvironmentOverridesPage
+          envName="staging"
+          onBack={jest.fn()}
+          onSaved={jest.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Clear Overrides' }),
+      ).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Overrides' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Clear' }));
+
+    expect(await screen.findByText(/traffic refused/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(mockClient.updateEndpointReleaseBinding).toHaveBeenCalledTimes(1);
+    // Nothing was edited, so there is nothing to save.
+    expect(
+      screen.getByRole('button', { name: /save overrides/i }),
+    ).toBeDisabled();
+  });
 });
