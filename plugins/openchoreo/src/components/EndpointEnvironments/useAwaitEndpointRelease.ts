@@ -84,6 +84,7 @@ export function useAwaitEndpointRelease({
     baseline: string | undefined | null;
     change: EndpointBackendChange;
     target?: string;
+    reached?: boolean;
   } | null>(null);
   const [timedOut, setTimedOut] = useState(false);
 
@@ -116,21 +117,22 @@ export function useAwaitEndpointRelease({
 
   useEffect(() => {
     if (!pending) return;
+    // Once the release the change cut is reported, only the backends are
+    // left to catch up, whatever release is reported after it.
     const reached =
-      latestRelease !== undefined && latestRelease === pending.target;
-    if (pending.baseline === null && !reached) {
-      if (latestRelease && !pending.target) {
-        setPending({ ...pending, baseline: latestRelease });
-      }
-      return;
-    }
-    if (
-      latestRelease &&
-      (reached || latestRelease !== pending.baseline) &&
-      backendsReflect(pending.change, backends)
-    ) {
+      pending.reached ||
+      (latestRelease !== undefined && latestRelease === pending.target);
+    const moved =
+      Boolean(latestRelease) &&
+      pending.baseline !== null &&
+      latestRelease !== pending.baseline;
+    if ((reached || moved) && backendsReflect(pending.change, backends)) {
       setPending(null);
       setTimedOut(false);
+    } else if (reached && !pending.reached) {
+      setPending({ ...pending, reached: true });
+    } else if (pending.baseline === null && latestRelease && !pending.target) {
+      setPending({ ...pending, baseline: latestRelease });
     }
   }, [pending, latestRelease, backends]);
 

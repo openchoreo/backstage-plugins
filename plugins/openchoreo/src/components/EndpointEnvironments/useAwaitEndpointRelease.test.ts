@@ -200,4 +200,28 @@ describe('useAwaitEndpointRelease', () => {
     rerender({ latestRelease: 'rel-2', backends: [{ name: 'primary' }] });
     expect(result.current.awaitingNewRelease).toBe(false);
   });
+
+  it('keeps the cut release once seen while the backend is still to show up', () => {
+    const { result, rerender } = setup({ initialRelease: null });
+
+    act(() =>
+      result.current.beginAwaitingNewRelease(
+        { kind: 'add', backendName: 'canary' },
+        null,
+        'rel-2',
+      ),
+    );
+    // The release is cut before the catalog lists the backend.
+    rerender({ latestRelease: 'rel-2', backends: [{ name: 'primary' }] });
+    expect(result.current.awaitingNewRelease).toBe(true);
+    // Another save cuts a release before the catalog catches up.
+    rerender({ latestRelease: 'rel-3', backends: [{ name: 'primary' }] });
+    expect(result.current.awaitingNewRelease).toBe(true);
+
+    rerender({
+      latestRelease: 'rel-3',
+      backends: [{ name: 'primary' }, { name: 'canary' }],
+    });
+    expect(result.current.awaitingNewRelease).toBe(false);
+  });
 });
