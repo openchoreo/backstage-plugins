@@ -67,8 +67,10 @@ jest.mock('@backstage/core-components', () => ({
 
 const mockRequestDelete = jest.fn();
 let capturedDialogOptions: { onDeleted?: (entity: any) => void } = {};
+const DELETING_ANNOTATION = 'test/deleting';
 jest.mock('../../DeleteEntity', () => ({
-  isMarkedForDeletion: () => false,
+  isMarkedForDeletion: (entity: any) =>
+    !!entity?.metadata?.annotations?.['test/deleting'],
   DeletionBadge: () => null,
   RowDeleteButton: () => null,
   markEntityForDeletionLocally: (entity: any) => entity,
@@ -105,6 +107,26 @@ const item = (kind: 'component' | 'resource', name: string, type: string) => ({
   deploymentLoaded: true,
   createdAt: '2026-05-01T00:00:00Z',
 });
+
+const deletingItem = (kind: 'component' | 'resource', name: string) => {
+  const base = item(kind, name, 'postgres');
+  return {
+    ...base,
+    entity: {
+      ...base.entity,
+      metadata: {
+        ...base.entity.metadata,
+        annotations: { [DELETING_ANNOTATION]: '2026-12-09T09:05:15Z' },
+      },
+    },
+    deploymentStatus: { development: { isDeployed: true, status: 'Ready' } },
+  };
+};
+
+const lastPageParams = () =>
+  mockUseProjectContentsPage.mock.calls[
+    mockUseProjectContentsPage.mock.calls.length - 1
+  ][0];
 
 const testEntity = mockSystemEntity({ name: 'test-project' });
 
@@ -339,5 +361,61 @@ describe('ProjectContentsCard', () => {
     expect(screen.getByText('1–2 of 7')).toBeInTheDocument();
     expect(screen.getByLabelText('Next page')).toBeEnabled();
     expect(screen.getByLabelText('Previous page')).toBeDisabled();
+  });
+
+  describe('while a row is being deleted', () => {
+    it('polls the page and shows the row as deleting', () => {
+      setup([
+        deletingItem('resource', 'snip-cache'),
+        item('component', 'snip-api', 'deployment/service'),
+      ]);
+
+      renderCard();
+
+      expect(lastPageParams().pollInterval).toBe(5000);
+      expect(screen.getAllByText('Deleting…')).toHaveLength(1);
+    });
+
+    it('does not poll when no row is being deleted', () => {
+      setup([item('resource', 'snip-cache', 'postgres')]);
+
+      renderCard();
+
+      expect(lastPageParams().pollInterval).toBe(false);
+      expect(screen.queryByText('Deleting…')).not.toBeInTheDocument();
+    });
+
+    it('stops polling and refreshes the facets once the row is gone', () => {
+      setup([deletingItem('resource', 'snip-cache')]);
+      const facetsRefetch = jest.fn().mockResolvedValue(undefined);
+      mockUseProjectContentFacets.mockReturnValue({
+        ...mockUseProjectContentFacets.mock.results[0]?.value,
+        counts: { all: 1, component: 0, resource: 1, endpoint: 0 },
+        typesByKind: { component: [], resource: ['postgres'], endpoint: [] },
+        loading: false,
+        isRefetching: false,
+        refetch: facetsRefetch,
+      });
+
+      const { rerender } = renderCard();
+      expect(lastPageParams().pollInterval).toBe(5000);
+      expect(facetsRefetch).not.toHaveBeenCalled();
+
+      mockUseProjectContentsPage.mockReturnValue({
+        ...mockUseProjectContentsPage.mock.results[0].value,
+        items: [],
+        totalItems: 0,
+      });
+      rerender(
+        <MemoryRouter>
+          <EntityProvider entity={testEntity}>
+            <ProjectContentsCard />
+          </EntityProvider>
+        </MemoryRouter>,
+      );
+
+      expect(lastPageParams().pollInterval).toBe(false);
+      expect(facetsRefetch).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -14,6 +14,9 @@ export interface ResourceEnvironmentsContextValue {
 
   pendingAction: { env: string; kind: ActionKind } | null;
 
+  /** The Resource is marked for deletion; its bindings are being torn down. */
+  resourceDeleting?: boolean;
+
   /** Pipeline drift per env name (Component-style upstream comparison). */
   driftByEnv: Map<string, ResourceReleaseDriftInfo>;
 
