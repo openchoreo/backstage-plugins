@@ -15,7 +15,7 @@ import { ResourceEventsTable } from './ResourceEventsTable';
 import { ResourcePodLogsViewer } from './ResourcePodLogsViewer';
 import { ResourcePodTerminalViewer } from './ResourcePodTerminalViewer';
 import { getPodContainerNames } from './podUtils';
-import type { ExecContext, LayoutNode } from './treeTypes';
+import type { ExecContext, LayoutNode, TreeBindingKind } from './treeTypes';
 
 const LOGGABLE_KINDS = new Set(['Pod']);
 const EXECUTABLE_KINDS = new Set(['Pod']);
@@ -27,9 +27,13 @@ interface TabConfig {
   label: string;
 }
 
-function getTabsForKind(kind: string, canExec: boolean): TabConfig[] {
+function getTabsForKind(
+  kind: string,
+  canExec: boolean,
+  canLog: boolean,
+): TabConfig[] {
   const tabs: TabConfig[] = [{ id: 'events', label: 'Events' }];
-  if (LOGGABLE_KINDS.has(kind)) {
+  if (canLog && LOGGABLE_KINDS.has(kind)) {
     tabs.push({ id: 'logs', label: 'Logs' });
   }
   if (canExec && EXECUTABLE_KINDS.has(kind)) {
@@ -45,6 +49,8 @@ interface ResourceDetailTabsProps {
   releaseBindingName: string;
   /** Present when exec is available (component/env context resolved). */
   execContext?: ExecContext;
+  /** The kind of binding the tree belongs to. Defaults to a ReleaseBinding. */
+  bindingKind?: TreeBindingKind;
 }
 
 export const ResourceDetailTabs: FC<ResourceDetailTabsProps> = ({
@@ -52,6 +58,7 @@ export const ResourceDetailTabs: FC<ResourceDetailTabsProps> = ({
   namespaceName,
   releaseBindingName,
   execContext,
+  bindingKind = 'ReleaseBinding',
 }) => {
   const classes = useTreeStyles();
   const [activeTab, setActiveTab] = useState(0);
@@ -60,7 +67,9 @@ export const ResourceDetailTabs: FC<ResourceDetailTabsProps> = ({
   // A Terminal tab is offered only for Pod nodes when we have the component /
   // environment context needed to open an exec session.
   const canExec = Boolean(execContext);
-  const tabs = getTabsForKind(node.kind, canExec);
+  // Only a component's ReleaseBinding serves pod logs.
+  const canLog = bindingKind === 'ReleaseBinding';
+  const tabs = getTabsForKind(node.kind, canExec, canLog);
 
   // Reset tab when switching to a different node
   useEffect(() => {
@@ -104,6 +113,7 @@ export const ResourceDetailTabs: FC<ResourceDetailTabsProps> = ({
             namespaceName={namespaceName}
             releaseBindingName={releaseBindingName}
             refreshKey={refreshKey}
+            bindingKind={bindingKind}
           />
         )}
 
