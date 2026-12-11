@@ -163,8 +163,7 @@ function parameterSummary(parameters: Record<string, unknown>): string {
  * The Endpoint part of an endpoint's card in the Endpoints form, under its
  * fields. While editing, the chosen type's parameters; otherwise a summary
  * of how the card is exposed: the Endpoint type, the Endpoint with its
- * Ready state, and the parameters. A project-only card shows nothing,
- * unless its Endpoint is deleted on save.
+ * Ready state, and the parameters. A card without a visibility shows nothing.
  */
 export const ComponentEndpointExposure = ({
   workloadEndpoint,
@@ -215,13 +214,9 @@ export const ComponentEndpointExposure = ({
 
   const exposed =
     endpointVisibilities(endpoint).length > 0 && typeKey !== NO_ENDPOINT;
-  if (!exposed) {
-    return original ? (
-      <Typography className={classes.summary}>
-        Endpoint {original.name} is deleted on save.
-      </Typography>
-    ) : null;
-  }
+  // A card needs a visibility to be applied, and saving never deletes an
+  // Endpoint for lacking one.
+  if (!exposed) return null;
   const parameters = parameterSummary(choice?.parameters ?? {});
   return (
     <Typography className={classes.summary}>
@@ -237,8 +232,9 @@ export const ComponentEndpointExposure = ({
 
 /**
  * The component's Endpoints that no row shows: those whose workload endpoint
- * was removed (deleted on save) and any further Endpoints of one workload
- * endpoint, which this page leaves as they are.
+ * was removed, which leave each environment as the release without it is
+ * deployed there and are deleted with the component or line, and any further
+ * Endpoints of one workload endpoint, which this page leaves as they are.
  */
 export const DetachedComponentEndpoints = ({
   workloadEndpoints,
@@ -267,7 +263,7 @@ export const DetachedComponentEndpoints = ({
             {original.visibility.join(', ')}) —{' '}
             {workloadEndpoints[name]
               ? `also exposes ${name}; this page leaves it as it is`
-              : `its workload endpoint ${name} was removed, so it is deleted on save`}
+              : `its workload endpoint ${name} was removed, so it leaves each environment as the release without ${name} is deployed there`}
           </Typography>
         );
       })}

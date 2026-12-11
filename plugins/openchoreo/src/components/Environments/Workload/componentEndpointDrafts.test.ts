@@ -204,7 +204,7 @@ describe('planEndpointChanges', () => {
     ).toEqual(['delete orders-api', 'create api']);
   });
 
-  it('deletes an Endpoint left with no visibility', () => {
+  it('never deletes an Endpoint left with no visibility', () => {
     expect(
       ops(
         planEndpointChanges(
@@ -215,7 +215,7 @@ describe('planEndpointChanges', () => {
           }),
         ),
       ),
-    ).toEqual(['delete orders-api']);
+    ).toEqual([]);
   });
 
   it('updates visibility, parameters and a renamed workload endpoint', () => {

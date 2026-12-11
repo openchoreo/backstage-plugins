@@ -124,7 +124,7 @@ export type EndpointChange =
   | {
       op: 'delete';
       original: ComponentEndpointSummary;
-      reason: 'notExposed' | 'typeChanged';
+      reason: 'typeChanged';
       /** For a type change, the type the Endpoint is created again with. */
       newTypeKey?: string;
     };
@@ -251,13 +251,11 @@ export function planEndpointChanges(
       }
       continue;
     }
-    if (!want) {
-      // A retired Endpoint whose row is back without visibility stays retired.
-      if (!retired.has(original.name)) {
-        deletes.push({ op: 'delete', original, reason: 'notExposed' });
-      }
-      continue;
-    }
+    // An Endpoint always carries at least one visibility (the card and the
+    // YAML tab require one), so a row without any leaves its Endpoint as it
+    // is rather than deleting it: a delete would take it out of every
+    // environment at once, where a visibility change goes with the release.
+    if (!want) continue;
     if (originalTypeKey(original) !== typeKey) {
       deletes.push({
         op: 'delete',
@@ -295,7 +293,6 @@ export function planEndpointChanges(
 }
 
 const DELETE_REASONS = {
-  notExposed: 'Deleted (no visibility)',
   typeChanged: 'Replaced (endpoint type changed)',
 };
 
