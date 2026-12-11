@@ -44,6 +44,7 @@ function state(
     renames: {},
     mode: 'endpoints',
     deprecatedRows: {},
+    retired: [],
     setChoice: jest.fn(),
     restoreChoice: jest.fn(),
     renameWorkloadEndpoint: jest.fn(),

@@ -117,6 +117,7 @@ const API_ENDPOINTS = {
   ENDPOINT_TYPE_SCHEMA: '/endpoint-type-schema',
   CLUSTER_ENDPOINT_TYPE_SCHEMA: '/cluster-endpoint-type-schema',
   COMPONENT_ENDPOINTS: '/component-endpoints',
+  COMPONENT_ENDPOINTS_RETIRE: '/component-endpoints/retire',
   RELEASE_LINE_ENDPOINT_DRAFTS: '/release-line-endpoint-drafts',
   COMPONENT_TRAITS: '/component-traits',
   RELEASE_LINE: '/release-line',
@@ -845,6 +846,8 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
       visibility: string[];
       parameters?: Record<string, unknown>;
       workloadEndpoint?: string;
+      /** Sets `spec.autoDeploy`; left as it is when omitted. */
+      autoDeploy?: boolean;
     },
     releaseLine?: string,
   ): Promise<ComponentEndpointSummary> {
@@ -873,6 +876,24 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
       },
     });
   }
+
+  async retireComponentEndpoint(
+    entity: Entity,
+    endpointName: string,
+    environment?: string,
+    releaseLine?: string,
+  ): Promise<void> {
+    await this.apiFetch(API_ENDPOINTS.COMPONENT_ENDPOINTS_RETIRE, {
+      method: 'POST',
+      body: {
+        ...componentRefBody(entity),
+        ...releaseLineField(releaseLine),
+        endpointName,
+        ...(environment && { environment }),
+      },
+    });
+  }
+
   async fetchProjectEnvironmentInfo(
     entity: Entity,
   ): Promise<ProjectEnvironment[]> {

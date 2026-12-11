@@ -53,6 +53,7 @@ import {
   endpointChangeList,
   exposedEndpointNames,
   planEndpointChanges,
+  typeSwitchWarnings,
 } from './componentEndpointDrafts';
 import { workloadForSave, workloadSaveComparison } from './workloadForSave';
 
@@ -252,6 +253,7 @@ export const WorkloadConfigPage = ({
     originals: endpointOriginals,
     renames: endpointRenames,
     mode: endpointMode,
+    retired: retiredEndpoints,
   } = componentEndpoints;
   const endpointPlanInput = useMemo(
     () => ({
@@ -261,6 +263,7 @@ export const WorkloadConfigPage = ({
       choices: endpointChoices,
       originals: endpointOriginals,
       renames: endpointRenames,
+      retired: retiredEndpoints,
     }),
     [
       endpointMode,
@@ -269,6 +272,7 @@ export const WorkloadConfigPage = ({
       endpointChoices,
       endpointOriginals,
       endpointRenames,
+      retiredEndpoints,
     ],
   );
   const endpointChanges = useMemo(
@@ -277,6 +281,10 @@ export const WorkloadConfigPage = ({
   );
   const endpointChangeItems = useMemo(
     () => endpointChangeList(endpointChanges),
+    [endpointChanges],
+  );
+  const endpointWarnings = useMemo(
+    () => typeSwitchWarnings(endpointChanges),
     [endpointChanges],
   );
   const hasEndpointChanges = endpointChanges.length > 0;
@@ -695,6 +703,7 @@ export const WorkloadConfigPage = ({
         await componentEndpoints.apply(
           workloadResource.spec?.endpoints ?? {},
           !!autoDeployEnabled,
+          lowestEnvironment,
         );
         // A visibility change shows on the workload rows but is saved on the
         // Endpoint, so the workload wasn't saved above. The form is now saved
@@ -985,6 +994,7 @@ export const WorkloadConfigPage = ({
         traitsState={hasTraitChanges ? traitsState : undefined}
         parameterChanges={parameterChanges}
         endpointChanges={endpointChangeItems}
+        endpointWarnings={endpointWarnings}
         autoDeploy={autoDeployEnabled}
         lowestEnvironmentName={lowestEnvironment}
       />

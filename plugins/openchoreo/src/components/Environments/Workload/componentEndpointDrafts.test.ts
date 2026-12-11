@@ -5,6 +5,7 @@ import {
   endpointChangeList,
   exposedEndpointNames,
   planEndpointChanges,
+  typeSwitchWarnings,
   type EndpointPlanInput,
 } from './componentEndpointDrafts';
 
@@ -238,10 +239,43 @@ describe('planEndpointChanges', () => {
     );
   });
 
-  it('deletes the Endpoint of a removed workload endpoint', () => {
+  it('retires, not deletes, the Endpoint of a removed workload endpoint', () => {
     expect(
       ops(planEndpointChanges(input({ originals: [original()] }))),
-    ).toEqual(['delete orders-api']);
+    ).toEqual(['retire orders-api']);
+  });
+
+  it('leaves an Endpoint retired earlier alone', () => {
+    expect(
+      planEndpointChanges(
+        input({ originals: [original()], retired: ['orders-api'] }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('reuses a retired Endpoint when its workload endpoint is back', () => {
+    const changes = planEndpointChanges(
+      input({
+        endpoints: { api: { protocol: 'HTTP', visibility: ['external'] } },
+        choices: { api: { type: ROUTE, parameters: {} } },
+        originals: [original()],
+        retired: ['orders-api'],
+      }),
+    );
+    expect(changes).toEqual([
+      expect.objectContaining({
+        op: 'update',
+        workloadEndpoint: 'api',
+        reactivate: true,
+      }),
+    ]);
+    expect(endpointChangeList(changes)).toEqual([
+      {
+        path: 'orders-api',
+        type: 'new',
+        newValue: 'Back with workload endpoint api',
+      },
+    ]);
   });
 });
 
@@ -267,6 +301,40 @@ describe('endpointChangeList', () => {
         newValue: 'external, internal',
       },
     ]);
+  });
+});
+
+describe('typeSwitchWarnings', () => {
+  it('warns that a type change recreates the Endpoint, naming the new type', () => {
+    expect(
+      typeSwitchWarnings(
+        planEndpointChanges(
+          input({
+            endpoints: { api: { protocol: 'HTTP', visibility: ['external'] } },
+            choices: { api: { type: MANAGED, parameters: {} } },
+            originals: [original()],
+          }),
+        ),
+      ),
+    ).toEqual([
+      'orders-api is deleted and created again with type managed-http. It can get a different name and URL, and environments after the first lose it until it is promoted again.',
+    ]);
+  });
+
+  it("doesn't warn when no Endpoint changes type", () => {
+    expect(
+      typeSwitchWarnings(
+        planEndpointChanges(
+          input({
+            endpoints: {
+              api: { protocol: 'HTTP', visibility: ['external', 'internal'] },
+            },
+            choices: { api: { type: ROUTE, parameters: {} } },
+            originals: [original()],
+          }),
+        ),
+      ),
+    ).toEqual([]);
   });
 });
 

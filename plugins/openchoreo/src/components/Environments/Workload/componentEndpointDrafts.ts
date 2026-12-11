@@ -95,7 +95,10 @@ export function rowEndpointType(
  * the Endpoints form each workload endpoint is exposed through at most one
  * Endpoint, of the type chosen in its row; the Endpoint carries the row's
  * visibilities, project included. A changed type replaces the Endpoint, since
- * its type is immutable. The legacy form deletes every Endpoint.
+ * its type is immutable. A removed workload endpoint retires its Endpoint
+ * rather than deleting it: environments still running a release with the
+ * workload endpoint keep its routes until the release without it is promoted
+ * there (openchoreo review finding F19).
  */
 export type EndpointChange =
   | {
@@ -111,11 +114,19 @@ export type EndpointChange =
       workloadEndpoint: string;
       visibility: string[];
       parameters: Record<string, unknown>;
+      /** A retired Endpoint whose workload endpoint is back: route to it again. */
+      reactivate?: boolean;
+    }
+  | {
+      op: 'retire';
+      original: ComponentEndpointSummary;
     }
   | {
       op: 'delete';
       original: ComponentEndpointSummary;
-      reason: 'notExposed' | 'workloadEndpointRemoved' | 'typeChanged';
+      reason: 'notExposed' | 'typeChanged';
+      /** For a type change, the type the Endpoint is created again with. */
+      newTypeKey?: string;
     };
 
 export interface EndpointPlanInput {
@@ -129,6 +140,11 @@ export interface EndpointPlanInput {
   originals: ComponentEndpointSummary[];
   /** Workload endpoints renamed on the page: old name → new name. */
   renames: Record<string, string>;
+  /**
+   * Endpoints already retired: their workload endpoint was gone when the page
+   * loaded. Saving doesn't retire them again; a row by that name reuses them.
+   */
+  retired?: string[];
 }
 
 function originalTypeKey(original: ComponentEndpointSummary): string {
@@ -199,14 +215,16 @@ export function planEndpointChanges(
   const creates: EndpointChange[] = [];
   const primary = primaryOriginals(input.originals, input.renames);
 
+  const retired = new Set(input.retired ?? []);
+  const retires: EndpointChange[] = [];
   for (const original of input.originals) {
     const name = currentEndpointName(original, input.renames);
-    if (!input.endpoints[name] && primary.get(name) === original) {
-      deletes.push({
-        op: 'delete',
-        original,
-        reason: 'workloadEndpointRemoved',
-      });
+    if (
+      !input.endpoints[name] &&
+      primary.get(name) === original &&
+      !retired.has(original.name)
+    ) {
+      retires.push({ op: 'retire', original });
     }
   }
 
@@ -234,11 +252,19 @@ export function planEndpointChanges(
       continue;
     }
     if (!want) {
-      deletes.push({ op: 'delete', original, reason: 'notExposed' });
+      // A retired Endpoint whose row is back without visibility stays retired.
+      if (!retired.has(original.name)) {
+        deletes.push({ op: 'delete', original, reason: 'notExposed' });
+      }
       continue;
     }
     if (originalTypeKey(original) !== typeKey) {
-      deletes.push({ op: 'delete', original, reason: 'typeChanged' });
+      deletes.push({
+        op: 'delete',
+        original,
+        reason: 'typeChanged',
+        newTypeKey: typeKey,
+      });
       creates.push({
         op: 'create',
         workloadEndpoint: name,
@@ -248,7 +274,9 @@ export function planEndpointChanges(
       });
       continue;
     }
+    const reactivate = retired.has(original.name);
     if (
+      reactivate ||
       !sameSet(visibility, original.visibility) ||
       deepCompareObjects(original.parameters ?? {}, parameters).length > 0 ||
       name !== original.workloadEndpoint
@@ -259,17 +287,43 @@ export function planEndpointChanges(
         workloadEndpoint: name,
         visibility,
         parameters,
+        ...(reactivate && { reactivate }),
       });
     }
   }
-  return [...deletes, ...updates, ...creates];
+  return [...deletes, ...retires, ...updates, ...creates];
 }
 
 const DELETE_REASONS = {
   notExposed: 'Deleted (no visibility)',
-  workloadEndpointRemoved: 'Deleted (workload endpoint removed)',
   typeChanged: 'Replaced (endpoint type changed)',
 };
+
+const RETIRED =
+  'Removed with its workload endpoint, from each environment as the release without it is deployed there';
+
+/**
+ * Warnings for Endpoints the save replaces because their type changed. A
+ * type can't change in place, so the Endpoint is deleted and created again:
+ * the old one still holds its name while it is being deleted, so the new one
+ * can get another name, and with it another URL, and every environment but
+ * the first loses the Endpoint until it is promoted again.
+ */
+export function typeSwitchWarnings(changes: EndpointChange[]): string[] {
+  const warnings: string[] = [];
+  for (const change of changes) {
+    if (change.op !== 'delete' || change.reason !== 'typeChanged') continue;
+    const newType = change.newTypeKey
+      ? `with type ${parseEndpointTypeKey(change.newTypeKey).name}`
+      : 'with its new type';
+    warnings.push(
+      `${change.original.name} is deleted and created again ${newType}. ` +
+        `It can get a different name and URL, and environments after the ` +
+        `first lose it until it is promoted again.`,
+    );
+  }
+  return warnings;
+}
 
 /** The planned Endpoint calls, as the save confirmation lists them. */
 export function endpointChangeList(changes: EndpointChange[]): Change[] {
@@ -292,9 +346,23 @@ export function endpointChangeList(changes: EndpointChange[]): Change[] {
           oldValue: DELETE_REASONS[change.reason],
         });
         break;
+      case 'retire':
+        list.push({
+          path: change.original.name,
+          type: 'removed',
+          oldValue: RETIRED,
+        });
+        break;
       case 'update': {
         const { original } = change;
         const label = original.name;
+        if (change.reactivate) {
+          list.push({
+            path: label,
+            type: 'new',
+            newValue: `Back with workload endpoint ${change.workloadEndpoint}`,
+          });
+        }
         if (change.workloadEndpoint !== original.workloadEndpoint) {
           list.push({
             path: `${label}.workloadEndpoint`,

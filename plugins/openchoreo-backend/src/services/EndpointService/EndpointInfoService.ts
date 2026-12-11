@@ -363,6 +363,8 @@ export class EndpointInfoService {
       visibility: string[];
       parameters?: Record<string, unknown>;
       workloadEndpoint?: string;
+      /** Sets `spec.autoDeploy`; left as it is when omitted. */
+      autoDeploy?: boolean;
     },
     token?: string,
   ): Promise<ComponentEndpointSummary> {
@@ -389,6 +391,9 @@ export class EndpointInfoService {
       spec: {
         ...rest,
         visibility: request.visibility as typeof spec.visibility,
+        ...(request.autoDeploy !== undefined && {
+          autoDeploy: request.autoDeploy,
+        }),
         ...(request.parameters &&
           Object.keys(request.parameters).length > 0 && {
             parameters: request.parameters,

@@ -965,6 +965,8 @@ export interface OpenChoreoClientApi {
       visibility: string[];
       parameters?: Record<string, unknown>;
       workloadEndpoint?: string;
+      /** Sets `spec.autoDeploy`; left as it is when omitted. */
+      autoDeploy?: boolean;
     },
     releaseLine?: string,
   ): Promise<ComponentEndpointSummary>;
@@ -976,6 +978,20 @@ export interface OpenChoreoClientApi {
   deleteComponentEndpoint(
     entity: Entity,
     endpointName: string,
+    releaseLine?: string,
+  ): Promise<void>;
+
+  /**
+   * Retire one of a component's Endpoints whose workload endpoint was
+   * removed: it stays, with auto deploy off, and is unbound environment by
+   * environment as the release without the workload endpoint is deployed
+   * there. `environment` is the one that gets that release now (the first,
+   * when the component auto-deploys); its binding is deleted.
+   */
+  retireComponentEndpoint(
+    entity: Entity,
+    endpointName: string,
+    environment?: string,
     releaseLine?: string,
   ): Promise<void>;
 

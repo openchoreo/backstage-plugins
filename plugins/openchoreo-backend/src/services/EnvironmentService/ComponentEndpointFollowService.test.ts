@@ -4,10 +4,13 @@ import { createOkResponse } from '@openchoreo/test-utils';
 import { ComponentEndpointFollowService } from './ComponentEndpointFollowService';
 
 const mockGET = jest.fn();
+const mockPUT = jest.fn();
+/** The workload endpoints of each component release the API serves. */
+let releases: Record<string, string[]> = {};
 
 jest.mock('@openchoreo/openchoreo-client-node', () => ({
   ...jest.requireActual('@openchoreo/openchoreo-client-node'),
-  createOpenChoreoApiClient: jest.fn(() => ({ GET: mockGET })),
+  createOpenChoreoApiClient: jest.fn(() => ({ GET: mockGET, PUT: mockPUT })),
   fetchAllPages: jest.fn((fetchPage: (cursor?: string) => Promise<any>) =>
     fetchPage(undefined).then((page: any) => page.items),
   ),
@@ -26,6 +29,8 @@ function endpoint(
     componentName?: string | null;
     autoDeploy?: boolean;
     latestRelease?: string | null;
+    /** Workload endpoints its backends on the owning line route to. */
+    backends?: string[];
   } = {},
 ) {
   return {
@@ -41,6 +46,19 @@ function endpoint(
         }),
       },
       autoDeploy: overrides.autoDeploy ?? false,
+      ...(overrides.backends && {
+        backendRefs: overrides.backends.map(workloadEndpoint => ({
+          name: workloadEndpoint,
+          kind: 'Component',
+          component: {
+            name: 'orders',
+            endpoint: workloadEndpoint,
+            ...(overrides.releaseLineName && {
+              releaseLine: overrides.releaseLineName,
+            }),
+          },
+        })),
+      }),
     },
     status:
       overrides.latestRelease === null
@@ -78,6 +96,22 @@ function serve(
         }),
       );
     }
+    if (path.endsWith('/componentreleases/{componentReleaseName}')) {
+      const name = options.params.path.componentReleaseName;
+      return Promise.resolve(
+        releases[name]
+          ? createOkResponse({
+              spec: {
+                workload: {
+                  endpoints: Object.fromEntries(
+                    releases[name].map(e => [e, { port: 8080 }]),
+                  ),
+                },
+              },
+            })
+          : { error: { message: 'not found' }, response: { status: 404 } },
+      );
+    }
     if (path.endsWith('/releasebindings/{releaseBindingName}')) {
       return Promise.resolve(
         createOkResponse({ spec: { environment: 'staging' } }),
@@ -107,7 +141,206 @@ function createService(writer = fakeWriter()) {
 }
 
 describe('ComponentEndpointFollowService', () => {
-  beforeEach(() => mockGET.mockReset());
+  beforeEach(() => {
+    mockGET.mockReset();
+    mockPUT.mockReset();
+    releases = {};
+  });
+
+  describe('Endpoints whose workload endpoint the release lacks (F19)', () => {
+    it('unbinds them on a deploy, auto-deploying or not, and binds the rest', async () => {
+      releases = { 'orders-r3': ['http'] };
+      serve([
+        endpoint('orders-http', { backends: ['http'] }),
+        endpoint('orders-grpc', { backends: ['grpc'] }),
+        endpoint('orders-auto-grpc', { backends: ['grpc'], autoDeploy: true }),
+      ]);
+      const { service, writer } = createService();
+
+      const result = await service.follow(
+        {
+          ...component,
+          environment: 'dev',
+          action: 'deploy',
+          componentRelease: 'orders-r3',
+        },
+        'token',
+      );
+
+      expect(result).toEqual({
+        bound: [{ endpoint: 'orders-http', releaseName: 'orders-http-r2' }],
+        removed: ['orders-grpc', 'orders-auto-grpc'],
+        skipped: [],
+        failed: [],
+      });
+      expect(writer.deleteEndpointReleaseBinding).toHaveBeenCalledWith(
+        {
+          endpointName: 'orders-grpc',
+          projectName: 'shop',
+          namespaceName: 'acme',
+          environment: 'dev',
+        },
+        'token',
+      );
+    });
+
+    it('unbinds them on a promote even without a source binding, and lets the promotion through', async () => {
+      releases = { 'orders-r3': ['http'] };
+      serve(
+        [
+          endpoint('orders-http', { backends: ['http'] }),
+          endpoint('orders-grpc', { backends: ['grpc'] }),
+        ],
+        [binding('orders-http', 'dev', 'orders-http-r1')],
+      );
+      const { service, writer } = createService();
+      const request = {
+        ...component,
+        environment: 'staging',
+        sourceEnvironment: 'dev',
+        componentRelease: 'orders-r3',
+      };
+
+      await expect(
+        service.checkPromotion(request, 'token'),
+      ).resolves.toBeUndefined();
+      const result = await service.follow(
+        { ...request, action: 'promote' },
+        'token',
+      );
+
+      expect(result.bound).toEqual([
+        { endpoint: 'orders-http', releaseName: 'orders-http-r1' },
+      ]);
+      expect(result.removed).toEqual(['orders-grpc']);
+      expect(writer.deleteEndpointReleaseBinding).toHaveBeenCalledWith(
+        expect.objectContaining({
+          endpointName: 'orders-grpc',
+          environment: 'staging',
+        }),
+        'token',
+      );
+    });
+
+    it('rebinds an Endpoint once a release with its workload endpoint is deployed again', async () => {
+      releases = { 'orders-r2': ['http', 'grpc'] };
+      serve([endpoint('orders-grpc', { backends: ['grpc'] })]);
+      const { service } = createService();
+
+      const result = await service.follow(
+        {
+          ...component,
+          environment: 'dev',
+          action: 'deploy',
+          componentRelease: 'orders-r2',
+        },
+        'token',
+      );
+
+      expect(result.bound).toEqual([
+        { endpoint: 'orders-grpc', releaseName: 'orders-grpc-r2' },
+      ]);
+    });
+
+    it("binds as before when the component release can't be read", async () => {
+      serve([endpoint('orders-grpc', { backends: ['grpc'] })]);
+      const { service } = createService();
+
+      const result = await service.follow(
+        {
+          ...component,
+          environment: 'dev',
+          action: 'deploy',
+          componentRelease: 'missing',
+        },
+        'token',
+      );
+
+      expect(result.bound).toHaveLength(1);
+      expect(result.removed).toEqual([]);
+    });
+
+    it('counts only backends on the deployed line', async () => {
+      releases = { 'orders-canary-r1': ['grpc'] };
+      // A canary line's Endpoint routing to its own grpc, which the line's
+      // release still has.
+      serve([
+        endpoint('orders-canary-grpc', {
+          releaseLineName: 'canary',
+          backends: ['grpc'],
+        }),
+      ]);
+      const { service } = createService();
+
+      const result = await service.follow(
+        {
+          ...component,
+          releaseLine: 'canary',
+          environment: 'dev',
+          action: 'deploy',
+          componentRelease: 'orders-canary-r1',
+        },
+        'token',
+      );
+
+      expect(result.bound).toHaveLength(1);
+    });
+  });
+
+  describe('retire', () => {
+    it('turns off auto deploy and unbinds the environment given, keeping the Endpoint', async () => {
+      serve([
+        endpoint('orders-grpc', { backends: ['grpc'], autoDeploy: true }),
+      ]);
+      mockPUT.mockResolvedValue(createOkResponse({}));
+      const { service, writer } = createService();
+
+      const result = await service.retire(
+        { ...component, endpointName: 'orders-grpc', environment: 'dev' },
+        'token',
+      );
+
+      expect(mockPUT).toHaveBeenCalledWith(
+        '/api/v1/namespaces/{namespaceName}/endpoints/{endpointName}',
+        expect.objectContaining({
+          body: expect.objectContaining({
+            spec: expect.objectContaining({ autoDeploy: false }),
+          }),
+        }),
+      );
+      expect(writer.deleteEndpointReleaseBinding).toHaveBeenCalledWith(
+        expect.objectContaining({
+          endpointName: 'orders-grpc',
+          environment: 'dev',
+        }),
+        'token',
+      );
+      expect(result.removed).toEqual(['orders-grpc']);
+    });
+
+    it('unbinds nothing without an environment, and leaves auto deploy that is already off', async () => {
+      serve([endpoint('orders-grpc', { backends: ['grpc'] })]);
+      const { service, writer } = createService();
+
+      const result = await service.retire(
+        { ...component, endpointName: 'orders-grpc' },
+        'token',
+      );
+
+      expect(mockPUT).not.toHaveBeenCalled();
+      expect(writer.deleteEndpointReleaseBinding).not.toHaveBeenCalled();
+      expect(result.removed).toEqual([]);
+    });
+
+    it("refuses an Endpoint the component's line doesn't own", async () => {
+      serve([endpoint('shared', { componentName: null })]);
+      const { service } = createService();
+
+      await expect(
+        service.retire({ ...component, endpointName: 'shared' }, 'token'),
+      ).rejects.toThrow(NotFoundError);
+    });
+  });
 
   describe('follow', () => {
     it("binds the line's own Endpoints to their latest release on a deploy, leaving auto-deploying ones to the controller", async () => {

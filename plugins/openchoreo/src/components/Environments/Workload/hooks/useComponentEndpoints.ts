@@ -54,6 +54,12 @@ export interface ComponentEndpointsState {
    * they are.
    */
   deprecatedRows: Record<string, ExposableEndpoint>;
+  /**
+   * The component's Endpoints already retired: their workload endpoint was
+   * gone when the page loaded. Each is unbound as the release without it
+   * reaches an environment, and is deleted with the component or line.
+   */
+  retired: string[];
   setChoice: (workloadEndpoint: string, choice: EndpointExposureChoice) => void;
   /** Puts back a row's earlier choice, or none, when its edit is cancelled. */
   restoreChoice: (
@@ -73,11 +79,14 @@ export interface ComponentEndpointsState {
   /**
    * Saves the planned Endpoint calls. Each saved call becomes the new
    * baseline, so after a failure only what is left stays pending; the error
-   * names the Endpoint that failed.
+   * names the Endpoint that failed. `firstEnvironment` is where an
+   * auto-deploying component's new release goes: a retired Endpoint is
+   * unbound there now, and elsewhere when that release is promoted.
    */
   apply: (
     endpoints: Record<string, ExposableEndpoint>,
     autoDeploy: boolean,
+    firstEnvironment?: string,
   ) => Promise<void>;
 }
 
@@ -106,6 +115,7 @@ export function useComponentEndpoints(
   const [deprecatedRows, setDeprecatedRows] = useState<
     Record<string, ExposableEndpoint>
   >({});
+  const [retired, setRetired] = useState<string[]>([]);
 
   useEffect(() => {
     if (options.skip) {
@@ -239,6 +249,11 @@ export function useComponentEndpoints(
         result[name] = { ...endpoint, visibility: [...visibilitySource] };
       }
       setDeprecatedRows(deprecated);
+      setRetired(
+        originals
+          .filter(original => !endpoints[original.workloadEndpoint])
+          .map(original => original.name),
+      );
       return result;
     },
     [mode, originals, drafts],
@@ -248,6 +263,7 @@ export function useComponentEndpoints(
     async (
       endpoints: Record<string, ExposableEndpoint>,
       autoDeploy: boolean,
+      firstEnvironment?: string,
     ) => {
       const changes = planEndpointChanges({
         mode,
@@ -256,6 +272,7 @@ export function useComponentEndpoints(
         choices,
         originals,
         renames,
+        retired,
       });
       for (const change of changes) {
         const label =
@@ -263,7 +280,21 @@ export function useComponentEndpoints(
             ? `for ${change.workloadEndpoint}`
             : change.original.name;
         try {
-          if (change.op === 'delete') {
+          if (change.op === 'retire') {
+            await client.retireComponentEndpoint(
+              entity,
+              change.original.name,
+              autoDeploy ? firstEnvironment : undefined,
+              releaseLine,
+            );
+            const name = change.original.name;
+            setOriginals(prev =>
+              prev.map(o =>
+                o === change.original ? { ...o, autoDeploy: false } : o,
+              ),
+            );
+            setRetired(prev => [...prev, name]);
+          } else if (change.op === 'delete') {
             await client.deleteComponentEndpoint(
               entity,
               change.original.name,
@@ -278,12 +309,17 @@ export function useComponentEndpoints(
                 visibility: change.visibility,
                 parameters: change.parameters,
                 workloadEndpoint: change.workloadEndpoint,
+                ...(change.reactivate && { autoDeploy }),
               },
               releaseLine,
             );
             setOriginals(prev =>
               prev.map(o => (o === change.original ? saved : o)),
             );
+            if (change.reactivate) {
+              const name = change.original.name;
+              setRetired(prev => prev.filter(r => r !== name));
+            }
           } else {
             const { kind, name: typeName } = parseEndpointTypeKey(
               change.typeKey,
@@ -317,9 +353,12 @@ export function useComponentEndpoints(
         } catch (e) {
           throw new Error(
             `Endpoint ${label} could not be ${
-              { create: 'created', update: 'updated', delete: 'deleted' }[
-                change.op
-              ]
+              {
+                create: 'created',
+                update: 'updated',
+                delete: 'deleted',
+                retire: 'removed',
+              }[change.op]
             }: ${getErrorMessage(e)}`,
           );
         }
@@ -335,6 +374,7 @@ export function useComponentEndpoints(
       choices,
       originals,
       renames,
+      retired,
     ],
   );
 
@@ -351,6 +391,7 @@ export function useComponentEndpoints(
       renames,
       mode,
       deprecatedRows,
+      retired,
       setChoice,
       restoreChoice,
       renameWorkloadEndpoint,
@@ -368,6 +409,7 @@ export function useComponentEndpoints(
       renames,
       mode,
       deprecatedRows,
+      retired,
       setChoice,
       restoreChoice,
       renameWorkloadEndpoint,

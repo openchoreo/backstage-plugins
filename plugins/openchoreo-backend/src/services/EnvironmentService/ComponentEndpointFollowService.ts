@@ -16,6 +16,7 @@ import {
   type FollowingEndpoint,
 } from '@openchoreo/backstage-plugin-common';
 import {
+  isLineBackend,
   listComponentEndpoints,
   type ComponentRef,
 } from '../EndpointService/componentEndpoints';
@@ -118,6 +119,56 @@ export class ComponentEndpointFollowService {
     )?.spec?.endpointRelease;
   }
 
+  /**
+   * The workload endpoints a component release has, or undefined when it
+   * can't be read: callers then treat every Endpoint as in the release, as
+   * before this check existed, rather than unbind on a failed read.
+   */
+  private async releasedWorkloadEndpoints(
+    client: OpenChoreoApiClient,
+    namespaceName: string,
+    releaseName: string | undefined,
+  ): Promise<Set<string> | undefined> {
+    if (!releaseName) return undefined;
+    const res = await client.GET(
+      '/api/v1/namespaces/{namespaceName}/componentreleases/{componentReleaseName}',
+      {
+        params: {
+          path: { namespaceName, componentReleaseName: releaseName },
+        },
+      },
+    );
+    if (res.error || !res.data) {
+      this.logger.warn(
+        `Couldn't read component release ${releaseName}; its Endpoints are treated as in the release`,
+      );
+      return undefined;
+    }
+    return new Set(Object.keys(res.data.spec?.workload?.endpoints ?? {}));
+  }
+
+  /**
+   * Whether the component release routes to the Endpoint: one of the
+   * Endpoint's backends on the deployed line names a workload endpoint the
+   * release has. Backends on other lines or components run other releases,
+   * so they don't count; an Endpoint with none on this line is kept.
+   */
+  private static inRelease(
+    endpoint: Endpoint,
+    request: ComponentRef,
+    released: Set<string> | undefined,
+  ): boolean | undefined {
+    if (!released) return undefined;
+    const names = (endpoint.spec?.backendRefs ?? [])
+      .filter(ref =>
+        isLineBackend(ref, request.componentName, request.releaseLine),
+      )
+      .map(ref => ref.component?.endpoint)
+      .filter((name): name is string => !!name);
+    if (names.length === 0) return undefined;
+    return names.some(name => released.has(name));
+  }
+
   /** The release each Endpoint's binding in an environment pins. */
   private async boundReleases(
     client: OpenChoreoApiClient,
@@ -149,12 +200,19 @@ export class ComponentEndpointFollowService {
     request: ComponentRef & {
       environment: string;
       sourceEnvironment: string;
+      /** The component release being promoted. */
+      componentRelease?: string;
     },
     token?: string,
   ): Promise<void> {
     const client = this.client(token);
     const endpoints = await listComponentEndpoints(client, request);
     if (endpoints.length === 0) return;
+    const released = await this.releasedWorkloadEndpoints(
+      client,
+      request.namespaceName,
+      request.componentRelease,
+    );
     const sourceReleases = await this.boundReleases(
       client,
       request,
@@ -170,6 +228,11 @@ export class ComponentEndpointFollowService {
       endpoints.map(endpoint => ({
         name: endpoint.metadata.name,
         sourceRelease: sourceReleases.get(endpoint.metadata.name),
+        inRelease: ComponentEndpointFollowService.inRelease(
+          endpoint,
+          request,
+          released,
+        ),
       })),
     );
     if (blocker) throw new ConflictError(promotionBlockedMessage(blocker));
@@ -177,7 +240,8 @@ export class ComponentEndpointFollowService {
 
   /**
    * Binds the Endpoints the component's line owns in the environment the
-   * component was just deployed or promoted to.
+   * component was just deployed or promoted to, and unbinds those whose
+   * workload endpoint the deployed component release no longer has.
    */
   async follow(
     request: ComponentRef & {
@@ -185,6 +249,8 @@ export class ComponentEndpointFollowService {
       action: EndpointFollowAction;
       /** Where a promotion came from; the Endpoints' releases come from there. */
       sourceEnvironment?: string;
+      /** The component release now deployed in the environment. */
+      componentRelease?: string;
     },
     token?: string,
   ): Promise<EndpointFollowResult> {
@@ -192,6 +258,13 @@ export class ComponentEndpointFollowService {
     let endpoints = await listComponentEndpoints(client, request);
     const result = emptyEndpointFollowResult();
     if (endpoints.length === 0) return result;
+    const released = await this.releasedWorkloadEndpoints(
+      client,
+      request.namespaceName,
+      request.componentRelease,
+    );
+    const inRelease = (endpoint: Endpoint) =>
+      ComponentEndpointFollowService.inRelease(endpoint, request, released);
 
     const sourceReleases =
       request.action === 'promote' && request.sourceEnvironment
@@ -208,6 +281,7 @@ export class ComponentEndpointFollowService {
     // promotion binds only source releases, so it never waits.
     const waitsForRelease = (endpoint: Endpoint) =>
       request.action !== 'promote' &&
+      inRelease(endpoint) !== false &&
       !(request.action === 'deploy' && endpoint.spec?.autoDeploy) &&
       !endpoint.status?.latestRelease?.name;
     const deadline = Date.now() + this.releaseWaitMs;
@@ -221,8 +295,13 @@ export class ComponentEndpointFollowService {
       autoDeploy: endpoint.spec?.autoDeploy ?? false,
       latestRelease: endpoint.status?.latestRelease?.name,
       sourceRelease: sourceReleases.get(endpoint.metadata.name),
+      inRelease: inRelease(endpoint),
     }));
     for (const step of planEndpointFollow(request.action, following)) {
+      if (step.kind === 'unbind') {
+        await this.unbind(request, step.endpoint, result, token);
+        continue;
+      }
       if (step.kind === 'skip') {
         result.skipped.push(step.endpoint);
         continue;
@@ -282,25 +361,96 @@ export class ComponentEndpointFollowService {
     const endpoints = await listComponentEndpoints(this.client(token), request);
     const result = emptyEndpointFollowResult();
     for (const endpoint of endpoints) {
-      const endpointName = endpoint.metadata.name;
-      try {
-        await this.bindings.deleteEndpointReleaseBinding(
-          {
-            endpointName,
-            projectName: request.projectName,
-            namespaceName: request.namespaceName,
-            environment: request.environment,
-          },
-          token,
-        );
-        result.removed.push(endpointName);
-      } catch (error) {
-        if (error instanceof NotFoundError) continue;
-        result.failed.push({ endpoint: endpointName, reason: reasonOf(error) });
-      }
+      await this.unbind(request, endpoint.metadata.name, result, token);
     }
     this.logResult('removed', request, result);
     return result;
+  }
+
+  /**
+   * Retires one of the line's Endpoints whose workload endpoint was removed
+   * on the configure page. The Endpoint isn't deleted: environments still
+   * running a release with the workload endpoint keep routing to it until
+   * the release without it is promoted there, which unbinds it (`follow`).
+   * Auto deploy is turned off, or the controller would bind it again in the
+   * first environment. `environment` is where the release without the
+   * workload endpoint goes now (the first environment, when the component
+   * auto-deploys); its binding is deleted. The Endpoint is garbage-collected
+   * with its component or release line.
+   */
+  async retire(
+    request: ComponentRef & { endpointName: string; environment?: string },
+    token?: string,
+  ): Promise<EndpointFollowResult> {
+    const client = this.client(token);
+    const endpoint = (await listComponentEndpoints(client, request)).find(
+      e => e.metadata.name === request.endpointName,
+    );
+    if (!endpoint) {
+      throw new NotFoundError(
+        `Endpoint ${request.endpointName} isn't one of ${request.componentName}'s Endpoints`,
+      );
+    }
+    if (endpoint.spec?.autoDeploy) {
+      const res = await client.PUT(
+        '/api/v1/namespaces/{namespaceName}/endpoints/{endpointName}',
+        {
+          params: {
+            path: {
+              namespaceName: request.namespaceName,
+              endpointName: request.endpointName,
+            },
+          },
+          body: {
+            metadata: endpoint.metadata,
+            spec: { ...endpoint.spec, autoDeploy: false },
+          } as any,
+        },
+      );
+      assertApiResponse(res, 'turn off auto deploy of the retired endpoint');
+    }
+    const result = emptyEndpointFollowResult();
+    if (request.environment) {
+      await this.unbind(
+        { ...request, environment: request.environment },
+        request.endpointName,
+        result,
+        token,
+      );
+      this.logResult(
+        'retired',
+        { ...request, environment: request.environment },
+        result,
+      );
+    }
+    return result;
+  }
+
+  /**
+   * Deletes an Endpoint's binding in the environment, recording it as
+   * removed. An Endpoint not bound there needs nothing.
+   */
+  private async unbind(
+    request: ComponentRef & { environment: string },
+    endpointName: string,
+    result: EndpointFollowResult,
+    token?: string,
+  ): Promise<void> {
+    try {
+      await this.bindings.deleteEndpointReleaseBinding(
+        {
+          endpointName,
+          projectName: request.projectName,
+          namespaceName: request.namespaceName,
+          environment: request.environment,
+        },
+        token,
+      );
+      result.removed.push(endpointName);
+    } catch (error) {
+      if (error instanceof NotFoundError) return;
+      result.failed.push({ endpoint: endpointName, reason: reasonOf(error) });
+    }
   }
 
   private logResult(

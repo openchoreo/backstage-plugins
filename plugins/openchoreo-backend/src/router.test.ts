@@ -110,6 +110,7 @@ function createMockServices() {
       checkPromotion: jest.fn(),
       follow: jest.fn(),
       remove: jest.fn(),
+      retire: jest.fn(),
     },
     projectReleaseInfoService: {
       fetchProjectRelease: jest.fn(),
@@ -974,6 +975,55 @@ describe('createRouter', () => {
     });
   });
 
+  describe('POST /component-endpoints/retire', () => {
+    it('retires the Endpoint, unbinding the environment given', async () => {
+      services.componentEndpointFollowService.retire.mockResolvedValue({
+        bound: [],
+        removed: ['orders-grpc'],
+        skipped: [],
+        failed: [],
+      });
+
+      const response = await request(app)
+        .post('/component-endpoints/retire')
+        .send({
+          componentName: 'orders',
+          projectName: 'shop',
+          namespaceName: 'acme',
+          endpointName: 'orders-grpc',
+          environment: 'dev',
+        });
+
+      expect(response.status).toBe(200);
+      expect(
+        services.componentEndpointFollowService.retire,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          componentName: 'orders',
+          endpointName: 'orders-grpc',
+          environment: 'dev',
+        }),
+        'mock-user-token',
+      );
+      expect(response.body.removed).toEqual(['orders-grpc']);
+    });
+
+    it('requires the Endpoint name', async () => {
+      const response = await request(app)
+        .post('/component-endpoints/retire')
+        .send({
+          componentName: 'orders',
+          projectName: 'shop',
+          namespaceName: 'acme',
+        });
+
+      expect(response.status).toBe(400);
+      expect(
+        services.componentEndpointFollowService.retire,
+      ).not.toHaveBeenCalled();
+    });
+  });
+
   describe("a component's Endpoints follow it", () => {
     const followed = {
       bound: [{ endpoint: 'orders-api', releaseName: 'orders-api-r1' }],
@@ -1014,6 +1064,7 @@ describe('createRouter', () => {
           environment: 'staging',
           action: 'promote',
           sourceEnvironment: 'dev',
+          componentRelease: 'orders-r3',
         },
         'mock-user-token',
       );
@@ -1048,6 +1099,7 @@ describe('createRouter', () => {
           releaseLine: undefined,
           environment: 'staging',
           sourceEnvironment: 'dev',
+          componentRelease: 'orders-r3',
         },
         'mock-user-token',
       );
