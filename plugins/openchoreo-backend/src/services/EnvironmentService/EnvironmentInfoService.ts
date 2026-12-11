@@ -2356,9 +2356,10 @@ export class EnvironmentInfoService implements EnvironmentService {
       (error.name === 'NotAllowedError' ||
         error.name === 'AuthenticationError');
 
-    // Bindings and the Endpoint soft-fail: the view still renders the
-    // pipeline when either is unavailable. Environments and the pipeline
-    // are required.
+    // Environments, bindings and the pipeline are required. The bindings say
+    // where the Endpoint is deployed, so a failed list fails the request:
+    // read as no bindings, it would show a deployed Endpoint as undeployed.
+    // Only the Endpoint soft-fails, which leaves out its latest release.
     const [environments, bindings, pipeline, endpoint] = await Promise.all([
       fetchAllPages(cursor =>
         client
@@ -2378,13 +2379,7 @@ export class EnvironmentInfoService implements EnvironmentService {
         request.namespaceName,
         request.endpointName,
         request.projectName,
-      ).catch(error => {
-        if (isAuthError(error)) throw error;
-        this.logger.warn(
-          `Failed to fetch endpoint bindings for ${request.endpointName}: ${error}`,
-        );
-        return [] as NewEndpointReleaseBinding[];
-      }),
+      ),
       this.fetchProjectPipeline(
         client,
         request.namespaceName,
