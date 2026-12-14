@@ -24,6 +24,7 @@ import type { ComponentEndpointsState } from '../hooks/useComponentEndpoints';
 import {
   endpointCards,
   endpointOriginalTypeKey,
+  primaryOriginals,
   secondaryOriginals,
 } from '../componentEndpointDrafts';
 import {
@@ -59,6 +60,15 @@ interface EndpointContentProps {
    * the legacy form.
    */
   componentEndpoints?: ComponentEndpointsState;
+}
+
+/** The Endpoint a workload endpoint's own card shows, by name. */
+function primaryOriginalName(
+  state: ComponentEndpointsState,
+  workloadEndpoint: string,
+): string | undefined {
+  return primaryOriginals(state.originals, state.renames).get(workloadEndpoint)
+    ?.name;
 }
 
 /** The protocols every given Endpoint type carries. */
@@ -146,11 +156,7 @@ export const EndpointContent: FC<EndpointContentProps> = ({
   const secondaries = useMemo(
     () =>
       endpointsForm
-        ? secondaryOriginals(
-            endpointsForm.originals,
-            endpointsForm.renames,
-            endpointsForm.deleted,
-          )
+        ? secondaryOriginals(endpointsForm.originals, endpointsForm.renames)
         : new Map<string, ComponentEndpointSummary[]>(),
     [endpointsForm],
   );
@@ -318,26 +324,6 @@ export const EndpointContent: FC<EndpointContentProps> = ({
     [allowedEndpoints, setChoice, onAddEndpoint, startNew],
   );
 
-  // Deleting a card whose workload endpoint another Endpoint still exposes
-  // deletes only its Endpoint: the next one takes its place on the card and
-  // the workload endpoint stays. The last card takes the workload endpoint
-  // with it.
-  const removeCard = endpointsForm?.removeCard;
-  const handleRemoveCard = useCallback(
-    (name: string) => {
-      const visibility = removeCard?.(name);
-      if (visibility && endpoints[name]) {
-        onEndpointReplace(name, {
-          ...endpoints[name],
-          visibility: visibility as WorkloadEndpoint['visibility'],
-        });
-        return;
-      }
-      onRemoveEndpoint(name);
-    },
-    [removeCard, endpoints, onEndpointReplace, onRemoveEndpoint],
-  );
-
   const renderSharedCards = useCallback(
     (savedName: string) => {
       const shared = secondaries.get(savedName);
@@ -350,10 +336,12 @@ export const EndpointContent: FC<EndpointContentProps> = ({
         ].filter(key => key !== NO_ENDPOINT),
         endpointsForm.allowedEndpoints,
       );
+      const firstName = primaryOriginalName(endpointsForm, savedName);
       return shared.map(original => (
         <SharedEndpointCard
           key={original.name}
           original={original}
+          firstEndpoint={firstName}
           workloadEndpoint={savedName}
           row={row}
           edit={
@@ -385,7 +373,6 @@ export const EndpointContent: FC<EndpointContentProps> = ({
               );
             }
           }}
-          onDelete={() => endpointsForm.deleteEndpoint(original.name)}
         />
       ));
     },
@@ -442,7 +429,7 @@ export const EndpointContent: FC<EndpointContentProps> = ({
           endpoints={cards}
           disabled={disabled}
           editBuffer={listEditBuffer}
-          onRemoveEndpoint={handleRemoveCard}
+          onRemoveEndpoint={onRemoveEndpoint}
           onAddEndpoint={onAddEndpoint}
           onAddRequest={() => setPickerOpen(true)}
           hideAddButton={pickerOpen}

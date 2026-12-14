@@ -147,10 +147,7 @@ function state(
     deprecatedRows: {},
     retired: [],
     secondaries: {},
-    deleted: [],
     setSecondary: jest.fn(),
-    deleteEndpoint: jest.fn(),
-    removeCard: jest.fn(),
     setChoice: jest.fn(),
     restoreChoice: jest.fn(),
     renameWorkloadEndpoint: jest.fn(),
@@ -235,24 +232,8 @@ describe('EndpointContent', () => {
       expect(screen.queryByText(/shared card orders-api /)).toBeNull();
     });
 
-    it("deletes the first card's Endpoint and keeps the row with the second one's visibility", () => {
-      const removeCard = jest.fn().mockReturnValue(['project']);
-      renderContent({ ...shared(), removeCard });
-
-      fireEvent.click(screen.getByRole('button', { name: 'remove api' }));
-      expect(removeCard).toHaveBeenCalledWith('api');
-      expect(handlers.onEndpointReplace).toHaveBeenCalledWith('api', {
-        type: 'HTTP',
-        port: 8080,
-        visibility: ['project'],
-      });
-      expect(handlers.onRemoveEndpoint).not.toHaveBeenCalled();
-    });
-
-    it('removes the row with its last card', () => {
-      const removeCard = jest.fn().mockReturnValue(undefined);
-      renderContent({ ...state(), removeCard });
-
+    it('removes the whole workload endpoint from its first card', () => {
+      renderContent(shared());
       fireEvent.click(screen.getByRole('button', { name: 'remove api' }));
       expect(handlers.onRemoveEndpoint).toHaveBeenCalledWith('api');
     });

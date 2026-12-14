@@ -54,7 +54,6 @@ import {
   exposedEndpointNames,
   planEndpointChanges,
   typeSwitchWarnings,
-  deletedEndpointWarnings,
 } from './componentEndpointDrafts';
 import { workloadForSave, workloadSaveComparison } from './workloadForSave';
 
@@ -266,7 +265,6 @@ export const WorkloadConfigPage = ({
       renames: endpointRenames,
       retired: retiredEndpoints,
       secondaries: componentEndpoints.secondaries,
-      deleted: componentEndpoints.deleted,
     }),
     [
       endpointMode,
@@ -277,7 +275,6 @@ export const WorkloadConfigPage = ({
       endpointRenames,
       retiredEndpoints,
       componentEndpoints.secondaries,
-      componentEndpoints.deleted,
     ],
   );
   const endpointChanges = useMemo(
@@ -289,10 +286,7 @@ export const WorkloadConfigPage = ({
     [endpointChanges],
   );
   const endpointWarnings = useMemo(
-    () => [
-      ...typeSwitchWarnings(endpointChanges),
-      ...deletedEndpointWarnings(endpointChanges),
-    ],
+    () => typeSwitchWarnings(endpointChanges),
     [endpointChanges],
   );
   const hasEndpointChanges = endpointChanges.length > 0;

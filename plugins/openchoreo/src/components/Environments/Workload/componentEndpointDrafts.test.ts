@@ -6,7 +6,6 @@ import {
   exposedEndpointNames,
   planEndpointChanges,
   typeSwitchWarnings,
-  deletedEndpointWarnings,
   secondaryOriginals,
   type EndpointPlanInput,
 } from './componentEndpointDrafts';
@@ -470,39 +469,6 @@ describe('Endpoints sharing a workload endpoint', () => {
     expect(
       changes.every(c => c.op === 'update' && c.workloadEndpoint === 'api-v2'),
     ).toBe(true);
-  });
-
-  it('deletes a further Endpoint whose card was deleted, keeping the workload endpoint', () => {
-    const changes = planEndpointChanges(
-      input({ ...base, deleted: ['orders-api-mesh'] }),
-    );
-    expect(changes).toEqual([
-      { op: 'delete', original: mesh, reason: 'deleted' },
-    ]);
-    expect(endpointChangeList(changes)).toEqual([
-      {
-        path: 'orders-api-mesh',
-        type: 'removed',
-        oldValue: 'Deleted from every environment now',
-      },
-    ]);
-    expect(deletedEndpointWarnings(changes)).toEqual([
-      expect.stringContaining(
-        'orders-api-mesh is deleted from every environment now',
-      ),
-    ]);
-  });
-
-  it("shows the next Endpoint on the first card once that card's Endpoint is deleted", () => {
-    // The row now shows orders-api-mesh's visibility and type.
-    const changes = planEndpointChanges(
-      input({
-        ...base,
-        endpoints: { api: { protocol: 'HTTP', visibility: ['project'] } },
-        deleted: ['orders-api'],
-      }),
-    );
-    expect(ops(changes)).toEqual(['delete orders-api']);
   });
 
   it('retires every Endpoint once the workload endpoint goes', () => {

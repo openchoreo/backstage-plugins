@@ -81,9 +81,7 @@ function cardOriginal(
   state: ComponentEndpointsState,
   workloadEndpoint: string,
 ): ComponentEndpointSummary | undefined {
-  return primaryOriginals(state.originals, state.renames, state.deleted).get(
-    workloadEndpoint,
-  );
+  return primaryOriginals(state.originals, state.renames).get(workloadEndpoint);
 }
 
 export interface ComponentEndpointTypeHeaderProps {

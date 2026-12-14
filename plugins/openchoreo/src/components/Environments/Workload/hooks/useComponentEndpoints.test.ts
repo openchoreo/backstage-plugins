@@ -211,69 +211,6 @@ describe('useComponentEndpoints on a release line', () => {
       });
     });
 
-    it('deletes the first one with its card and shows the second on it', async () => {
-      const { result } = renderHook(() =>
-        useComponentEndpoints(entity, { releaseLine: 'next' }),
-      );
-      await waitFor(() => expect(result.current.loading).toBe(false));
-      act(() => {
-        result.current.prepare({
-          api: { protocol: 'HTTP', visibility: ['external'] },
-        });
-      });
-
-      let visibility: string[] | undefined;
-      act(() => {
-        visibility = result.current.removeCard('api');
-      });
-      // The card now shows the second Endpoint, whose visibility the row takes.
-      expect(visibility).toEqual(['project']);
-      expect(result.current.deleted).toEqual(['orders-next-api']);
-      expect(result.current.secondaries).toEqual({});
-
-      await act(() =>
-        result.current.apply(
-          { api: { protocol: 'HTTP', visibility: ['project'] } },
-          true,
-          'development',
-        ),
-      );
-      expect(client.deleteComponentEndpoint).toHaveBeenCalledWith(
-        entity,
-        'orders-next-api',
-        'next',
-      );
-      expect(client.retireComponentEndpoint).not.toHaveBeenCalled();
-      expect(client.updateComponentEndpoint).not.toHaveBeenCalled();
-      expect(result.current.deleted).toEqual([]);
-    });
-
-    it("deletes the second one's card, keeping the workload endpoint", async () => {
-      const { result } = renderHook(() =>
-        useComponentEndpoints(entity, { releaseLine: 'next' }),
-      );
-      await waitFor(() => expect(result.current.loading).toBe(false));
-      act(() => {
-        result.current.prepare({
-          api: { protocol: 'HTTP', visibility: ['external'] },
-        });
-        result.current.deleteEndpoint('orders-next-api-mesh');
-      });
-      await act(() =>
-        result.current.apply(
-          { api: { protocol: 'HTTP', visibility: ['external'] } },
-          true,
-          'development',
-        ),
-      );
-      expect(client.deleteComponentEndpoint).toHaveBeenCalledTimes(1);
-      expect(client.deleteComponentEndpoint).toHaveBeenCalledWith(
-        entity,
-        'orders-next-api-mesh',
-        'next',
-      );
-    });
-
     it("saves the second one's own visibility", async () => {
       const { result } = renderHook(() =>
         useComponentEndpoints(entity, { releaseLine: 'next' }),
@@ -306,23 +243,32 @@ describe('useComponentEndpoints on a release line', () => {
         'next',
       );
     });
+  });
 
-    it("leaves the row to go when its only Endpoint's card is deleted", async () => {
-      client.fetchComponentEndpoints.mockResolvedValue({
-        endpoints: [summary('orders-next-api', 'api')],
-        allowedEndpoints: [],
-      });
-      const { result } = renderHook(() =>
-        useComponentEndpoints(entity, { releaseLine: 'next' }),
-      );
-      await waitFor(() => expect(result.current.loading).toBe(false));
-      let visibility: string[] | undefined = ['unset'];
-      act(() => {
-        visibility = result.current.removeCard('api');
-      });
-      expect(visibility).toBeUndefined();
-      expect(result.current.deleted).toEqual([]);
+  it('retires both Endpoints when their shared workload endpoint is removed', async () => {
+    client.fetchComponentEndpoints.mockResolvedValue({
+      endpoints: [
+        summary('orders-next-api', 'api'),
+        { ...summary('orders-next-api-mesh', 'api'), visibility: ['project'] },
+      ],
+      allowedEndpoints: [
+        { protocols: ['HTTP'], ref: unmanagedHttp, default: true },
+      ],
     });
+    const { result } = renderHook(() =>
+      useComponentEndpoints(entity, { releaseLine: 'next' }),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.prepare({
+        api: { protocol: 'HTTP', visibility: ['external'] },
+      });
+    });
+    await act(() => result.current.apply({}, true, 'development'));
+    expect(client.deleteComponentEndpoint).not.toHaveBeenCalled();
+    expect(
+      client.retireComponentEndpoint.mock.calls.map(c => c[1]).sort(),
+    ).toEqual(['orders-next-api', 'orders-next-api-mesh']);
   });
 
   it('retires nothing again for an Endpoint retired earlier', async () => {

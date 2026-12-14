@@ -949,7 +949,6 @@ export function WorkloadEditor({
           ...secondaryOriginals(
             componentEndpoints.originals,
             componentEndpoints.renames,
-            componentEndpoints.deleted,
           ).entries(),
         ]
           .filter(([name]) => listedEndpoints[name])

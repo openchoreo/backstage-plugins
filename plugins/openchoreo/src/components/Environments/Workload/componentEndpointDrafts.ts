@@ -124,13 +124,7 @@ export type EndpointChange =
   | {
       op: 'delete';
       original: ComponentEndpointSummary;
-      /**
-       * typeChanged: replaced, since a type is immutable. deleted: its card
-       * was deleted while another Endpoint still exposes its workload
-       * endpoint, so the workload endpoint stays and nothing in a release
-       * could retire it.
-       */
-      reason: 'typeChanged' | 'deleted';
+      reason: 'typeChanged';
       /** For a type change, the type the Endpoint is created again with. */
       newTypeKey?: string;
     };
@@ -157,8 +151,6 @@ export interface EndpointPlanInput {
    * without an entry is as on the server.
    */
   secondaries?: Record<string, SecondaryEndpointEdit>;
-  /** Endpoints whose card was deleted while their workload endpoint stays. */
-  deleted?: string[];
 }
 
 /**
@@ -190,19 +182,15 @@ export function currentEndpointName(
 
 /**
  * The Endpoint each workload endpoint's own card shows: the first of the
- * component's Endpoints routing to it, skipping those whose card was
- * deleted. Any further Endpoint on the same workload endpoint gets a card
- * of its own (see `secondaryOriginals`).
+ * component's Endpoints routing to it. Any further Endpoint on the same
+ * workload endpoint gets a card of its own (see `secondaryOriginals`).
  */
 export function primaryOriginals(
   originals: ComponentEndpointSummary[],
   renames: Record<string, string>,
-  deleted: Iterable<string> = [],
 ): Map<string, ComponentEndpointSummary> {
-  const gone = new Set(deleted);
   const primary = new Map<string, ComponentEndpointSummary>();
   for (const original of originals) {
-    if (gone.has(original.name)) continue;
     const name = currentEndpointName(original, renames);
     if (!primary.has(name)) primary.set(name, original);
   }
@@ -212,18 +200,15 @@ export function primaryOriginals(
 /**
  * The further Endpoints on each workload endpoint, after the one its own
  * card shows: several Endpoints can expose one workload endpoint, and each
- * is a card of its own under the first. Deleted ones are left out.
+ * is a card of its own under the first.
  */
 export function secondaryOriginals(
   originals: ComponentEndpointSummary[],
   renames: Record<string, string>,
-  deleted: Iterable<string> = [],
 ): Map<string, ComponentEndpointSummary[]> {
-  const gone = new Set(deleted);
-  const primary = primaryOriginals(originals, renames, gone);
+  const primary = primaryOriginals(originals, renames);
   const secondary = new Map<string, ComponentEndpointSummary[]>();
   for (const original of originals) {
-    if (gone.has(original.name)) continue;
     const name = currentEndpointName(original, renames);
     if (primary.get(name) === original) continue;
     secondary.set(name, [...(secondary.get(name) ?? []), original]);
@@ -271,8 +256,7 @@ export function planEndpointChanges(
   const deletes: EndpointChange[] = [];
   const updates: EndpointChange[] = [];
   const creates: EndpointChange[] = [];
-  const deleted = new Set(input.deleted ?? []);
-  const primary = primaryOriginals(input.originals, input.renames, deleted);
+  const primary = primaryOriginals(input.originals, input.renames);
 
   const retired = new Set(input.retired ?? []);
   // Every Endpoint of a removed workload endpoint is retired, not only the
@@ -282,10 +266,6 @@ export function planEndpointChanges(
   const retires: EndpointChange[] = [];
   for (const original of input.originals) {
     const name = currentEndpointName(original, input.renames);
-    if (deleted.has(original.name)) {
-      deletes.push({ op: 'delete', original, reason: 'deleted' });
-      continue;
-    }
     if (!input.endpoints[name]) {
       if (!retired.has(original.name)) {
         retires.push({ op: 'retire', original });
@@ -379,7 +359,6 @@ export function planEndpointChanges(
 
 const DELETE_REASONS = {
   typeChanged: 'Replaced (endpoint type changed)',
-  deleted: 'Deleted from every environment now',
 };
 
 const RETIRED =
@@ -406,24 +385,6 @@ export function typeSwitchWarnings(changes: EndpointChange[]): string[] {
     );
   }
   return warnings;
-}
-
-/**
- * Warnings for Endpoints whose card was deleted while another Endpoint still
- * exposes their workload endpoint: the workload endpoint stays in the
- * release, so the Endpoint can't leave environment by environment and is
- * deleted from all of them at once.
- */
-export function deletedEndpointWarnings(changes: EndpointChange[]): string[] {
-  return changes.flatMap(change =>
-    change.op === 'delete' && change.reason === 'deleted'
-      ? [
-          `${change.original.name} is deleted from every environment now. ` +
-            `Another Endpoint still exposes its workload endpoint, so it ` +
-            `doesn't leave with a release.`,
-        ]
-      : [],
-  );
 }
 
 /** The planned Endpoint calls, as the save confirmation lists them. */

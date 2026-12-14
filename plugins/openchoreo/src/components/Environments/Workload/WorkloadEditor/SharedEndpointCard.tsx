@@ -51,6 +51,11 @@ const useStyles = makeStyles(theme => ({
     fontWeight: 600,
     color: theme.palette.text.primary,
   },
+  note: {
+    fontSize: '0.75rem',
+    color: theme.palette.text.secondary,
+    marginTop: theme.spacing(0.5),
+  },
 }));
 
 /** What applying a shared card's edit changes. */
@@ -66,6 +71,8 @@ export interface SharedEndpointCardChange {
 export interface SharedEndpointCardProps {
   /** The Endpoint this card shows. */
   original: ComponentEndpointSummary;
+  /** The Endpoint the workload endpoint's own card shows, above this one. */
+  firstEndpoint?: string;
   /** The workload endpoint's name as saved on the page. */
   workloadEndpoint: string;
   /** The workload endpoint's values, shared with the other cards on it. */
@@ -86,7 +93,6 @@ export interface SharedEndpointCardProps {
   onStartEdit: () => void;
   onEndEdit: () => void;
   onApply: (change: SharedEndpointCardChange) => void;
-  onDelete: () => void;
 }
 
 /**
@@ -96,9 +102,16 @@ export interface SharedEndpointCardProps {
  * row's, so changing them here changes every card on it, and a rename moves
  * every Endpoint along on save. The visibility and parameters are this
  * Endpoint's own, and its type is fixed.
+ *
+ * The card can't be deleted. Removing an Endpoint has to leave each
+ * environment as releases are promoted, and that follows from its workload
+ * endpoint leaving the component's release; this Endpoint's stays while the
+ * other cards use it. Deleting the workload endpoint's own card removes the
+ * workload endpoint with every Endpoint on it, environment by environment.
  */
 export const SharedEndpointCard = ({
   original,
+  firstEndpoint,
   workloadEndpoint,
   row,
   edit,
@@ -113,7 +126,6 @@ export const SharedEndpointCard = ({
   onStartEdit,
   onEndEdit,
   onApply,
-  onDelete,
 }: SharedEndpointCardProps) => {
   const classes = useStyles();
   const typeKey = endpointOriginalTypeKey(original);
@@ -156,13 +168,20 @@ export const SharedEndpointCard = ({
 
   const parameters = parameterSummary(shownEdit.parameters);
   const summary = (
-    <Typography className={classes.summary}>
-      <span className={classes.summaryType}>
-        {info?.title || endpointTypeLabel(typeKey, allowedEndpoints)}
-      </span>
-      {` · Endpoint ${original.name} · ${readiness(original)}`}
-      {parameters && ` · ${parameters}`}
-    </Typography>
+    <>
+      <Typography className={classes.summary}>
+        <span className={classes.summaryType}>
+          {info?.title || endpointTypeLabel(typeKey, allowedEndpoints)}
+        </span>
+        {` · Endpoint ${original.name} · ${readiness(original)}`}
+        {parameters && ` · ${parameters}`}
+      </Typography>
+      <Typography className={classes.note}>
+        {`Shares workload endpoint ${workloadEndpoint}${
+          firstEndpoint ? ` with Endpoint ${firstEndpoint}` : ''
+        }, so it can't be deleted on its own. Deleting the first ${workloadEndpoint} card removes the workload endpoint and every Endpoint on it, as each environment gets the release without it.`}
+      </Typography>
+    </>
   );
 
   return (
@@ -187,7 +206,7 @@ export const SharedEndpointCard = ({
           onEndEdit();
         }}
         editDisabled={locked && !editing}
-        deleteDisabled={locked && !editing}
+        deleteDisabled
         applyDisabled={editing && !valid}
         onChange={(field, value) =>
           setDraft(prev => {
@@ -201,7 +220,7 @@ export const SharedEndpointCard = ({
         onNameChange={name =>
           setDraft(prev => (prev ? { ...prev, name } : prev))
         }
-        onRemove={onDelete}
+        onRemove={() => {}}
         header={editing ? header : undefined}
         protocolOptions={protocolOptions}
         projectVisibilitySelectable

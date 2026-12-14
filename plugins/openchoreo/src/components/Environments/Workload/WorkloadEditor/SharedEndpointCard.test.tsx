@@ -52,7 +52,6 @@ function renderCard(
     onStartEdit: jest.fn(),
     onEndEdit: jest.fn(),
     onApply: jest.fn(),
-    onDelete: jest.fn(),
     ...overrides,
   } as Parameters<typeof SharedEndpointCard>[0];
   const view = render(<SharedEndpointCard {...props} />);
@@ -115,17 +114,20 @@ describe('SharedEndpointCard', () => {
     ).toBeDisabled();
   });
 
-  it('deletes its Endpoint', () => {
-    const { props } = renderCard();
-    fireEvent.click(screen.getByLabelText('Remove endpoint'));
-    expect(props.onDelete).toHaveBeenCalled();
+  it("can't be deleted on its own, and says how to remove it", () => {
+    renderCard({ firstEndpoint: 'orders-api' });
+    expect(screen.getByLabelText('Remove endpoint')).toBeDisabled();
+    expect(
+      screen.getByText(
+        /Shares workload endpoint api with Endpoint orders-api, so it can't be deleted on its own\. Deleting the first api card removes the workload endpoint and every Endpoint on it/,
+      ),
+    ).toBeInTheDocument();
   });
 
-  it("can't be edited or deleted while another card is being edited", () => {
+  it("can't be edited while another card is being edited", () => {
     renderCard({ locked: true });
     expect(
       screen.getByRole('button', { name: /edit endpoint/i }),
     ).toBeDisabled();
-    expect(screen.getByLabelText('Remove endpoint')).toBeDisabled();
   });
 });
