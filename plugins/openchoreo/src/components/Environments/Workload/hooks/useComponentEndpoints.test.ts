@@ -82,8 +82,6 @@ describe('useComponentEndpoints on a release line', () => {
         old: { protocol: 'HTTP', visibility: ['external'] },
       });
     });
-    expect(result.current.retired).toEqual([]);
-
     // The api endpoint moves to internal, old is gone, and admin is new.
     const endpoints = {
       api: { protocol: 'HTTP', visibility: ['internal'] },
@@ -96,8 +94,9 @@ describe('useComponentEndpoints on a release line', () => {
     });
     await act(() => result.current.apply(endpoints, true, 'development'));
 
-    // old's Endpoint is retired, not deleted: unbound in development, where
-    // the release without it goes now, and kept for later environments.
+    // old's Endpoint is deleted with its workload endpoint: unbound in
+    // development, where the release without it goes now, and left to leave
+    // later environments as that release is promoted.
     expect(client.deleteComponentEndpoint).not.toHaveBeenCalled();
     expect(client.retireComponentEndpoint).toHaveBeenCalledWith(
       entity,
@@ -105,7 +104,6 @@ describe('useComponentEndpoints on a release line', () => {
       'development',
       'next',
     );
-    expect(result.current.retired).toEqual(['orders-next-old']);
     expect(client.updateComponentEndpoint).toHaveBeenCalledWith(
       entity,
       'orders-next-api',
@@ -119,7 +117,6 @@ describe('useComponentEndpoints on a release line', () => {
     );
     expect(result.current.originals.map(o => [o.name, o.releaseLine])).toEqual([
       ['orders-next-api', 'next'],
-      ['orders-next-old', 'next'],
       ['orders-next-admin', 'next'],
     ]);
   });
@@ -151,38 +148,46 @@ describe('useComponentEndpoints on a release line', () => {
     );
   });
 
-  it('reuses a retired Endpoint when its workload endpoint comes back', async () => {
+  it('creates a new Endpoint for a workload endpoint added again, unrelated to the deleted one', async () => {
     const { result } = renderHook(() =>
       useComponentEndpoints(entity, { releaseLine: 'next' }),
     );
     await waitFor(() => expect(result.current.loading).toBe(false));
-    // old was removed in an earlier save: its row is gone from the workload.
     act(() => {
       result.current.prepare({
         api: { protocol: 'HTTP', visibility: ['external'] },
+        old: { protocol: 'HTTP', visibility: ['external'] },
       });
     });
-    expect(result.current.retired).toEqual(['orders-next-old']);
-
+    // old is deleted, then a new row by the same name is added before saving
+    // again: the second save creates a new Endpoint for it.
+    await act(() =>
+      result.current.apply(
+        { api: { protocol: 'HTTP', visibility: ['external'] } },
+        true,
+        'development',
+      ),
+    );
+    act(() => {
+      result.current.setChoice('old', { type: endpointTypeKey(unmanagedHttp) });
+    });
     await act(() =>
       result.current.apply(
         {
           api: { protocol: 'HTTP', visibility: ['external'] },
-          old: { protocol: 'HTTP', visibility: ['external'] },
+          old: { protocol: 'HTTP', visibility: ['project'] },
         },
         true,
         'development',
       ),
     );
-    expect(client.createComponentEndpoint).not.toHaveBeenCalled();
-    expect(client.retireComponentEndpoint).not.toHaveBeenCalled();
-    expect(client.updateComponentEndpoint).toHaveBeenCalledWith(
+    expect(client.retireComponentEndpoint).toHaveBeenCalledTimes(1);
+    expect(client.createComponentEndpoint).toHaveBeenCalledWith(
       entity,
-      'orders-next-old',
-      expect.objectContaining({ workloadEndpoint: 'old', autoDeploy: true }),
+      expect.objectContaining({ workloadEndpoint: 'old' }),
       'next',
     );
-    expect(result.current.retired).toEqual([]);
+    expect(client.updateComponentEndpoint).not.toHaveBeenCalled();
   });
 
   describe('two Endpoints on one workload endpoint', () => {
@@ -269,22 +274,6 @@ describe('useComponentEndpoints on a release line', () => {
     expect(
       client.retireComponentEndpoint.mock.calls.map(c => c[1]).sort(),
     ).toEqual(['orders-next-api', 'orders-next-api-mesh']);
-  });
-
-  it('retires nothing again for an Endpoint retired earlier', async () => {
-    const { result } = renderHook(() =>
-      useComponentEndpoints(entity, { releaseLine: 'next' }),
-    );
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    const endpoints = { api: { protocol: 'HTTP', visibility: ['internal'] } };
-    act(() => {
-      result.current.prepare({
-        api: { protocol: 'HTTP', visibility: ['external'] },
-      });
-    });
-    await act(() => result.current.apply(endpoints, true, 'development'));
-    expect(client.retireComponentEndpoint).not.toHaveBeenCalled();
-    expect(client.updateComponentEndpoint).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a legacy ComponentType in the legacy form, saving no Endpoints', async () => {

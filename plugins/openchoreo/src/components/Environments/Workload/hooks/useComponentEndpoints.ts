@@ -57,12 +57,6 @@ export interface ComponentEndpointsState {
    */
   deprecatedRows: Record<string, ExposableEndpoint>;
   /**
-   * The component's Endpoints already retired: their workload endpoint was
-   * gone when the page loaded. Each is unbound as the release without it
-   * reaches an environment, and is deleted with the component or line.
-   */
-  retired: string[];
-  /**
    * The visibility and parameters edited for each Endpoint that shares its
    * workload endpoint with the row's first Endpoint, by Endpoint name.
    */
@@ -89,8 +83,9 @@ export interface ComponentEndpointsState {
    * Saves the planned Endpoint calls. Each saved call becomes the new
    * baseline, so after a failure only what is left stays pending; the error
    * names the Endpoint that failed. `firstEnvironment` is where an
-   * auto-deploying component's new release goes: a retired Endpoint is
-   * unbound there now, and elsewhere when that release is promoted.
+   * auto-deploying component's new release goes: an Endpoint deleted with
+   * its workload endpoint is unbound there now, and elsewhere when that
+   * release is promoted.
    */
   apply: (
     endpoints: Record<string, ExposableEndpoint>,
@@ -124,7 +119,6 @@ export function useComponentEndpoints(
   const [deprecatedRows, setDeprecatedRows] = useState<
     Record<string, ExposableEndpoint>
   >({});
-  const [retired, setRetired] = useState<string[]>([]);
   const [secondaries, setSecondaries] = useState<
     Record<string, SecondaryEndpointEdit>
   >({});
@@ -278,11 +272,6 @@ export function useComponentEndpoints(
         result[name] = { ...endpoint, visibility: [...visibilitySource] };
       }
       setDeprecatedRows(deprecated);
-      setRetired(
-        originals
-          .filter(original => !endpoints[original.workloadEndpoint])
-          .map(original => original.name),
-      );
       return result;
     },
     [mode, originals, drafts],
@@ -301,7 +290,6 @@ export function useComponentEndpoints(
         choices,
         originals,
         renames,
-        retired,
         secondaries,
       });
       for (const change of changes) {
@@ -317,13 +305,8 @@ export function useComponentEndpoints(
               autoDeploy ? firstEnvironment : undefined,
               releaseLine,
             );
-            const name = change.original.name;
-            setOriginals(prev =>
-              prev.map(o =>
-                o === change.original ? { ...o, autoDeploy: false } : o,
-              ),
-            );
-            setRetired(prev => [...prev, name]);
+            // Gone as far as this page is concerned.
+            setOriginals(prev => prev.filter(o => o !== change.original));
           } else if (change.op === 'delete') {
             await client.deleteComponentEndpoint(
               entity,
@@ -339,17 +322,12 @@ export function useComponentEndpoints(
                 visibility: change.visibility,
                 parameters: change.parameters,
                 workloadEndpoint: change.workloadEndpoint,
-                ...(change.reactivate && { autoDeploy }),
               },
               releaseLine,
             );
             setOriginals(prev =>
               prev.map(o => (o === change.original ? saved : o)),
             );
-            if (change.reactivate) {
-              const name = change.original.name;
-              setRetired(prev => prev.filter(r => r !== name));
-            }
           } else {
             const { kind, name: typeName } = parseEndpointTypeKey(
               change.typeKey,
@@ -404,7 +382,6 @@ export function useComponentEndpoints(
       choices,
       originals,
       renames,
-      retired,
       secondaries,
     ],
   );
@@ -422,7 +399,6 @@ export function useComponentEndpoints(
       renames,
       mode,
       deprecatedRows,
-      retired,
       secondaries,
       setSecondary,
       setChoice,
@@ -442,7 +418,6 @@ export function useComponentEndpoints(
       renames,
       mode,
       deprecatedRows,
-      retired,
       secondaries,
       setSecondary,
       setChoice,

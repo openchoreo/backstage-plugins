@@ -12,11 +12,26 @@
  *
  * An Endpoint is bound in an environment only while the component release
  * running there has its workload endpoint (openchoreo review finding F19).
- * Removing a workload endpoint therefore removes its Endpoint environment by
- * environment, as the release without it is deployed and promoted, rather
- * than everywhere at once. The Endpoint itself stays until its component or
- * release line is deleted, which garbage-collects it.
+ * Deleting an Endpoint with its workload endpoint therefore removes it
+ * environment by environment, as the release without it is deployed and
+ * promoted, rather than everywhere at once. Until then the Endpoint is marked
+ * deleted (`ENDPOINT_DELETED_ANNOTATION`): clients show it nowhere, unbind it
+ * wherever the component is deployed or promoted, and delete it once it is
+ * bound nowhere.
  */
+
+/**
+ * Marks an Endpoint deleted while it still leaves environments that run a
+ * release with its workload endpoint. Set by clients, never by the controller.
+ */
+export const ENDPOINT_DELETED_ANNOTATION = 'openchoreo.dev/deleted';
+
+/** Whether an Endpoint's annotations mark it deleted. */
+export function isDeletedEndpoint(
+  annotations: Record<string, string> | undefined,
+): boolean {
+  return annotations?.[ENDPOINT_DELETED_ANNOTATION] === 'true';
+}
 
 /** What happened to the component that its Endpoints follow. */
 export type EndpointFollowAction =

@@ -13,6 +13,7 @@ import {
   endpointBackendsTakeTraffic,
   endpointManagingComponent,
   endpointManagingReleaseLine,
+  isDeletedEndpoint,
   isLegacyEndpointsComponentType,
   isSameReleaseLine,
   releaseLineEndpointInputs,
@@ -210,7 +211,10 @@ export class EndpointInfoService {
       this.fetchEndpointPolicy(client, request),
     ]);
     return {
+      // An Endpoint deleted with its workload endpoint is gone as far as the
+      // configure page is concerned, even while it still leaves environments.
       endpoints: endpoints
+        .filter(endpoint => !isDeletedEndpoint(endpoint.metadata?.annotations))
         .map(toComponentEndpointSummary)
         .sort((a, b) => a.name.localeCompare(b.name)),
       ...policy,
@@ -274,7 +278,10 @@ export class EndpointInfoService {
       listComponentEndpoints(client, { ...request, releaseLine }),
     ]);
     const existing = new Set(line.map(ep => ep.metadata.name));
-    return releaseLineEndpointInputs(main.map(toComponentEndpointSummary), {
+    const live = main.filter(
+      endpoint => !isDeletedEndpoint(endpoint.metadata?.annotations),
+    );
+    return releaseLineEndpointInputs(live.map(toComponentEndpointSummary), {
       componentName: request.componentName,
       projectName: request.projectName,
       releaseLine,
@@ -318,6 +325,10 @@ export class EndpointInfoService {
         releaseLine,
       ),
     ];
+    // An Endpoint deleted with its workload endpoint keeps its name until it
+    // has left every environment, so a new one for a workload endpoint of the
+    // same name may need a numbered name.
+    for (let n = 2; n <= 9; n++) names.push(`${names[0]}-${n}`);
     for (const [i, name] of names.entries()) {
       const { error, response } = await client.POST(
         '/api/v1/namespaces/{namespaceName}/endpoints',

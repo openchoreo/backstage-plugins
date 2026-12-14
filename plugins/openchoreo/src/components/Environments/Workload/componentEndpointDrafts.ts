@@ -114,8 +114,6 @@ export type EndpointChange =
       workloadEndpoint: string;
       visibility: string[];
       parameters: Record<string, unknown>;
-      /** A retired Endpoint whose workload endpoint is back: route to it again. */
-      reactivate?: boolean;
     }
   | {
       op: 'retire';
@@ -140,11 +138,6 @@ export interface EndpointPlanInput {
   originals: ComponentEndpointSummary[];
   /** Workload endpoints renamed on the page: old name → new name. */
   renames: Record<string, string>;
-  /**
-   * Endpoints already retired: their workload endpoint was gone when the page
-   * loaded. Saving doesn't retire them again; a row by that name reuses them.
-   */
-  retired?: string[];
   /**
    * The visibility and parameters edited for each Endpoint that shares its
    * workload endpoint with the row's first Endpoint, by Endpoint name. One
@@ -258,18 +251,14 @@ export function planEndpointChanges(
   const creates: EndpointChange[] = [];
   const primary = primaryOriginals(input.originals, input.renames);
 
-  const retired = new Set(input.retired ?? []);
-  // Every Endpoint of a removed workload endpoint is retired, not only the
-  // one its row showed: one left as it is would keep auto deploy on, and the
-  // controller would keep it bound in the first environment to a port the
-  // new release no longer serves.
+  // Every Endpoint of a removed workload endpoint is deleted with it, not
+  // only the one its row showed. It leaves each environment as the release
+  // without the workload endpoint is deployed there.
   const retires: EndpointChange[] = [];
   for (const original of input.originals) {
     const name = currentEndpointName(original, input.renames);
     if (!input.endpoints[name]) {
-      if (!retired.has(original.name)) {
-        retires.push({ op: 'retire', original });
-      }
+      retires.push({ op: 'retire', original });
       continue;
     }
     if (primary.get(name) === original) continue;
@@ -337,9 +326,7 @@ export function planEndpointChanges(
       });
       continue;
     }
-    const reactivate = retired.has(original.name);
     if (
-      reactivate ||
       !sameSet(visibility, original.visibility) ||
       deepCompareObjects(original.parameters ?? {}, parameters).length > 0 ||
       name !== original.workloadEndpoint
@@ -350,7 +337,6 @@ export function planEndpointChanges(
         workloadEndpoint: name,
         visibility,
         parameters,
-        ...(reactivate && { reactivate }),
       });
     }
   }
@@ -362,7 +348,7 @@ const DELETE_REASONS = {
 };
 
 const RETIRED =
-  'Removed with its workload endpoint, from each environment as the release without it is deployed there';
+  'Deleted: leaves each environment as the release without it is deployed there';
 
 /**
  * Warnings for Endpoints the save replaces because their type changed. A
@@ -418,13 +404,6 @@ export function endpointChangeList(changes: EndpointChange[]): Change[] {
       case 'update': {
         const { original } = change;
         const label = original.name;
-        if (change.reactivate) {
-          list.push({
-            path: label,
-            type: 'new',
-            newValue: `Back with workload endpoint ${change.workloadEndpoint}`,
-          });
-        }
         if (change.workloadEndpoint !== original.workloadEndpoint) {
           list.push({
             path: `${label}.workloadEndpoint`,

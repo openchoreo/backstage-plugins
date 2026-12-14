@@ -264,35 +264,17 @@ describe('planEndpointChanges', () => {
     ).toEqual(['retire orders-api', 'retire orders-api-managed']);
   });
 
-  it('leaves an Endpoint retired earlier alone', () => {
+  it("lists a deleted workload endpoint's Endpoint for the save confirmation", () => {
     expect(
-      planEndpointChanges(
-        input({ originals: [original()], retired: ['orders-api'] }),
+      endpointChangeList(
+        planEndpointChanges(input({ originals: [original()] })),
       ),
-    ).toEqual([]);
-  });
-
-  it('reuses a retired Endpoint when its workload endpoint is back', () => {
-    const changes = planEndpointChanges(
-      input({
-        endpoints: { api: { protocol: 'HTTP', visibility: ['external'] } },
-        choices: { api: { type: ROUTE, parameters: {} } },
-        originals: [original()],
-        retired: ['orders-api'],
-      }),
-    );
-    expect(changes).toEqual([
-      expect.objectContaining({
-        op: 'update',
-        workloadEndpoint: 'api',
-        reactivate: true,
-      }),
-    ]);
-    expect(endpointChangeList(changes)).toEqual([
+    ).toEqual([
       {
         path: 'orders-api',
-        type: 'new',
-        newValue: 'Back with workload endpoint api',
+        type: 'removed',
+        oldValue:
+          'Deleted: leaves each environment as the release without it is deployed there',
       },
     ]);
   });

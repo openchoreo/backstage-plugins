@@ -5,12 +5,17 @@ import { ComponentEndpointFollowService } from './ComponentEndpointFollowService
 
 const mockGET = jest.fn();
 const mockPUT = jest.fn();
+const mockDELETE = jest.fn();
 /** The workload endpoints of each component release the API serves. */
 let releases: Record<string, string[]> = {};
 
 jest.mock('@openchoreo/openchoreo-client-node', () => ({
   ...jest.requireActual('@openchoreo/openchoreo-client-node'),
-  createOpenChoreoApiClient: jest.fn(() => ({ GET: mockGET, PUT: mockPUT })),
+  createOpenChoreoApiClient: jest.fn(() => ({
+    GET: mockGET,
+    PUT: mockPUT,
+    DELETE: mockDELETE,
+  })),
   fetchAllPages: jest.fn((fetchPage: (cursor?: string) => Promise<any>) =>
     fetchPage(undefined).then((page: any) => page.items),
   ),
@@ -31,10 +36,17 @@ function endpoint(
     latestRelease?: string | null;
     /** Workload endpoints its backends on the owning line route to. */
     backends?: string[];
+    /** Marked deleted with its workload endpoint. */
+    deleted?: boolean;
   } = {},
 ) {
   return {
-    metadata: { name },
+    metadata: {
+      name,
+      ...(overrides.deleted && {
+        annotations: { 'openchoreo.dev/deleted': 'true' },
+      }),
+    },
     spec: {
       owner: {
         projectName: 'shop',
@@ -144,6 +156,8 @@ describe('ComponentEndpointFollowService', () => {
   beforeEach(() => {
     mockGET.mockReset();
     mockPUT.mockReset();
+    mockDELETE.mockReset();
+    mockDELETE.mockResolvedValue({ response: { ok: true, status: 200 } });
     releases = {};
   });
 
@@ -288,10 +302,11 @@ describe('ComponentEndpointFollowService', () => {
   });
 
   describe('retire', () => {
-    it('turns off auto deploy and unbinds the environment given, keeping the Endpoint', async () => {
-      serve([
-        endpoint('orders-grpc', { backends: ['grpc'], autoDeploy: true }),
-      ]);
+    it('marks the Endpoint deleted, turns off auto deploy and unbinds the environment given', async () => {
+      serve(
+        [endpoint('orders-grpc', { backends: ['grpc'], autoDeploy: true })],
+        [binding('orders-grpc', 'staging', 'orders-grpc-r1')],
+      );
       mockPUT.mockResolvedValue(createOkResponse({}));
       const { service, writer } = createService();
 
@@ -304,6 +319,9 @@ describe('ComponentEndpointFollowService', () => {
         '/api/v1/namespaces/{namespaceName}/endpoints/{endpointName}',
         expect.objectContaining({
           body: expect.objectContaining({
+            metadata: expect.objectContaining({
+              annotations: { 'openchoreo.dev/deleted': 'true' },
+            }),
             spec: expect.objectContaining({ autoDeploy: false }),
           }),
         }),
@@ -316,10 +334,37 @@ describe('ComponentEndpointFollowService', () => {
         'token',
       );
       expect(result.removed).toEqual(['orders-grpc']);
+      // Still bound in staging, so it stays until staging is promoted.
+      expect(mockDELETE).not.toHaveBeenCalled();
     });
 
-    it('unbinds nothing without an environment, and leaves auto deploy that is already off', async () => {
+    it('deletes the Endpoint once it is bound nowhere', async () => {
       serve([endpoint('orders-grpc', { backends: ['grpc'] })]);
+      mockPUT.mockResolvedValue(createOkResponse({}));
+      const { service } = createService();
+
+      const result = await service.retire(
+        { ...component, endpointName: 'orders-grpc', environment: 'dev' },
+        'token',
+      );
+
+      expect(mockDELETE).toHaveBeenCalledWith(
+        '/api/v1/namespaces/{namespaceName}/endpoints/{endpointName}',
+        {
+          params: {
+            path: { namespaceName: 'acme', endpointName: 'orders-grpc' },
+          },
+        },
+      );
+      expect(result.failed).toEqual([]);
+    });
+
+    it('unbinds nothing without an environment', async () => {
+      serve(
+        [endpoint('orders-grpc', { backends: ['grpc'] })],
+        [binding('orders-grpc', 'dev', 'orders-grpc-r1')],
+      );
+      mockPUT.mockResolvedValue(createOkResponse({}));
       const { service, writer } = createService();
 
       const result = await service.retire(
@@ -327,8 +372,9 @@ describe('ComponentEndpointFollowService', () => {
         'token',
       );
 
-      expect(mockPUT).not.toHaveBeenCalled();
+      expect(mockPUT).toHaveBeenCalled();
       expect(writer.deleteEndpointReleaseBinding).not.toHaveBeenCalled();
+      expect(mockDELETE).not.toHaveBeenCalled();
       expect(result.removed).toEqual([]);
     });
 
@@ -339,6 +385,83 @@ describe('ComponentEndpointFollowService', () => {
       await expect(
         service.retire({ ...component, endpointName: 'shared' }, 'token'),
       ).rejects.toThrow(NotFoundError);
+    });
+  });
+
+  describe('Endpoints marked deleted', () => {
+    it('unbinds one on a promote, without blocking it, and deletes it once bound nowhere', async () => {
+      releases = { 'orders-r3': ['grpc'] };
+      serve(
+        [
+          endpoint('orders-api', { backends: ['grpc'] }),
+          endpoint('orders-grpc', { backends: ['grpc'], deleted: true }),
+        ],
+        [binding('orders-api', 'dev', 'orders-api-r1')],
+      );
+      const { service, writer } = createService();
+      const request = {
+        ...component,
+        environment: 'staging',
+        sourceEnvironment: 'dev',
+        componentRelease: 'orders-r3',
+      };
+
+      await expect(
+        service.checkPromotion(request, 'token'),
+      ).resolves.toBeUndefined();
+      const result = await service.follow(
+        { ...request, action: 'promote' },
+        'token',
+      );
+
+      expect(result.bound).toEqual([
+        { endpoint: 'orders-api', releaseName: 'orders-api-r1' },
+      ]);
+      expect(result.removed).toEqual(['orders-grpc']);
+      expect(writer.deleteEndpointReleaseBinding).toHaveBeenCalledWith(
+        expect.objectContaining({
+          endpointName: 'orders-grpc',
+          environment: 'staging',
+        }),
+        'token',
+      );
+      expect(mockDELETE).toHaveBeenCalledTimes(1);
+      expect(mockDELETE.mock.calls[0][1].params.path.endpointName).toBe(
+        'orders-grpc',
+      );
+    });
+
+    it('keeps one that is still bound in another environment', async () => {
+      serve(
+        [endpoint('orders-grpc', { backends: ['grpc'], deleted: true })],
+        [binding('orders-grpc', 'prod', 'orders-grpc-r1')],
+      );
+      const { service } = createService();
+
+      await service.follow(
+        { ...component, environment: 'dev', action: 'deploy' },
+        'token',
+      );
+
+      expect(mockDELETE).not.toHaveBeenCalled();
+    });
+
+    it("reports one that couldn't be deleted", async () => {
+      serve([endpoint('orders-grpc', { backends: ['grpc'], deleted: true })]);
+      mockDELETE.mockResolvedValue({
+        error: { message: 'forbidden' },
+        response: { ok: false, status: 403 },
+      });
+      const { service } = createService();
+
+      const result = await service.follow(
+        { ...component, environment: 'dev', action: 'deploy' },
+        'token',
+      );
+
+      expect(result.failed).toEqual([
+        expect.objectContaining({ endpoint: 'orders-grpc' }),
+      ]);
     });
   });
 

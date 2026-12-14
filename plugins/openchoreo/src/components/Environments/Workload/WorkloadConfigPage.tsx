@@ -253,7 +253,6 @@ export const WorkloadConfigPage = ({
     originals: endpointOriginals,
     renames: endpointRenames,
     mode: endpointMode,
-    retired: retiredEndpoints,
   } = componentEndpoints;
   const endpointPlanInput = useMemo(
     () => ({
@@ -263,7 +262,6 @@ export const WorkloadConfigPage = ({
       choices: endpointChoices,
       originals: endpointOriginals,
       renames: endpointRenames,
-      retired: retiredEndpoints,
       secondaries: componentEndpoints.secondaries,
     }),
     [
@@ -273,7 +271,6 @@ export const WorkloadConfigPage = ({
       endpointChoices,
       endpointOriginals,
       endpointRenames,
-      retiredEndpoints,
       componentEndpoints.secondaries,
     ],
   );

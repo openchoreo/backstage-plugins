@@ -7,8 +7,10 @@ import {
   type OpenChoreoComponents,
 } from '@openchoreo/openchoreo-client-node';
 import {
+  ENDPOINT_DELETED_ANNOTATION,
   checkPromotion,
   emptyEndpointFollowResult,
+  isDeletedEndpoint,
   planEndpointFollow,
   promotionBlockedMessage,
   type EndpointFollowAction,
@@ -158,6 +160,8 @@ export class ComponentEndpointFollowService {
     request: ComponentRef,
     released: Set<string> | undefined,
   ): boolean | undefined {
+    // A deleted Endpoint follows no release: it only leaves environments.
+    if (isDeletedEndpoint(endpoint.metadata?.annotations)) return false;
     if (!released) return undefined;
     const names = (endpoint.spec?.backendRefs ?? [])
       .filter(ref =>
@@ -344,6 +348,7 @@ export class ComponentEndpointFollowService {
         });
       }
     }
+    await this.deleteUnbound(client, request, endpoints, result);
     this.logResult('followed', request, result);
     return result;
   }
@@ -358,25 +363,28 @@ export class ComponentEndpointFollowService {
     request: ComponentRef & { environment: string },
     token?: string,
   ): Promise<EndpointFollowResult> {
-    const endpoints = await listComponentEndpoints(this.client(token), request);
+    const client = this.client(token);
+    const endpoints = await listComponentEndpoints(client, request);
     const result = emptyEndpointFollowResult();
     for (const endpoint of endpoints) {
       await this.unbind(request, endpoint.metadata.name, result, token);
     }
+    await this.deleteUnbound(client, request, endpoints, result);
     this.logResult('removed', request, result);
     return result;
   }
 
   /**
-   * Retires one of the line's Endpoints whose workload endpoint was removed
-   * on the configure page. The Endpoint isn't deleted: environments still
-   * running a release with the workload endpoint keep routing to it until
-   * the release without it is promoted there, which unbinds it (`follow`).
-   * Auto deploy is turned off, or the controller would bind it again in the
-   * first environment. `environment` is where the release without the
-   * workload endpoint goes now (the first environment, when the component
-   * auto-deploys); its binding is deleted. The Endpoint is garbage-collected
-   * with its component or release line.
+   * Deletes one of the line's Endpoints together with its workload endpoint,
+   * which was removed on the configure page. Environments still running a
+   * release with the workload endpoint keep routing to it until the release
+   * without it is deployed or promoted there (`follow` unbinds it then), so
+   * the Endpoint is marked deleted rather than deleted: clients show it
+   * nowhere, and auto deploy is turned off, or the controller would bind it
+   * again in the first environment. `environment` is where the release
+   * without the workload endpoint goes now (the first environment, when the
+   * component auto-deploys); its binding is deleted. Once it is bound
+   * nowhere, the Endpoint itself is deleted.
    */
   async retire(
     request: ComponentRef & { endpointName: string; environment?: string },
@@ -391,24 +399,29 @@ export class ComponentEndpointFollowService {
         `Endpoint ${request.endpointName} isn't one of ${request.componentName}'s Endpoints`,
       );
     }
-    if (endpoint.spec?.autoDeploy) {
-      const res = await client.PUT(
-        '/api/v1/namespaces/{namespaceName}/endpoints/{endpointName}',
-        {
-          params: {
-            path: {
-              namespaceName: request.namespaceName,
-              endpointName: request.endpointName,
-            },
-          },
-          body: {
-            metadata: endpoint.metadata,
-            spec: { ...endpoint.spec, autoDeploy: false },
-          } as any,
+    const marked = {
+      metadata: {
+        ...endpoint.metadata,
+        annotations: {
+          ...endpoint.metadata?.annotations,
+          [ENDPOINT_DELETED_ANNOTATION]: 'true',
         },
-      );
-      assertApiResponse(res, 'turn off auto deploy of the retired endpoint');
-    }
+      },
+      spec: { ...endpoint.spec, autoDeploy: false },
+    } as Endpoint;
+    const res = await client.PUT(
+      '/api/v1/namespaces/{namespaceName}/endpoints/{endpointName}',
+      {
+        params: {
+          path: {
+            namespaceName: request.namespaceName,
+            endpointName: request.endpointName,
+          },
+        },
+        body: marked as any,
+      },
+    );
+    assertApiResponse(res, 'mark the endpoint deleted');
     const result = emptyEndpointFollowResult();
     if (request.environment) {
       await this.unbind(
@@ -417,13 +430,72 @@ export class ComponentEndpointFollowService {
         result,
         token,
       );
-      this.logResult(
-        'retired',
-        { ...request, environment: request.environment },
-        result,
-      );
     }
+    await this.deleteUnbound(client, request, [marked], result);
+    this.logResult(
+      'deleted',
+      { ...request, environment: request.environment ?? '-' },
+      result,
+    );
     return result;
+  }
+
+  /**
+   * Deletes each Endpoint marked deleted that is bound nowhere any more: it
+   * has left every environment, so nothing routes to it. One that can't be
+   * checked or deleted is reported and stays marked, to be deleted on a
+   * later deploy or promotion.
+   */
+  private async deleteUnbound(
+    client: OpenChoreoApiClient,
+    request: ComponentRef,
+    endpoints: Endpoint[],
+    result: EndpointFollowResult,
+  ): Promise<void> {
+    for (const endpoint of endpoints) {
+      if (!isDeletedEndpoint(endpoint.metadata?.annotations)) continue;
+      const endpointName = endpoint.metadata.name;
+      try {
+        const bindings = await fetchAllPages(cursor =>
+          client
+            .GET('/api/v1/namespaces/{namespaceName}/endpointreleasebindings', {
+              params: {
+                path: { namespaceName: request.namespaceName },
+                query: { endpoint: endpointName, limit: 100, cursor },
+              },
+            })
+            .then(res => {
+              assertApiResponse(res, 'fetch endpoint release bindings');
+              return res.data;
+            }),
+        );
+        const bound = bindings.some(
+          b => b.spec?.owner?.projectName === request.projectName,
+        );
+        if (bound) continue;
+        const res = await client.DELETE(
+          '/api/v1/namespaces/{namespaceName}/endpoints/{endpointName}',
+          {
+            params: {
+              path: { namespaceName: request.namespaceName, endpointName },
+            },
+          },
+        );
+        if (res.response?.status !== 404) {
+          assertApiResponse(
+            { data: undefined, error: res.error, response: res.response },
+            'delete the endpoint',
+          );
+        }
+      } catch (error) {
+        result.failed.push({
+          endpoint: endpointName,
+          reason: `it is bound nowhere but couldn't be deleted: ${reasonOf(
+            error,
+          )}`,
+        });
+      }
+    }
   }
 
   /**

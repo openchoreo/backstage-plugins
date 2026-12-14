@@ -145,7 +145,6 @@ function state(
     renames: {},
     mode: 'endpoints',
     deprecatedRows: {},
-    retired: [],
     secondaries: {},
     setSecondary: jest.fn(),
     setChoice: jest.fn(),

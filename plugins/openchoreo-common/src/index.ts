@@ -242,6 +242,8 @@ export {
   type ReleaseLineEndpointTarget,
 } from './utils/componentEndpoint';
 export {
+  ENDPOINT_DELETED_ANNOTATION,
+  isDeletedEndpoint,
   planEndpointFollow,
   emptyEndpointFollowResult,
   checkPromotion,
