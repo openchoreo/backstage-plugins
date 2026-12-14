@@ -19,24 +19,10 @@ import {
   endpointTypeLabel,
   type SchemaState,
 } from './EndpointExposure';
-import {
-  currentEndpointName,
-  primaryOriginals,
-  rowEndpointType,
-} from '../componentEndpointDrafts';
+import { primaryOriginals, rowEndpointType } from '../componentEndpointDrafts';
 import type { ComponentEndpointsState } from '../hooks/useComponentEndpoints';
 
 const useStyles = makeStyles(theme => ({
-  heading: {
-    fontSize: '0.8125rem',
-    fontWeight: 600,
-    color: theme.palette.text.secondary,
-    marginBottom: theme.spacing(1),
-  },
-  item: {
-    fontSize: '0.8125rem',
-    color: theme.palette.text.secondary,
-  },
   typeLabel: {
     fontSize: '0.75rem',
     fontWeight: 500,
@@ -65,7 +51,7 @@ const useStyles = makeStyles(theme => ({
 }));
 
 /** An existing Endpoint's Ready state, as the card shows it. */
-function readiness(original: ComponentEndpointSummary): string {
+export function readiness(original: ComponentEndpointSummary): string {
   if (!original.ready) return 'Pending';
   if (original.ready.status === 'True') return 'Ready';
   return original.ready.reason
@@ -95,7 +81,9 @@ function cardOriginal(
   state: ComponentEndpointsState,
   workloadEndpoint: string,
 ): ComponentEndpointSummary | undefined {
-  return primaryOriginals(state.originals, state.renames).get(workloadEndpoint);
+  return primaryOriginals(state.originals, state.renames, state.deleted).get(
+    workloadEndpoint,
+  );
 }
 
 export interface ComponentEndpointTypeHeaderProps {
@@ -152,7 +140,7 @@ export interface ComponentEndpointExposureProps {
 }
 
 /** A read-only line of an Endpoint's parameters, e.g. `path: /orders`. */
-function parameterSummary(parameters: Record<string, unknown>): string {
+export function parameterSummary(parameters: Record<string, unknown>): string {
   return Object.entries(parameters)
     .filter(([, v]) => v !== undefined && v !== null && typeof v !== 'object')
     .map(([k, v]) => `${k}: ${String(v)}`)
@@ -227,46 +215,5 @@ export const ComponentEndpointExposure = ({
       {original && ` · Endpoint ${original.name} · ${readiness(original)}`}
       {parameters && ` · ${parameters}`}
     </Typography>
-  );
-};
-
-/**
- * The component's Endpoints that no row shows: those whose workload endpoint
- * was removed, which leave each environment as the release without it is
- * deployed there and are deleted with the component or line, and any further
- * Endpoints of one workload endpoint, which this page leaves as they are.
- */
-export const DetachedComponentEndpoints = ({
-  workloadEndpoints,
-  state,
-}: {
-  workloadEndpoints: Record<string, ExposableEndpoint>;
-  state: ComponentEndpointsState;
-}) => {
-  const classes = useStyles();
-  // Only the Endpoints form lists or changes the component's Endpoints.
-  if (state.mode !== 'endpoints') return null;
-  const primary = primaryOriginals(state.originals, state.renames);
-  const detached = state.originals.filter(original => {
-    const name = currentEndpointName(original, state.renames);
-    return !workloadEndpoints[name] || primary.get(name) !== original;
-  });
-  if (detached.length === 0) return null;
-  return (
-    <Box mt={3}>
-      <Typography className={classes.heading}>Other Endpoints</Typography>
-      {detached.map(original => {
-        const name = currentEndpointName(original, state.renames);
-        return (
-          <Typography key={original.name} className={classes.item}>
-            {original.name} ({original.typeName},{' '}
-            {original.visibility.join(', ')}) —{' '}
-            {workloadEndpoints[name]
-              ? `also exposes ${name}; this page leaves it as it is`
-              : `its workload endpoint ${name} was removed, so it leaves each environment as the release without ${name} is deployed there`}
-          </Typography>
-        );
-      })}
-    </Box>
   );
 };

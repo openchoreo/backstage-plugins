@@ -60,7 +60,11 @@ export function endpointYamlTabs(
   context: EndpointYamlContext,
 ): EndpointYamlTab[] {
   if (state.mode !== 'endpoints') return [];
-  const primary = primaryOriginals(state.originals, state.renames);
+  const primary = primaryOriginals(
+    state.originals,
+    state.renames,
+    state.deleted,
+  );
   const tabs: EndpointYamlTab[] = [];
   for (const [name, endpoint] of Object.entries(
     endpointCards(endpoints, state.mode, state.deprecatedRows, state.choices),

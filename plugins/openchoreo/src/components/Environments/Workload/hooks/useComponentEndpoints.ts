@@ -19,7 +19,9 @@ import {
   currentEndpointName,
   planEndpointChanges,
   primaryOriginals,
+  secondaryOriginals,
   type EndpointFormMode,
+  type SecondaryEndpointEdit,
 } from '../componentEndpointDrafts';
 
 export interface ComponentEndpointsState {
@@ -60,6 +62,28 @@ export interface ComponentEndpointsState {
    * reaches an environment, and is deleted with the component or line.
    */
   retired: string[];
+  /**
+   * The visibility and parameters edited for each Endpoint that shares its
+   * workload endpoint with the row's first Endpoint, by Endpoint name.
+   */
+  secondaries: Record<string, SecondaryEndpointEdit>;
+  /** Endpoints whose card was deleted while their workload endpoint stays. */
+  deleted: string[];
+  /** Records the edits of an Endpoint that shares its workload endpoint. */
+  setSecondary: (endpointName: string, edit: SecondaryEndpointEdit) => void;
+  /**
+   * Deletes the card of an Endpoint that shares its workload endpoint: the
+   * Endpoint is deleted on save, and the workload endpoint stays.
+   */
+  deleteEndpoint: (endpointName: string) => void;
+  /**
+   * Deletes the card a workload endpoint's first Endpoint is shown on. When
+   * another Endpoint shares the workload endpoint, the first is deleted on
+   * save, the next takes its place on the card, and the visibility the row
+   * should show is returned: the workload endpoint stays. Returns undefined
+   * when no other Endpoint shares it, and the row should go.
+   */
+  removeCard: (workloadEndpoint: string) => string[] | undefined;
   setChoice: (workloadEndpoint: string, choice: EndpointExposureChoice) => void;
   /** Puts back a row's earlier choice, or none, when its edit is cancelled. */
   restoreChoice: (
@@ -116,6 +140,10 @@ export function useComponentEndpoints(
     Record<string, ExposableEndpoint>
   >({});
   const [retired, setRetired] = useState<string[]>([]);
+  const [secondaries, setSecondaries] = useState<
+    Record<string, SecondaryEndpointEdit>
+  >({});
+  const [deleted, setDeleted] = useState<string[]>([]);
 
   useEffect(() => {
     if (options.skip) {
@@ -168,6 +196,17 @@ export function useComponentEndpoints(
           };
         }
         setChoices(initial);
+        const shared: Record<string, SecondaryEndpointEdit> = {};
+        for (const list of secondaryOriginals(result.endpoints, {}).values()) {
+          for (const original of list) {
+            shared[original.name] = {
+              visibility: [...original.visibility],
+              parameters: original.parameters ?? {},
+            };
+          }
+        }
+        setSecondaries(shared);
+        setDeleted([]);
         setLoadError(null);
       })
       .catch(e => {
@@ -217,6 +256,49 @@ export function useComponentEndpoints(
       });
     },
     [originals],
+  );
+
+  const setSecondary = useCallback(
+    (endpointName: string, edit: SecondaryEndpointEdit) => {
+      setSecondaries(prev => ({ ...prev, [endpointName]: edit }));
+    },
+    [],
+  );
+
+  const deleteEndpoint = useCallback((endpointName: string) => {
+    setDeleted(prev =>
+      prev.includes(endpointName) ? prev : [...prev, endpointName],
+    );
+  }, []);
+
+  const removeCard = useCallback(
+    (workloadEndpoint: string): string[] | undefined => {
+      const first = primaryOriginals(originals, renames, deleted).get(
+        workloadEndpoint,
+      );
+      const next = secondaryOriginals(originals, renames, deleted).get(
+        workloadEndpoint,
+      )?.[0];
+      if (!first || !next) return undefined;
+      const edit = secondaries[next.name] ?? {
+        visibility: next.visibility,
+        parameters: next.parameters ?? {},
+      };
+      setDeleted(prev => [...prev, first.name]);
+      setSecondaries(prev => {
+        const { [next.name]: _promoted, ...rest } = prev;
+        return rest;
+      });
+      setChoices(prev => ({
+        ...prev,
+        [workloadEndpoint]: {
+          type: endpointTypeKey({ kind: next.typeKind, name: next.typeName }),
+          parameters: edit.parameters,
+        },
+      }));
+      return [...edit.visibility];
+    },
+    [originals, renames, deleted, secondaries],
   );
 
   const prepare = useCallback(
@@ -273,6 +355,8 @@ export function useComponentEndpoints(
         originals,
         renames,
         retired,
+        secondaries,
+        deleted,
       });
       for (const change of changes) {
         const label =
@@ -300,7 +384,13 @@ export function useComponentEndpoints(
               change.original.name,
               releaseLine,
             );
+            const name = change.original.name;
             setOriginals(prev => prev.filter(o => o !== change.original));
+            setDeleted(prev => prev.filter(d => d !== name));
+            setSecondaries(prev => {
+              const { [name]: _gone, ...rest } = prev;
+              return rest;
+            });
           } else if (change.op === 'update') {
             const saved = await client.updateComponentEndpoint(
               entity,
@@ -375,6 +465,8 @@ export function useComponentEndpoints(
       originals,
       renames,
       retired,
+      secondaries,
+      deleted,
     ],
   );
 
@@ -392,6 +484,11 @@ export function useComponentEndpoints(
       mode,
       deprecatedRows,
       retired,
+      secondaries,
+      deleted,
+      setSecondary,
+      deleteEndpoint,
+      removeCard,
       setChoice,
       restoreChoice,
       renameWorkloadEndpoint,
@@ -410,6 +507,11 @@ export function useComponentEndpoints(
       mode,
       deprecatedRows,
       retired,
+      secondaries,
+      deleted,
+      setSecondary,
+      deleteEndpoint,
+      removeCard,
       setChoice,
       restoreChoice,
       renameWorkloadEndpoint,

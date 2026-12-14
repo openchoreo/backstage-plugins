@@ -6,6 +6,8 @@ import type { ComponentEndpointsState } from '../hooks/useComponentEndpoints';
 import { EndpointContent } from './EndpointContent';
 
 const mockStartNew = jest.fn();
+/** The row being edited and its buffered name, for the name checks. */
+let mockEditing: { row: string; name: string } | null = null;
 
 jest.mock('../WorkloadContext', () => ({
   useWorkloadContext: () => ({ setEditingSection: jest.fn() }),
@@ -19,7 +21,10 @@ jest.mock('@openchoreo/backstage-plugin-react', () => ({
     ['type', protocol],
   ],
   useEndpointEditBuffer: () => ({
-    isAnyRowEditing: false,
+    isAnyRowEditing: !!mockEditing,
+    isBufferValid: true,
+    editingRow: mockEditing ? { endpointName: mockEditing.row } : null,
+    editBufferName: mockEditing?.name ?? null,
     startNew: mockStartNew,
     startEdit: jest.fn(),
     applyEdit: jest.fn(),
@@ -36,6 +41,14 @@ jest.mock('@openchoreo/backstage-plugin-react', () => ({
                 ?.visibilityDisabledReason
             }
             <span>
+              name error {name}:{' '}
+              {props.rowEditorProps?.(name, endpoint, true)?.nameError ??
+                'none'}
+            </span>
+            <span>
+              valid {name}: {String(props.editBuffer.isBufferValid)}
+            </span>
+            <span>
               protocols {name}:{' '}
               {props
                 .rowEditorProps?.(name, endpoint, false)
@@ -51,6 +64,10 @@ jest.mock('@openchoreo/backstage-plugin-react', () => ({
             <button type="button" onClick={() => props.editBuffer.cancelEdit()}>
               cancel {name}
             </button>
+            <button type="button" onClick={() => props.onRemoveEndpoint(name)}>
+              remove {name}
+            </button>
+            {props.renderAfterRow?.(name)}
           </div>
         ),
       )}
@@ -65,6 +82,14 @@ jest.mock('@openchoreo/backstage-plugin-react', () => ({
         add
       </button>
     </div>
+  ),
+}));
+
+jest.mock('./SharedEndpointCard', () => ({
+  SharedEndpointCard: (props: any) => (
+    <span>
+      shared card {props.original.name} on {props.workloadEndpoint}
+    </span>
   ),
 }));
 
@@ -93,7 +118,6 @@ jest.mock('./ComponentEndpointExposure', () => ({
     <span>{props.editing ? 'details-editable' : 'details-read-only'}</span>
   ),
   ComponentEndpointTypeHeader: () => null,
-  DetachedComponentEndpoints: () => null,
   cardEndpointType: (_endpoint: any, form: any, name: string) =>
     form.choices[name]?.type ?? 'none',
 }));
@@ -122,6 +146,11 @@ function state(
     mode: 'endpoints',
     deprecatedRows: {},
     retired: [],
+    secondaries: {},
+    deleted: [],
+    setSecondary: jest.fn(),
+    deleteEndpoint: jest.fn(),
+    removeCard: jest.fn(),
     setChoice: jest.fn(),
     restoreChoice: jest.fn(),
     renameWorkloadEndpoint: jest.fn(),
@@ -131,6 +160,11 @@ function state(
   };
 }
 
+const handlers = {
+  onEndpointReplace: jest.fn(),
+  onRemoveEndpoint: jest.fn(),
+};
+
 function renderContent(componentEndpoints?: ComponentEndpointsState) {
   render(
     <EntityProvider entity={mockComponentEntity()}>
@@ -139,9 +173,9 @@ function renderContent(componentEndpoints?: ComponentEndpointsState) {
           api: { type: 'HTTP', port: 8080, visibility: ['external'] },
           raw: { type: 'TCP', port: 9000 },
         }}
-        onEndpointReplace={jest.fn()}
+        onEndpointReplace={handlers.onEndpointReplace}
         onAddEndpoint={() => 'new'}
-        onRemoveEndpoint={jest.fn()}
+        onRemoveEndpoint={handlers.onRemoveEndpoint}
         disabled={false}
         componentEndpoints={componentEndpoints}
       />
@@ -150,6 +184,87 @@ function renderContent(componentEndpoints?: ComponentEndpointsState) {
 }
 
 describe('EndpointContent', () => {
+  afterEach(() => {
+    mockEditing = null;
+  });
+
+  it.each([
+    ['endpoints', 'endpoints' as const],
+    ['legacy', 'legacy' as const],
+  ])(
+    'refuses a name another workload endpoint has, in the %s form',
+    (_label, mode) => {
+      mockEditing = { row: 'raw', name: 'api' };
+      renderContent(state({ mode }));
+
+      expect(
+        screen.getByText(
+          "name error raw: There's already an endpoint named api.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText('valid raw: false')).toBeInTheDocument();
+    },
+  );
+
+  describe('two Endpoints on one workload endpoint', () => {
+    const summary = (name: string, visibility: string[]) => ({
+      name,
+      workloadEndpoint: 'api',
+      typeKind: 'ClusterEndpointType' as const,
+      typeName: 'http-route',
+      visibility,
+      parameters: {},
+      autoDeploy: true,
+    });
+    const shared = () =>
+      state({
+        originals: [
+          summary('orders-api', ['external']),
+          summary('orders-api-mesh', ['project']),
+        ],
+        choices: { api: { type: 'ClusterEndpointType/http-route' } },
+      });
+
+    beforeEach(() => jest.clearAllMocks());
+
+    it('shows the second one as its own card under the first', () => {
+      renderContent(shared());
+      expect(
+        screen.getByText('shared card orders-api-mesh on api'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/shared card orders-api /)).toBeNull();
+    });
+
+    it("deletes the first card's Endpoint and keeps the row with the second one's visibility", () => {
+      const removeCard = jest.fn().mockReturnValue(['project']);
+      renderContent({ ...shared(), removeCard });
+
+      fireEvent.click(screen.getByRole('button', { name: 'remove api' }));
+      expect(removeCard).toHaveBeenCalledWith('api');
+      expect(handlers.onEndpointReplace).toHaveBeenCalledWith('api', {
+        type: 'HTTP',
+        port: 8080,
+        visibility: ['project'],
+      });
+      expect(handlers.onRemoveEndpoint).not.toHaveBeenCalled();
+    });
+
+    it('removes the row with its last card', () => {
+      const removeCard = jest.fn().mockReturnValue(undefined);
+      renderContent({ ...state(), removeCard });
+
+      fireEvent.click(screen.getByRole('button', { name: 'remove api' }));
+      expect(handlers.onRemoveEndpoint).toHaveBeenCalledWith('api');
+    });
+  });
+
+  it('accepts a new name, or the name the row already has', () => {
+    mockEditing = { row: 'raw', name: 'raw' };
+    renderContent(state());
+    expect(screen.getByText('name error raw: none')).toBeInTheDocument();
+    expect(screen.getByText('valid raw: true')).toBeInTheDocument();
+  });
+
   it('shows the Endpoints form, with no way to switch forms', () => {
     renderContent(state());
 

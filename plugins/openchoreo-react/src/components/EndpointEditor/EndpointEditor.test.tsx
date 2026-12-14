@@ -14,6 +14,7 @@ function renderEditor(
     details: ReactNode;
     visibilityDisabledReason: string;
     visibilityError: string;
+    nameError: string;
     header: ReactNode;
     protocolOptions: string[];
     projectVisibilitySelectable: boolean;
@@ -45,6 +46,7 @@ function renderEditor(
       details={overrides.details}
       visibilityDisabledReason={overrides.visibilityDisabledReason}
       visibilityError={overrides.visibilityError}
+      nameError={overrides.nameError}
       header={overrides.header}
       protocolOptions={overrides.protocolOptions}
       projectVisibilitySelectable={overrides.projectVisibilitySelectable}
@@ -214,6 +216,22 @@ describe('EndpointEditor', () => {
       expect(
         screen.getByText('Select a visibility beyond Project.'),
       ).toBeInTheDocument();
+    });
+  });
+
+  describe('nameError', () => {
+    it('shows the error under the name field', () => {
+      renderEditor({
+        isEditing: true,
+        nameError: "There's already an endpoint named api.",
+      });
+      expect(
+        screen.getByText("There's already an endpoint named api."),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText('Name')).toHaveAttribute(
+        'aria-invalid',
+        'true',
+      );
     });
   });
 

@@ -367,6 +367,8 @@ export interface EndpointEditorProps {
   visibilityDisabledReason?: string;
   /** Shown as an error under the visibility field, e.g. a missing choice. */
   visibilityError?: string;
+  /** Shown as an error under the name field, e.g. a name already in use. */
+  nameError?: string;
   /**
    * Content shown at the top of the edit form, above the name (for example
    * how the endpoint is exposed, which decides the fields below it).
@@ -408,6 +410,7 @@ export const EndpointEditor: FC<EndpointEditorProps> = ({
   details,
   visibilityDisabledReason,
   visibilityError,
+  nameError,
   header,
   protocolOptions,
   projectVisibilitySelectable,
@@ -507,6 +510,8 @@ export const EndpointEditor: FC<EndpointEditorProps> = ({
       variant="outlined"
       size="small"
       disabled={disabled}
+      error={!!nameError}
+      helperText={nameError}
       className={besideDetails ? undefined : classes.nameInput}
       fullWidth={besideDetails}
     />

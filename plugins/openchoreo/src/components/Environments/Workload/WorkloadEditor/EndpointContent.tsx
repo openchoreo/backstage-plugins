@@ -9,6 +9,8 @@ import {
   endpointTypeProtocols,
   protocolForEndpointType,
   endpointVisibilities,
+  type AllowedEndpointTypeEntry,
+  type ComponentEndpointSummary,
   type EndpointExposureChoice,
   WorkloadEndpoint,
 } from '@openchoreo/backstage-plugin-common';
@@ -19,7 +21,11 @@ import {
 } from '@openchoreo/backstage-plugin-react';
 import { useWorkloadContext } from '../WorkloadContext';
 import type { ComponentEndpointsState } from '../hooks/useComponentEndpoints';
-import { endpointCards } from '../componentEndpointDrafts';
+import {
+  endpointCards,
+  endpointOriginalTypeKey,
+  secondaryOriginals,
+} from '../componentEndpointDrafts';
 import {
   chosenEndpointTypeKeys,
   useEndpointTypeSchemas,
@@ -31,9 +37,9 @@ import {
 import {
   ComponentEndpointExposure,
   ComponentEndpointTypeHeader,
-  DetachedComponentEndpoints,
   cardEndpointType,
 } from './ComponentEndpointExposure';
+import { SharedEndpointCard } from './SharedEndpointCard';
 
 const NO_KEYS: string[] = [];
 
@@ -53,6 +59,20 @@ interface EndpointContentProps {
    * the legacy form.
    */
   componentEndpoints?: ComponentEndpointsState;
+}
+
+/** The protocols every given Endpoint type carries. */
+function sharedProtocols(
+  typeKeys: string[],
+  allowedEndpoints: AllowedEndpointTypeEntry[],
+): string[] {
+  const [first, ...rest] = typeKeys;
+  if (!first) return [];
+  return endpointTypeProtocols(first, allowedEndpoints).filter(protocol =>
+    rest.every(key =>
+      endpointTypeProtocols(key, allowedEndpoints).includes(protocol),
+    ),
+  );
 }
 
 export const EndpointContent: FC<EndpointContentProps> = ({
@@ -91,13 +111,49 @@ export const EndpointContent: FC<EndpointContentProps> = ({
     onRemoveEndpoint,
   });
 
+  // A workload endpoint is identified by its name, so a card can't take a
+  // name another workload endpoint already has: applying it would replace
+  // that one. Ports are free; two names can share one.
+  const editingRowName = editBuffer.editingRow?.endpointName;
+  const bufferedName = editBuffer.editBufferName;
+  const nameError =
+    editingRowName &&
+    bufferedName &&
+    bufferedName !== editingRowName &&
+    Object.prototype.hasOwnProperty.call(endpoints, bufferedName)
+      ? `There's already an endpoint named ${bufferedName}.`
+      : undefined;
+  const checkedEditBuffer = useMemo(
+    () => (nameError ? { ...editBuffer, isBufferValid: false } : editBuffer),
+    [editBuffer, nameError],
+  );
+
+  // The card of a further Endpoint on a workload endpoint being edited, by
+  // Endpoint name. Only one card is edited at a time, of either kind.
+  const [sharedEditing, setSharedEditing] = useState<string | null>(null);
+  const anyCardEditing = editBuffer.isAnyRowEditing || !!sharedEditing;
+
   // Report editing state to context
   useEffect(() => {
-    setEditingSection('endpoints', editBuffer.isAnyRowEditing);
-  }, [editBuffer.isAnyRowEditing, setEditingSection]);
+    setEditingSection('endpoints', anyCardEditing);
+  }, [anyCardEditing, setEditingSection]);
 
   const endpointsForm =
     componentEndpoints?.mode === 'endpoints' ? componentEndpoints : undefined;
+
+  // The further Endpoints on each workload endpoint, after the one its own
+  // card shows: each is a card of its own under that one.
+  const secondaries = useMemo(
+    () =>
+      endpointsForm
+        ? secondaryOriginals(
+            endpointsForm.originals,
+            endpointsForm.renames,
+            endpointsForm.deleted,
+          )
+        : new Map<string, ComponentEndpointSummary[]>(),
+    [endpointsForm],
+  );
 
   // A row's type and parameters are edited with the row, so cancelling the
   // edit puts back the choice the row had when editing started.
@@ -121,8 +177,10 @@ export const EndpointContent: FC<EndpointContentProps> = ({
     () =>
       formChoices && restoreChoice
         ? {
-            ...editBuffer,
-            isBufferValid: editBuffer.isBufferValid && !missingVisibility,
+            ...checkedEditBuffer,
+            isAnyRowEditing: anyCardEditing,
+            isBufferValid:
+              checkedEditBuffer.isBufferValid && !missingVisibility,
             startEdit: (name: string) => {
               editStart.current = { name, choice: formChoices[name] };
               editBuffer.startEdit(name);
@@ -143,8 +201,15 @@ export const EndpointContent: FC<EndpointContentProps> = ({
               editBuffer.cancelEdit();
             },
           }
-        : editBuffer,
-    [editBuffer, formChoices, restoreChoice, missingVisibility],
+        : checkedEditBuffer,
+    [
+      editBuffer,
+      checkedEditBuffer,
+      formChoices,
+      restoreChoice,
+      missingVisibility,
+      anyCardEditing,
+    ],
   );
   const choices = endpointsForm?.choices;
   const allowedEndpoints = endpointsForm?.allowedEndpoints;
@@ -152,13 +217,14 @@ export const EndpointContent: FC<EndpointContentProps> = ({
     () => endpointTypeOptions(allowedEndpoints ?? []).map(o => o.key),
     [allowedEndpoints],
   );
-  const typeKeys = useMemo(
-    () =>
-      allowedEndpoints && choices
-        ? chosenEndpointTypeKeys(endpoints, allowedEndpoints, choices)
-        : NO_KEYS,
-    [endpoints, allowedEndpoints, choices],
-  );
+  const typeKeys = useMemo(() => {
+    if (!allowedEndpoints || !choices) return NO_KEYS;
+    const keys = chosenEndpointTypeKeys(endpoints, allowedEndpoints, choices);
+    const shared = [...secondaries.values()]
+      .flat()
+      .map(endpointOriginalTypeKey);
+    return shared.length > 0 ? [...new Set([...keys, ...shared])] : keys;
+  }, [endpoints, allowedEndpoints, choices, secondaries]);
   const schemas = useEndpointTypeSchemas(
     typeKeys,
     entity.metadata.annotations?.[CHOREO_ANNOTATIONS.NAMESPACE] ?? '',
@@ -179,8 +245,18 @@ export const EndpointContent: FC<EndpointContentProps> = ({
       if (!endpointsForm) return undefined;
       const typeKey = cardEndpointType(endpoint, endpointsForm, savedName);
       const exposed = typeKey !== NO_ENDPOINT;
+      // Every Endpoint on the workload endpoint has to carry its protocol,
+      // so it can only take a protocol all of their types support.
       const protocols = exposed
-        ? endpointTypeProtocols(typeKey, endpointsForm.allowedEndpoints)
+        ? sharedProtocols(
+            [
+              typeKey,
+              ...(secondaries.get(savedName) ?? []).map(
+                endpointOriginalTypeKey,
+              ),
+            ],
+            endpointsForm.allowedEndpoints,
+          )
         : [];
       return {
         header:
@@ -204,9 +280,10 @@ export const EndpointContent: FC<EndpointContentProps> = ({
           exposed && endpointVisibilities(endpoint).length === 0
             ? 'Select at least one visibility.'
             : undefined,
+        nameError: isEditing ? nameError : undefined,
       };
     },
-    [endpointsForm, typeDetails],
+    [endpointsForm, typeDetails, nameError, secondaries],
   );
 
   const setChoice = endpointsForm?.setChoice;
@@ -239,6 +316,90 @@ export const EndpointContent: FC<EndpointContentProps> = ({
       startNew(name, initial);
     },
     [allowedEndpoints, setChoice, onAddEndpoint, startNew],
+  );
+
+  // Deleting a card whose workload endpoint another Endpoint still exposes
+  // deletes only its Endpoint: the next one takes its place on the card and
+  // the workload endpoint stays. The last card takes the workload endpoint
+  // with it.
+  const removeCard = endpointsForm?.removeCard;
+  const handleRemoveCard = useCallback(
+    (name: string) => {
+      const visibility = removeCard?.(name);
+      if (visibility && endpoints[name]) {
+        onEndpointReplace(name, {
+          ...endpoints[name],
+          visibility: visibility as WorkloadEndpoint['visibility'],
+        });
+        return;
+      }
+      onRemoveEndpoint(name);
+    },
+    [removeCard, endpoints, onEndpointReplace, onRemoveEndpoint],
+  );
+
+  const renderSharedCards = useCallback(
+    (savedName: string) => {
+      const shared = secondaries.get(savedName);
+      const row = endpoints[savedName];
+      if (!endpointsForm || !shared || !row) return null;
+      const protocols = sharedProtocols(
+        [
+          cardEndpointType(row, endpointsForm, savedName),
+          ...shared.map(endpointOriginalTypeKey),
+        ].filter(key => key !== NO_ENDPOINT),
+        endpointsForm.allowedEndpoints,
+      );
+      return shared.map(original => (
+        <SharedEndpointCard
+          key={original.name}
+          original={original}
+          workloadEndpoint={savedName}
+          row={row}
+          edit={
+            endpointsForm.secondaries[original.name] ?? {
+              visibility: original.visibility,
+              parameters: original.parameters ?? {},
+            }
+          }
+          allowedEndpoints={endpointsForm.allowedEndpoints}
+          schemas={schemas}
+          details={typeDetails}
+          protocolOptions={protocols.length > 0 ? protocols : undefined}
+          isNameTaken={name =>
+            Object.prototype.hasOwnProperty.call(endpoints, name)
+          }
+          disabled={disabled}
+          locked={anyCardEditing}
+          editing={sharedEditing === original.name}
+          onStartEdit={() => setSharedEditing(original.name)}
+          onEndEdit={() => setSharedEditing(null)}
+          onApply={change => {
+            endpointsForm.setSecondary(original.name, change.edit);
+            const renamed = change.name !== savedName;
+            if (renamed || JSON.stringify(change.row) !== JSON.stringify(row)) {
+              handleEndpointReplace(
+                change.name,
+                change.row,
+                renamed ? savedName : undefined,
+              );
+            }
+          }}
+          onDelete={() => endpointsForm.deleteEndpoint(original.name)}
+        />
+      ));
+    },
+    [
+      secondaries,
+      endpoints,
+      endpointsForm,
+      schemas,
+      typeDetails,
+      disabled,
+      anyCardEditing,
+      sharedEditing,
+      handleEndpointReplace,
+    ],
   );
 
   const deprecatedRows = endpointsForm?.deprecatedRows;
@@ -281,11 +442,12 @@ export const EndpointContent: FC<EndpointContentProps> = ({
           endpoints={cards}
           disabled={disabled}
           editBuffer={listEditBuffer}
-          onRemoveEndpoint={onRemoveEndpoint}
+          onRemoveEndpoint={handleRemoveCard}
           onAddEndpoint={onAddEndpoint}
           onAddRequest={() => setPickerOpen(true)}
           hideAddButton={pickerOpen}
           rowEditorProps={rowEditorProps}
+          renderAfterRow={renderSharedCards}
           renderDetails={(_name, endpoint, savedName, isEditing) => (
             <ComponentEndpointExposure
               workloadEndpoint={savedName}
@@ -302,9 +464,12 @@ export const EndpointContent: FC<EndpointContentProps> = ({
         <EndpointList
           endpoints={endpoints}
           disabled={disabled}
-          editBuffer={editBuffer}
+          editBuffer={checkedEditBuffer}
           onRemoveEndpoint={onRemoveEndpoint}
           onAddEndpoint={onAddEndpoint}
+          rowEditorProps={(_name, _endpoint, isEditing) =>
+            isEditing && nameError ? { nameError } : undefined
+          }
         />
       )}
       {endpointsForm && (
@@ -314,12 +479,6 @@ export const EndpointContent: FC<EndpointContentProps> = ({
           details={typeDetails}
           onSelect={handlePickType}
           onClose={() => setPickerOpen(false)}
-        />
-      )}
-      {componentEndpoints && (
-        <DetachedComponentEndpoints
-          workloadEndpoints={endpoints}
-          state={componentEndpoints}
         />
       )}
     </>
