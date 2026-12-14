@@ -245,6 +245,24 @@ describe('planEndpointChanges', () => {
     ).toEqual(['retire orders-api']);
   });
 
+  it('retires every Endpoint of a removed workload endpoint, not only the first', () => {
+    expect(
+      ops(
+        planEndpointChanges(
+          input({
+            originals: [
+              original(),
+              original({
+                name: 'orders-api-managed',
+                typeName: 'managed-http',
+              }),
+            ],
+          }),
+        ),
+      ),
+    ).toEqual(['retire orders-api', 'retire orders-api-managed']);
+  });
+
   it('leaves an Endpoint retired earlier alone', () => {
     expect(
       planEndpointChanges(

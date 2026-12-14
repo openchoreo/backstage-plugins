@@ -216,14 +216,14 @@ export function planEndpointChanges(
   const primary = primaryOriginals(input.originals, input.renames);
 
   const retired = new Set(input.retired ?? []);
+  // Every Endpoint of a removed workload endpoint is retired, not only the
+  // one its row showed: one left as it is would keep auto deploy on, and the
+  // controller would keep it bound in the first environment to a port the
+  // new release no longer serves.
   const retires: EndpointChange[] = [];
   for (const original of input.originals) {
     const name = currentEndpointName(original, input.renames);
-    if (
-      !input.endpoints[name] &&
-      primary.get(name) === original &&
-      !retired.has(original.name)
-    ) {
+    if (!input.endpoints[name] && !retired.has(original.name)) {
       retires.push({ op: 'retire', original });
     }
   }
