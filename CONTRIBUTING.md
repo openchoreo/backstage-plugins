@@ -1,8 +1,8 @@
-# Contributing to OpenChoreo Backstage Plugins
+# Contributing to OpenRiti Backstage Plugins
 
 Thanks for taking the time to contribute. This guide covers the day-to-day development workflow, the changeset conventions every PR must follow, and the release process for maintainers.
 
-For first-time setup (installing dependencies, configuring `/etc/hosts`, connecting to a local OpenChoreo control plane, and starting the app), see the [README](README.md). The sections below assume you can already run `yarn start` successfully.
+For first-time setup (installing dependencies, configuring `/etc/hosts`, connecting to a local OpenRiti control plane, and starting the app), see the [README](README.md). The sections below assume you can already run `yarn start` successfully.
 
 ## Development workflow
 

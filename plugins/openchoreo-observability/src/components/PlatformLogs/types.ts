@@ -163,7 +163,7 @@ export const DEFAULT_PLATFORM_LOG_FIELDS: PlatformLogField[] = [
 
 /**
  * The label filter the page starts with. Control-plane logs are what an operator
- * debugging OpenChoreo itself reaches for first, and the value doubles as a worked
+ * debugging OpenRiti itself reaches for first, and the value doubles as a worked
  * example of the selector syntax they will need next.
  */
 export const DEFAULT_PLATFORM_LABEL_SELECTOR =

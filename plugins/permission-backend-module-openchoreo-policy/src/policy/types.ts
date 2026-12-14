@@ -13,7 +13,7 @@ export interface OpenChoreoPermissionPolicyOptions {
   catalog: CatalogApi;
   /** Auth service for getting service tokens */
   auth: AuthService;
-  /** OpenChoreo configuration */
+  /** OpenRiti configuration */
   config: Config;
   /** Logger service */
   logger: LoggerService;

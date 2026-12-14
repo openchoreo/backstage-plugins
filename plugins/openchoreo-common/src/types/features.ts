@@ -1,5 +1,5 @@
 /**
- * Feature flags for OpenChoreo functionality.
+ * Feature flags for OpenRiti functionality.
  * Each feature can be enabled/disabled via app-config.yaml.
  *
  * Configuration path: `openchoreo.features.*`
@@ -30,7 +30,7 @@ export interface OpenChoreoFeatures {
   /** Secret Management UI (Secrets settings tab + APIs) */
   secretManagement: { enabled: boolean };
   /**
-   * OpenChoreo Assistant chat agent (FAB, drawer, contextual launchers).
+   * OpenRiti Assistant chat agent (FAB, drawer, contextual launchers).
    * Opt-in: defaults to false because the assistant requires the
    * `portal-assistant` service and an LLM API key Secret to be deployed.
    */

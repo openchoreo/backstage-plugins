@@ -1,5 +1,5 @@
 /**
- * A CLI that scaffolds a custom OpenChoreo Portal.
+ * A CLI that scaffolds a custom OpenRiti Portal.
  *
  * @packageDocumentation
  */

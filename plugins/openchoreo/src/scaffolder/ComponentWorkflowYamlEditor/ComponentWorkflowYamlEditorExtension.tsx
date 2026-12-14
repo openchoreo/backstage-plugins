@@ -146,7 +146,7 @@ export const ComponentWorkflowYamlEditorExtension = ({
           configuration options, see the{' '}
           <a
             className={classes.helpLink}
-            href="https://openchoreo.dev/docs/reference/api/platform/workflow/"
+            href="https://openriti.dev/docs/reference/api/platform/workflow/"
             target="_blank"
             rel="noopener noreferrer"
           >

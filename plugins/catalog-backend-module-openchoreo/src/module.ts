@@ -64,7 +64,7 @@ let scaffolderProviderInstance: ScaffolderEntityProvider | undefined;
 let annotationStorePromise: Promise<AnnotationStore> | undefined;
 
 /**
- * OpenChoreo catalog backend module
+ * OpenRiti catalog backend module
  *
  * @public
  */
@@ -206,7 +206,7 @@ export const catalogModuleOpenchoreo = createBackendModule({
           new ObservabilityAlertsNotificationChannelEntityProcessor(),
         );
 
-        // Wire the OpenChoreo event-driven flow only when enabled. When
+        // Wire the OpenRiti event-driven flow only when enabled. When
         // disabled the entity provider falls back to poll-only mode
         // driven by `schedule.frequency` (operators may want to lower
         // that frequency in this case).
@@ -219,7 +219,7 @@ export const catalogModuleOpenchoreo = createBackendModule({
           );
         }
 
-        // Register the scheduled OpenChoreo entity provider. When
+        // Register the scheduled OpenRiti entity provider. When
         // events are disabled we pass `undefined` so the provider's
         // `connect()` skips its event subscriptions.
         catalog.addEntityProvider(
@@ -245,7 +245,7 @@ export const catalogModuleOpenchoreo = createBackendModule({
         }
         catalog.addEntityProvider(scaffolderProviderInstance);
 
-        // Register OpenChoreo permission rule for catalog entities.
+        // Register OpenRiti permission rule for catalog entities.
         // v1.51 `addPermissionRules` types its arg as
         // `PermissionRule<any, any, string>[]` (3 generics) while
         // `createPermissionRule` returns the more specific 4-generic

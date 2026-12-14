@@ -7,7 +7,7 @@ import { openChoreoTokenServiceRef } from '@openchoreo/openchoreo-auth';
 import { WorkflowService } from './services/WorkflowService';
 
 /**
- * OpenChoreo CI Backend Plugin
+ * OpenRiti CI Backend Plugin
  *
  * This plugin provides backend APIs for CI/Workflow functionality:
  * - Fetching workflow runs and their details

@@ -65,7 +65,7 @@ export function isDeletableEntityKind(kind: string): boolean {
 }
 
 /**
- * Dispatches an entity delete to the right OpenChoreo client call for its
+ * Dispatches an entity delete to the right OpenRiti client call for its
  * kind. Single source of truth shared by the entity-page context menu
  * ({@link useDeleteEntityMenuItems}) and the listing row action
  * ({@link useDeleteEntityDialog}).

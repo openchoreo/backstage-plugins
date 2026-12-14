@@ -89,7 +89,7 @@ export class ScaffolderEntityProvider implements EntityProvider {
    * Immediately removes an entity from the catalog using delta mutation.
    *
    * Note: This is rarely needed since the scheduled full sync will automatically
-   * remove entities that no longer exist in the OpenChoreo API.
+   * remove entities that no longer exist in the OpenRiti API.
    *
    * @param entityRef - The entity reference to remove
    */

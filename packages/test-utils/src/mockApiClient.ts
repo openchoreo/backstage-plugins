@@ -11,7 +11,7 @@ export interface MockApiClient {
 }
 
 /**
- * Creates a set of jest mock functions representing an OpenChoreo API client.
+ * Creates a set of jest mock functions representing an OpenRiti API client.
  * Use these mocks in your jest.mock() block for '@openchoreo/openchoreo-client-node'.
  *
  * @example

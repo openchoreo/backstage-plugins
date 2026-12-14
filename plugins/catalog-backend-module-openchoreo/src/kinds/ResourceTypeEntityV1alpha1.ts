@@ -1,7 +1,7 @@
 import { Entity } from '@backstage/catalog-model';
 
 /**
- * Backstage catalog ResourceType kind Entity. Represents an OpenChoreo
+ * Backstage catalog ResourceType kind Entity. Represents an OpenRiti
  * namespaced resource type definition.
  *
  * @public

@@ -120,7 +120,7 @@ export interface NotificationWebhookConfig {
 
 /**
  * Backstage catalog ObservabilityAlertsNotificationChannel kind Entity.
- * Represents an OpenChoreo notification channel used by alert rules.
+ * Represents an OpenRiti notification channel used by alert rules.
  *
  * @public
  */

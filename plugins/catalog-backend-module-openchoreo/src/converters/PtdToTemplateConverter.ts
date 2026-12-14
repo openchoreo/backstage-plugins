@@ -42,7 +42,7 @@ export interface PtdConverterConfig {
 type PtdKind = 'ProjectType' | 'ClusterProjectType';
 
 /**
- * Converts OpenChoreo (Cluster)ProjectType CRDs into Backstage scaffolder
+ * Converts OpenRiti (Cluster)ProjectType CRDs into Backstage scaffolder
  * Template entities. Mirrors `RtdToTemplateConverter`: each ProjectType
  * becomes a per-type Project-creation wizard listed under
  * `/create?view=projects`.

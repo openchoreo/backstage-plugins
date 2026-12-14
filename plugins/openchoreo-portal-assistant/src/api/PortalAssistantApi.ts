@@ -391,7 +391,7 @@ export const portalAssistantApiRef = createApiRef<PortalAssistantApi>({
  *
  * Why a backend plugin (not the proxy plugin): see
  * plugins/openchoreo-portal-assistant/README.md "Why a backend plugin?" — it's
- * the same shape as the other OpenChoreo backends and gives us a
+ * the same shape as the other OpenRiti backends and gives us a
  * place to add Backstage-side logic later (permissions, server-side
  * scope enrichment, multi-backend routing) without changing the
  * frontend.
@@ -416,7 +416,7 @@ export class PortalAssistantClient implements PortalAssistantApi {
 
   /**
    * The signed-in user's Backstage token, for the Backstage backend forwarder
-   * to act on the user's behalf. Direct mode puts the OpenChoreo token in
+   * to act on the user's behalf. Direct mode puts the OpenRiti token in
    * `Authorization`, so this rides in its own header. The forwarder is on
    * the Backstage backend itself and never passes this header on; without a
    * token the chat still works, read-only.

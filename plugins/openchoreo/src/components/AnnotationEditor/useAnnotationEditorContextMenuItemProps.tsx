@@ -31,6 +31,6 @@ export function useAnnotationEditorContextMenuItemProps(): {
 
 /**
  * Filter predicate for `editAnnotationsEntityContextMenuItem`. Only managed
- * OpenChoreo entities can have their annotations edited.
+ * OpenRiti entities can have their annotations edited.
  */
 export const isEditableAnnotationsEntity = isOpenChoreoManagedEntity;

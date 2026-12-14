@@ -38,7 +38,7 @@ export interface UseExecSessionResult {
  *   1. POST /exec/init (HTTP, fetchApi injects x-openchoreo-token automatically)
  *      → receives { sessionId }
  *   2. WS  /exec/ws?sessionId=<id>
- *      → backend looks up session, proxies to OpenChoreo API
+ *      → backend looks up session, proxies to OpenRiti API
  */
 export function useExecSession(): UseExecSessionResult {
   const client = useApi(openChoreoClientApiRef);

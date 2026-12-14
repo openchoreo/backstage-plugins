@@ -630,7 +630,7 @@ export const DeploymentPipelineFormWithYamlExtension = ({
               and configuration options, see the{' '}
               <a
                 className={classes.helpLink}
-                href="https://openchoreo.dev/docs/reference/api/platform/deployment-pipeline/"
+                href="https://openriti.dev/docs/reference/api/platform/deployment-pipeline/"
                 target="_blank"
                 rel="noopener noreferrer"
               >

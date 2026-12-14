@@ -60,7 +60,7 @@ const DEFAULT_PLANE = 'default';
  * Resolves the observer of an environment through Environment, DataPlane or
  * ClusterDataPlane, and ObservabilityPlane or ClusterObservabilityPlane, with
  * each resource read once per run and every request under the entity's
- * signal. A missing ref falls back the way OpenChoreo renders releases
+ * signal. A missing ref falls back the way OpenRiti renders releases
  * (`GetDataPlaneFromRef` and `GetObservabilityPlaneFromRef` in
  * internal/controller/reference.go): a namespaced referrer tries the
  * namespace's `default` plane, then the cluster's; a cluster-scoped one tries

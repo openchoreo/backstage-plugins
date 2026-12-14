@@ -29,7 +29,7 @@ export const NAMESPACE_SCOPED_KINDS = new Set([
 ]);
 
 /**
- * Permission resource reference for OpenChoreo namespace-scoped resources.
+ * Permission resource reference for OpenRiti namespace-scoped resources.
  * Used for `ResourcePermission` checks that authorize actions/mutations
  * (deploy, update, delete, etc.) on components and namespace-scoped resource
  * definitions (Dataplane, ComponentType, etc.).
@@ -63,7 +63,7 @@ export const openchoreoNamespacedResourceRef = createPermissionResourceRef<
  * `TParams` inference to flow through to call sites.
  */
 export type MatchesCapabilityParams = {
-  /** The OpenChoreo action to check (e.g., 'releasebinding:create') */
+  /** The OpenRiti action to check (e.g., 'releasebinding:create') */
   action: string;
   /** JSON-encoded `CapabilityResource[]` for allowed entries */
   allowedJson: string;
@@ -163,7 +163,7 @@ export function matchesScope(
 }
 
 /**
- * Permission rule that authorizes **actions/mutations** on OpenChoreo resources
+ * Permission rule that authorizes **actions/mutations** on OpenRiti resources
  * (e.g., deploy, update, delete a component or namespace-scoped definition).
  *
  * - **Resource type**: `OPENCHOREO_RESOURCE_TYPE_NAMESPACED_RESOURCE` — used for

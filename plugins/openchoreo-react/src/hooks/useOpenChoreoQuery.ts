@@ -61,7 +61,7 @@ export interface UseOpenChoreoQueryOptions<T> {
 }
 
 /**
- * The shape every OpenChoreo data hook returns. Deliberately matches what
+ * The shape every OpenRiti data hook returns. Deliberately matches what
  * `ContentLoader` consumes — `loading` drives the first-load skeleton,
  * `isRefetching` drives the keep-content-on-screen overlay — so a hook built on
  * this wrapper plugs straight into `<ContentLoader loading isRefetching data error />`.
@@ -88,7 +88,7 @@ export interface UseOpenChoreoQueryResult<T> {
 }
 
 /**
- * The single response-caching entry point for OpenChoreo frontend hooks.
+ * The single response-caching entry point for OpenRiti frontend hooks.
  *
  * A thin wrapper over TanStack Query's `useQuery` that (a) keeps the third-party
  * dependency out of ~90 call sites behind one swappable seam, and (b) maps the

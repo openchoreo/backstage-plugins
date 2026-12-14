@@ -5,7 +5,7 @@ export const DEFAULT_REPO_ANNOTATIONS = [
   'github.com/project-slug',
 ];
 
-/** Where the OpenChoreo catalog provider records a component's build branch. */
+/** Where the OpenRiti catalog provider records a component's build branch. */
 export const DEFAULT_BRANCH_ANNOTATIONS = ['openchoreo.io/branch'];
 
 export interface GithubFactsOptions {

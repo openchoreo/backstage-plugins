@@ -44,7 +44,7 @@ export type MatchesCatalogEntityCapabilityParams = {
   kindCapabilitiesJson: string;
   /**
    * Entity kinds this rule applies to (e.g., ['Component', 'System', 'Domain']).
-   * Defaults to all OpenChoreo-managed kinds when omitted; omitting it keeps
+   * Defaults to all OpenRiti-managed kinds when omitted; omitting it keeps
    * the kind list out of the serialized condition.
    */
   kinds?: string[];
@@ -355,8 +355,8 @@ function buildScopeFilter(
  *   namespace-scoped definitions (Dataplane, ComponentType, etc.), and
  *   cluster-scoped definitions (ClusterDataplane, ClusterComponentType, etc.).
  * - **Default behavior**: Permissive — entities whose kind is not in the
- *   managed `kinds` list, or that lack the OpenChoreo namespace annotation, are
- *   allowed through (they are not OpenChoreo-managed, so this rule doesn't
+ *   managed `kinds` list, or that lack the OpenRiti namespace annotation, are
+ *   allowed through (they are not OpenRiti-managed, so this rule doesn't
  *   restrict them).
  * - **Has `toQuery`**: Provides DB-level pre-filtering via
  *   `EntitiesSearchFilter` so the catalog can efficiently exclude entities the
@@ -448,12 +448,12 @@ export const matchesCatalogEntityCapability = createCatalogPermissionRule({
       };
     }
 
-    // If no namespace annotation, this isn't an OpenChoreo entity - allow by default
+    // If no namespace annotation, this isn't an OpenRiti entity - allow by default
     if (!scope.ns) {
       return true;
     }
 
-    // If no capability defined for this kind, deny OpenChoreo entities
+    // If no capability defined for this kind, deny OpenRiti entities
     if (!kindCapability) {
       return false;
     }

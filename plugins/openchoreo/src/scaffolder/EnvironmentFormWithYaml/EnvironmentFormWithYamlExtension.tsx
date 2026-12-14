@@ -566,7 +566,7 @@ export const EnvironmentFormWithYamlExtension = ({
               configuration options, see the{' '}
               <a
                 className={classes.helpLink}
-                href="https://openchoreo.dev/docs/reference/api/platform/environment/"
+                href="https://openriti.dev/docs/reference/api/platform/environment/"
                 target="_blank"
                 rel="noopener noreferrer"
               >

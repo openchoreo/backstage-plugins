@@ -22,7 +22,7 @@ export class CustomAnnotationProcessor implements CatalogProcessor {
     entity: Entity,
     _location: LocationSpec,
   ): Promise<Entity> {
-    // Only process managed OpenChoreo entities
+    // Only process managed OpenRiti entities
     if (entity.metadata.labels?.[CHOREO_LABELS.MANAGED] !== 'true') {
       return entity;
     }

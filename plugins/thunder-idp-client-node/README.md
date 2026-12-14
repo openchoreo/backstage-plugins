@@ -15,7 +15,7 @@ This library provides type-safe, fully typed API clients for interacting with Th
 
 ## Installation
 
-This package is part of the OpenChoreo Backstage plugins monorepo and is installed automatically when you install the workspace dependencies.
+This package is part of the OpenRiti Backstage plugins monorepo and is installed automatically when you install the workspace dependencies.
 
 ```bash
 yarn install
@@ -396,7 +396,7 @@ yarn build
 
 ## Contributing
 
-This package is part of the OpenChoreo Backstage plugins monorepo. See the main repository README for contribution guidelines.
+This package is part of the OpenRiti Backstage plugins monorepo. See the main repository README for contribution guidelines.
 
 ## License
 

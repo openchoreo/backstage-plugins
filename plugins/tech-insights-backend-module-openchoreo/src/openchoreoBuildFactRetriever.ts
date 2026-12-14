@@ -19,7 +19,7 @@ export const MAX_RUN_PAGES = 5;
 
 /**
  * Every retained run of `releaseLine`, or of the component's main line when
- * it's undefined. OpenChoreo labels a run with its line only when one is
+ * it's undefined. OpenRiti labels a run with its line only when one is
  * named, so main-line runs are the ones without the label. Undefined when
  * there are more than `MAX_RUN_PAGES` pages of them.
  */
@@ -99,7 +99,7 @@ export function createOpenChoreoBuildFactRetriever(
           const releaseLine = isReleaseLine(entity)
             ? annotations[CHOREO_ANNOTATIONS.RELEASE_LINE]
             : undefined;
-          // Not an OpenChoreo component or release line, so not this
+          // Not an OpenRiti component or release line, so not this
           // retriever's to judge.
           if (!componentName || (isReleaseLine(entity) && !releaseLine)) {
             return undefined;

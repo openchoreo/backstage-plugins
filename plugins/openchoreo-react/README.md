@@ -1,10 +1,10 @@
 # @openchoreo/backstage-plugin-react
 
-Shared React components, hooks, and utilities for OpenChoreo Backstage plugins.
+Shared React components, hooks, and utilities for OpenRiti Backstage plugins.
 
 ## Overview
 
-This package provides reusable React components, custom hooks, and frontend utilities that are shared across multiple OpenChoreo Backstage plugins. It follows the Backstage convention of creating a `-react` package for React-specific shared code.
+This package provides reusable React components, custom hooks, and frontend utilities that are shared across multiple OpenRiti Backstage plugins. It follows the Backstage convention of creating a `-react` package for React-specific shared code.
 
 ## Package Organization
 
@@ -19,7 +19,7 @@ src/
 ## Installation
 
 A Backstage host does not install this directly — it is an ordinary dependency of the
-OpenChoreo frontend plugins. Inside this monorepo, add it to a workspace that needs it:
+OpenRiti frontend plugins. Inside this monorepo, add it to a workspace that needs it:
 
 ```bash
 yarn workspace @openchoreo/backstage-plugin add @openchoreo/backstage-plugin-react@workspace:^

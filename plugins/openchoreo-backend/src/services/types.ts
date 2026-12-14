@@ -6,7 +6,7 @@ import type {
 /**
  * Shared response wrappers for the *InfoService BFF services.
  *
- * The OpenChoreo API returns the same envelope shapes across resource kinds, so
+ * The OpenRiti API returns the same envelope shapes across resource kinds, so
  * these generics replace the per-service copies that used to be redeclared in
  * each service file.
  */

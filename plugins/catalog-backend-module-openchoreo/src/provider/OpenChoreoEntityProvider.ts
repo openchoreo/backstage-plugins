@@ -126,7 +126,7 @@ type NewClusterWorkflow = OpenChoreoComponents['schemas']['ClusterWorkflow'];
 type NewWorkflow = OpenChoreoComponents['schemas']['Workflow'];
 
 /**
- * Provides entities from OpenChoreo API
+ * Provides entities from OpenRiti API
  */
 export class OpenChoreoEntityProvider implements EntityProvider {
   private readonly taskRunner: SchedulerServiceTaskRunner;
@@ -283,7 +283,7 @@ export class OpenChoreoEntityProvider implements EntityProvider {
   async connect(connection: EntityProviderConnection): Promise<void> {
     this.connection = connection;
 
-    // Subscribe to OpenChoreo events for delta updates
+    // Subscribe to OpenRiti events for delta updates
     if (this.events) {
       await this.events.subscribe({
         id: 'OpenChoreoEntityProvider',
@@ -333,10 +333,10 @@ export class OpenChoreoEntityProvider implements EntityProvider {
   }
 
   /**
-   * Handles an incoming OpenChoreo event and applies a delta mutation.
+   * Handles an incoming OpenRiti event and applies a delta mutation.
    * For `deleted` events, the entity is removed from the catalog.
    * For `created`/`updated` events, the resource is re-fetched from the
-   * OpenChoreo REST API and upserted into the catalog.
+   * OpenRiti REST API and upserted into the catalog.
    */
   private async onEvent(params: EventParams): Promise<void> {
     if (!this.connection) {

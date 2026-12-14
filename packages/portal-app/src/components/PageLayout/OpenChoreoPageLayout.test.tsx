@@ -95,7 +95,7 @@ describe('OpenChoreoPageLayout', () => {
     );
   });
 
-  // Every OpenChoreo page sets `noHeader` and mounts its own <Page><Header>.
+  // Every OpenRiti page sets `noHeader` and mounts its own <Page><Header>.
   it('renders nothing but the children when noHeader is set', async () => {
     await renderInTestApp(
       <OpenChoreoPageLayout title="Platform" noHeader tabs={TABS}>

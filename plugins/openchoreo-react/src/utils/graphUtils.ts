@@ -151,7 +151,7 @@ export function getNodeKindLabel(kind: string | undefined): string | undefined {
 }
 
 /**
- * Gets the display label for an entity, adding kind prefix for custom OpenChoreo kinds.
+ * Gets the display label for an entity, adding kind prefix for custom OpenRiti kinds.
  */
 export function getNodeDisplayLabel(
   kind: string | undefined,

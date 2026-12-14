@@ -53,7 +53,7 @@ mcpActions:
 ```
 
 The server is served at `/api/mcp-actions/v1/check-authoring`. The Portal
-Assistant points `BACKSTAGE_MCP_URL` at it; the OpenChoreo Helm chart sets it
+Assistant points `BACKSTAGE_MCP_URL` at it; the OpenRiti Helm chart sets it
 to the in-cluster Backstage Service when Scorecards is enabled. Every call runs as the signed-in
 user (openchoreo/openchoreo#5502); there is no static token.
 

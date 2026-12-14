@@ -7,8 +7,8 @@ _This plugin was created through the Backstage CLI_
 ## Starter checks
 
 With `techInsights.dynamicChecks.openchoreoStarterChecks: true`, the module adds the checks an
-OpenChoreo portal starts with, published, on top of any checks already stored. They read facts from
-the OpenChoreo and GitHub fact retrievers.
+OpenRiti portal starts with, published, on top of any checks already stored. They read facts from
+the OpenRiti and GitHub fact retrievers.
 
 ```yaml
 techInsights:

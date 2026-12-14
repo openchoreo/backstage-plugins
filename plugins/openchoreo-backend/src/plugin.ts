@@ -190,7 +190,7 @@ export const choreoPlugin = createBackendPlugin({
 
         const versionService = new VersionService(logger, baseUrl);
 
-        // Register OpenChoreo component permissions with the permissions registry
+        // Register OpenRiti component permissions with the permissions registry
         // This enables CONDITIONAL permission checks against catalog entities
         const namespacedResourcePermissions = openchoreoPermissions.filter(
           p =>

@@ -1,19 +1,19 @@
 # @openchoreo/backstage-plugin-openchoreo-portal-assistant
 
-The Backstage frontend for the **Portal Assistant** — the OpenChoreo AI assistant. Provides
+The Backstage frontend for the **Portal Assistant** — the OpenRiti AI assistant. Provides
 the chat drawer and the contextual launchers mounted on component pages
 (failed-build snackbar, deploy-panel and log-row "investigate" actions). There
 is no global FAB — see "Status" below.
 
 ## Requirements
 
-Requires [`@openchoreo/backstage-plugin`](../openchoreo) (the OpenChoreo
+Requires [`@openchoreo/backstage-plugin`](../openchoreo) (the OpenRiti
 core plugin) to be installed in the same Backstage app. The core plugin
 provides the fetch / permission / auth APIs this plugin uses.
 
 ## Status: internal plugin
 
-This plugin is part of the OpenChoreo Backstage app. It is **not** published
+This plugin is part of the OpenRiti Backstage app. It is **not** published
 as a standalone Backstage plugin and has no third-party consumers — there
 are no public extension points, no scaffolder actions, no permission rules.
 
@@ -94,12 +94,12 @@ openchoreo repo), not to this plugin.
 
 ## Backend
 
-The frontend talks to the `portal-assistant` service in the OpenChoreo
+The frontend talks to the `portal-assistant` service in the OpenRiti
 control plane through the **`openchoreo-portal-assistant-backend`** Node plugin
 (see `plugins/openchoreo-portal-assistant-backend/`), which runs inside the
 Backstage backend Express process and forwards requests upstream.
 
-This matches the shape of the other OpenChoreo plugins
+This matches the shape of the other OpenRiti plugins
 (`openchoreo-ci`, `openchoreo-observability`, `openchoreo-workflows`)
 that all pair a frontend with a `*-backend` plugin resolved via
 `discoveryApi.getBaseUrl('openchoreo-*-backend')`.
@@ -120,7 +120,7 @@ validation and `assistant:invoke` authz check still gate access.
 
 ### Why a backend plugin (and not the proxy plugin)?
 
-A backend plugin gives a consistent shape with the other OpenChoreo
+A backend plugin gives a consistent shape with the other OpenRiti
 plugins and a real place to add Backstage-side logic when it becomes a
 product need. The current implementation is a thin forwarder; the
 slots that justify the plugin (vs. just a proxy entry) are:
@@ -145,7 +145,7 @@ change in `plugins/openchoreo-portal-assistant-backend/` rather than a refactor.
 
 ## Out of scope (V1)
 
-- Mutating tools — the agent is read-only. Use the OpenChoreo UI or
+- Mutating tools — the agent is read-only. Use the OpenRiti UI or
   CLI for writes.
 - Conversation persistence across page reloads.
 - Multiple concurrent chats.

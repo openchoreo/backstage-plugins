@@ -28,7 +28,7 @@ export type PinnedContext = {
   component: string;
   runName: string;
   runDisplay?: string;
-  /** OpenChoreo project the component belongs to. */
+  /** OpenRiti project the component belongs to. */
   project?: string;
   /** Status of the pinned run, e.g. "Failed". */
   runStatus?: string;

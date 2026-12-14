@@ -46,7 +46,7 @@ function unconstrainedPaths(
   return extractPaths(entries?.filter(e => !isConstrained(e)));
 }
 
-/** Permission name prefix for OpenChoreo permissions */
+/** Permission name prefix for OpenRiti permissions */
 const PERMISSION_PREFIX = 'openchoreo.';
 
 /** Permission name prefix for catalog entity permissions */
@@ -85,18 +85,18 @@ export interface OpenChoreoPermissionPolicyOptions {
 }
 
 /**
- * OpenChoreo permission policy for Backstage.
+ * OpenRiti permission policy for Backstage.
  *
- * This policy integrates with the OpenChoreo /authz/profile API to evaluate
- * permissions based on the user's capabilities in OpenChoreo.
+ * This policy integrates with the OpenRiti /authz/profile API to evaluate
+ * permissions based on the user's capabilities in OpenRiti.
  *
  * Key features:
  * - Handles permissions prefixed with 'openchoreo.' (composable)
- * - Handles 'catalog.entity.*' permissions for OpenChoreo-managed entities
+ * - Handles 'catalog.entity.*' permissions for OpenRiti-managed entities
  * - Returns CONDITIONAL for resource permissions, with capability patterns
  *   matched against entity scope at apply-conditions time
  * - Caches capabilities per request for efficiency
- * - Maps Backstage permissions to OpenChoreo actions
+ * - Maps Backstage permissions to OpenRiti actions
  *
  * @example
  * ```typescript
@@ -116,21 +116,21 @@ export class OpenChoreoPermissionPolicy implements PermissionPolicy {
   /**
    * Handles a permission request.
    *
-   * For OpenChoreo resource permissions (e.g., component-level):
+   * For OpenRiti resource permissions (e.g., component-level):
    * - Returns CONDITIONAL with capability patterns for entity-level checks
    * - The apply-conditions handler will match patterns against entity scope
    *
-   * For OpenChoreo basic permissions (org-level):
+   * For OpenRiti basic permissions (org-level):
    * - Returns ALLOW/DENY based on profile capabilities
    *
-   * For catalog.entity.* permissions on OpenChoreo-managed entities:
-   * - Returns CONDITIONAL to check against OpenChoreo capabilities
+   * For catalog.entity.* permissions on OpenRiti-managed entities:
+   * - Returns CONDITIONAL to check against OpenRiti capabilities
    *
    * For scaffolder.task.create:
    * - Returns ALLOW if user has component:create capability for any scope
    *
    * For tech-insights check-management permissions (dynamic checks):
-   * - Returns ALLOW/DENY on the mapped OpenChoreo action
+   * - Returns ALLOW/DENY on the mapped OpenRiti action
    *
    * For non-OpenChoreo permissions, returns ALLOW to defer to other policies.
    */
@@ -147,7 +147,7 @@ export class OpenChoreoPermissionPolicy implements PermissionPolicy {
       return this.handleScaffolderTaskCreate(user);
     }
 
-    // Handle catalog.entity.* permissions for OpenChoreo-managed entities
+    // Handle catalog.entity.* permissions for OpenRiti-managed entities
     if (permission.name.startsWith(CATALOG_PERMISSION_PREFIX)) {
       return this.handleCatalogPermission(request, user);
     }
@@ -162,13 +162,13 @@ export class OpenChoreoPermissionPolicy implements PermissionPolicy {
       );
     }
 
-    // Only handle OpenChoreo permissions
+    // Only handle OpenRiti permissions
     if (!permission.name.startsWith(PERMISSION_PREFIX)) {
       // Defer to other policies by allowing
       return { result: AuthorizeResult.ALLOW };
     }
 
-    // Must have a user with userEntityRef for OpenChoreo permissions
+    // Must have a user with userEntityRef for OpenRiti permissions
     const userEntityRef = user?.info?.userEntityRef;
     if (!userEntityRef) {
       this.logger.debug(`Denying ${permission.name} - no user context`);
@@ -176,10 +176,10 @@ export class OpenChoreoPermissionPolicy implements PermissionPolicy {
     }
 
     try {
-      // Get the OpenChoreo user token from context (may be undefined for internal calls)
+      // Get the OpenRiti user token from context (may be undefined for internal calls)
       const userToken = getUserTokenFromContext();
 
-      // Map Backstage permission name to OpenChoreo action
+      // Map Backstage permission name to OpenRiti action
       const action = this.mapPermissionToAction(permission.name);
 
       if (!action) {
@@ -248,7 +248,7 @@ export class OpenChoreoPermissionPolicy implements PermissionPolicy {
 
   /**
    * Allows a basic permission when the user holds `action` anywhere not fully
-   * covered by an unconstrained deny, the same test as OpenChoreo basic
+   * covered by an unconstrained deny, the same test as OpenRiti basic
    * permissions. Used for permissions whose subject (such as a compliance
    * check) applies across the whole portal rather than to one namespace.
    */
@@ -293,21 +293,21 @@ export class OpenChoreoPermissionPolicy implements PermissionPolicy {
   }
 
   /**
-   * Maps a Backstage permission name to an OpenChoreo action.
+   * Maps a Backstage permission name to an OpenRiti action.
    */
   private mapPermissionToAction(permissionName: string): string | undefined {
     return OPENCHOREO_PERMISSION_TO_ACTION[permissionName];
   }
 
   /**
-   * Handles catalog.entity.* permissions for OpenChoreo-managed entities.
+   * Handles catalog.entity.* permissions for OpenRiti-managed entities.
    *
    * Returns CONDITIONAL so that the rule can check:
    * 1. If the entity kind is one we care about (Component, System, Domain)
-   * 2. If the entity has OpenChoreo annotations
+   * 2. If the entity has OpenRiti annotations
    * 3. If the user has the required capability for that scope
    *
-   * Different entity kinds map to different OpenChoreo resources:
+   * Different entity kinds map to different OpenRiti resources:
    * - Component → component:* actions
    * - System → project:* actions
    * - Domain → namespace:* actions
@@ -341,7 +341,7 @@ export class OpenChoreoPermissionPolicy implements PermissionPolicy {
     }
 
     try {
-      // Get the OpenChoreo user token from context (may be undefined for internal calls)
+      // Get the OpenRiti user token from context (may be undefined for internal calls)
       const userToken = getUserTokenFromContext();
 
       this.logger.debug(
@@ -358,7 +358,7 @@ export class OpenChoreoPermissionPolicy implements PermissionPolicy {
       );
 
       // Build kindCapabilities for each managed entity kind
-      // Each kind maps to a different OpenChoreo action
+      // Each kind maps to a different OpenRiti action
       const kindCapabilities: Record<
         string,
         { allowedPaths: string[]; deniedPaths: string[] }

@@ -11,7 +11,7 @@ interface UseNamespacesResult {
 }
 
 /**
- * Hook to fetch the list of OpenChoreo namespaces
+ * Hook to fetch the list of OpenRiti namespaces
  * (Kubernetes namespaces labeled openchoreo.dev/control-plane=true).
  */
 export function useNamespaces(): UseNamespacesResult {

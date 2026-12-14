@@ -2,7 +2,7 @@ import { Entity } from '@backstage/catalog-model';
 import { JsonObject } from '@backstage/types';
 
 /**
- * Backstage catalog ReleaseLine kind Entity. Represents an OpenChoreo release
+ * Backstage catalog ReleaseLine kind Entity. Represents an OpenRiti release
  * line: a named series of releases of one component, built and deployed
  * independently of the component's other lines.
  *

@@ -326,7 +326,7 @@ function generateTemplate({
     delete templateRoot.devDependencies['@changesets/cli'];
   }
   // Pins the whole release, including the `^` ranges the published packages
-  // use for each other and any optional OpenChoreo plugin added later.
+  // use for each other and any optional OpenRiti plugin added later.
   templateRoot.resolutions = {
     ...templateRoot.resolutions,
     ...Object.fromEntries(

@@ -81,7 +81,7 @@ export const TraitYamlEditorExtension = ({
           configuration options, see the{' '}
           <a
             className={classes.helpLink}
-            href="https://openchoreo.dev/docs/reference/api/platform/trait/"
+            href="https://openriti.dev/docs/reference/api/platform/trait/"
             target="_blank"
             rel="noopener noreferrer"
           >

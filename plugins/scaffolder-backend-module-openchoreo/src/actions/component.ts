@@ -627,7 +627,7 @@ export const createComponentAction = (
             `Inserting component '${ctx.input.componentName}' into catalog immediately...`,
           );
 
-          // Build the full component type in OpenChoreo format: {workloadType}/{componentType}
+          // Build the full component type in OpenRiti format: {workloadType}/{componentType}
           const workloadType =
             (ctx.input as any).component_type_workload_type || 'deployment';
           const fullComponentType = `${workloadType}/${ctx.input.componentType}`;
@@ -636,7 +636,7 @@ export const createComponentAction = (
             `Component type for catalog: ${fullComponentType} (workloadType: ${workloadType}, componentType: ${ctx.input.componentType})`,
           );
 
-          // Build ModelsComponent object matching OpenChoreo API response structure
+          // Build ModelsComponent object matching OpenRiti API response structure
           const component: ModelsComponent = {
             uid: `temp-${ctx.input.componentName}`, // Temporary UID
             name: ctx.input.componentName,

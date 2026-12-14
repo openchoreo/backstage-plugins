@@ -1,15 +1,15 @@
-// Copyright 2026 The OpenChoreo Authors
+// Copyright 2026 The OpenRiti Authors
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Entity } from '@backstage/catalog-model';
 import { CHOREO_ANNOTATIONS } from '@openchoreo/backstage-plugin-common';
 
-/** True for a Resource entity, whether or not it names its OpenChoreo Resource. */
+/** True for a Resource entity, whether or not it names its OpenRiti Resource. */
 export function isResourceEntity(entity: Entity): boolean {
   return entity.kind.toLocaleLowerCase('en-US') === 'resource';
 }
 
-/** The OpenChoreo Resource a Resource entity's observability views cover. */
+/** The OpenRiti Resource a Resource entity's observability views cover. */
 export function entityResourceName(entity: Entity): string | undefined {
   if (!isResourceEntity(entity)) return undefined;
   return entity.metadata.annotations?.[CHOREO_ANNOTATIONS.RESOURCE];

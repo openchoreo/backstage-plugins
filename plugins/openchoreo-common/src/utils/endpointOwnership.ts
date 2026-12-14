@@ -1,4 +1,4 @@
-/** The owner of an OpenChoreo Endpoint, its `spec.owner`. */
+/** The owner of an OpenRiti Endpoint, its `spec.owner`. */
 export interface EndpointOwner {
   projectName?: string;
   componentName?: string;

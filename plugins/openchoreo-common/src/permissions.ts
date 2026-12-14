@@ -1,7 +1,7 @@
 import { createPermission } from '@backstage/plugin-permission-common';
 
 /**
- * Resource type identifiers for OpenChoreo entities.
+ * Resource type identifiers for OpenRiti entities.
  * Used for resource-based permission checks.
  */
 export const OPENCHOREO_RESOURCE_TYPE_NAMESPACED_RESOURCE =
@@ -1222,7 +1222,7 @@ export const openchoreoAuditLogsViewPermission = createPermission({
 });
 
 /**
- * All OpenChoreo permissions exported as an array.
+ * All OpenRiti permissions exported as an array.
  * Useful for registering all permissions with the permission framework.
  */
 export const openchoreoPermissions = [
@@ -1355,9 +1355,9 @@ export const openchoreoPermissions = [
 ];
 
 /**
- * Mapping from OpenChoreo permission names to OpenChoreo API action names.
+ * Mapping from OpenRiti permission names to OpenRiti API action names.
  * Used by the permission policy to translate Backstage permission checks
- * to OpenChoreo capability checks.
+ * to OpenRiti capability checks.
  */
 export const OPENCHOREO_PERMISSION_TO_ACTION: Record<string, string> = {
   'openchoreo.component.create': 'component:create',
@@ -1494,9 +1494,9 @@ export const OPENCHOREO_PERMISSION_TO_ACTION: Record<string, string> = {
 };
 
 /**
- * Mapping from Backstage catalog permissions to OpenChoreo API action names.
- * Used to translate native Backstage catalog.entity.* permissions to OpenChoreo
- * capability checks when the entity is an OpenChoreo-managed component.
+ * Mapping from Backstage catalog permissions to OpenRiti API action names.
+ * Used to translate native Backstage catalog.entity.* permissions to OpenRiti
+ * capability checks when the entity is an OpenRiti-managed component.
  */
 export const CATALOG_PERMISSION_TO_ACTION: Record<string, string> = {
   'catalog.entity.read': 'component:view',
@@ -1505,12 +1505,12 @@ export const CATALOG_PERMISSION_TO_ACTION: Record<string, string> = {
 };
 
 /**
- * Entity kinds that should be checked against OpenChoreo permissions
+ * Entity kinds that should be checked against OpenRiti permissions
  * when catalog.entity.* permissions are evaluated.
  *
- * - Component: Maps to OpenChoreo components
- * - System: Maps to OpenChoreo projects
- * - Domain: Maps to OpenChoreo namespaces
+ * - Component: Maps to OpenRiti components
+ * - System: Maps to OpenRiti projects
+ * - Domain: Maps to OpenRiti namespaces
  * - Dataplane, WorkflowPlane, ObservabilityPlane, DeploymentPipeline: Namespace-scoped infrastructure
  * - ClusterDataplane, ClusterWorkflowPlane, ClusterObservabilityPlane: Cluster-scoped infrastructure
  * - ComponentType, TraitType, Workflow, ComponentWorkflow, Environment: Namespace-scoped platform resources
@@ -1548,11 +1548,11 @@ export const OPENCHOREO_MANAGED_ENTITY_KINDS = [
 ];
 
 /**
- * Mapping from entity kind to the OpenChoreo action for each catalog permission.
- * Used to translate native Backstage catalog.entity.* permissions to OpenChoreo
+ * Mapping from entity kind to the OpenRiti action for each catalog permission.
+ * Used to translate native Backstage catalog.entity.* permissions to OpenRiti
  * capability checks based on the entity kind.
  *
- * Each kind maps to a different resource type in OpenChoreo:
+ * Each kind maps to a different resource type in OpenRiti:
  * - Component → component:* actions
  * - System → project:* actions
  * - Domain → namespace:* actions

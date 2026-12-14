@@ -134,7 +134,7 @@ export const ComponentTypeYamlEditorExtension = ({
           configuration options, see the{' '}
           <a
             className={classes.helpLink}
-            href="https://openchoreo.dev/docs/reference/api/platform/componenttype/"
+            href="https://openriti.dev/docs/reference/api/platform/componenttype/"
             target="_blank"
             rel="noopener noreferrer"
           >

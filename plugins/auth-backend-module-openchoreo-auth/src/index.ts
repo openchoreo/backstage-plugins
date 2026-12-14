@@ -1,8 +1,8 @@
 /**
- * OpenChoreo authentication backend module for Backstage.
+ * OpenRiti authentication backend module for Backstage.
  *
- * This module provides OAuth/OIDC authentication for OpenChoreo.
- * It works with any OIDC-compliant identity provider configured in OpenChoreo.
+ * This module provides OAuth/OIDC authentication for OpenRiti.
+ * It works with any OIDC-compliant identity provider configured in OpenRiti.
  *
  * @packageDocumentation
  */

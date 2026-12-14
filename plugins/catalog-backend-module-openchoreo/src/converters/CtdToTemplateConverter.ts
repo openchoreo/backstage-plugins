@@ -39,7 +39,7 @@ export interface CtdConverterConfig {
 }
 
 /**
- * Converts OpenChoreo Component Types to Backstage Template entities
+ * Converts OpenRiti Component Types to Backstage Template entities
  */
 export class CtdToTemplateConverter {
   private readonly defaultOwner: string;
@@ -82,7 +82,7 @@ export class CtdToTemplateConverter {
       spec: {
         owner: this.defaultOwner,
         type: 'Component', // All component type templates use 'Component Type' type
-        // Enable user token injection for user-based authorization at OpenChoreo API
+        // Enable user token injection for user-based authorization at OpenRiti API
         EXPERIMENTAL_formDecorators: [{ id: 'openchoreo:inject-user-token' }],
         parameters: this.generateParameters(componentType, namespaceName),
         steps: this.generateSteps(componentType),

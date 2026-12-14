@@ -4,7 +4,7 @@ This is the frontend plugin for the Platform Engineer Core, which provides a com
 
 ## Requirements
 
-Requires [`@openchoreo/backstage-plugin`](../openchoreo) (the OpenChoreo
+Requires [`@openchoreo/backstage-plugin`](../openchoreo) (the OpenRiti
 core plugin) to be installed in the same Backstage app. The core plugin
 provides the fetch / permission / auth APIs this plugin uses.
 
@@ -47,7 +47,7 @@ import { PlatformEngineerViewIcon } from '@openchoreo/backstage-plugin-platform-
 
 ## Configuration
 
-The plugin uses the same OpenChoreo configuration as other plugins:
+The plugin uses the same OpenRiti configuration as other plugins:
 
 ```yaml
 openchoreo:

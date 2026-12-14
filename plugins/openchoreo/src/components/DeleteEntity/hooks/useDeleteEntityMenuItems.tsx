@@ -37,7 +37,7 @@ export interface DeletePermissionInfo {
 
 /**
  * Hook that provides delete menu items for `EntityLayout`'s
- * `extraContextMenuItems` prop. Used by the OpenChoreo thin override
+ * `extraContextMenuItems` prop. Used by the OpenRiti thin override
  * (`OpenChoreoCatalogEntityPageContent`) to wire delete actions into
  * `OpenChoreoEntityLayout`, which has its own MUI-based context menu
  * shape rather than consuming the canonical

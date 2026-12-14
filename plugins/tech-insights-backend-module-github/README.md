@@ -17,7 +17,7 @@ every repository without its own. `CODEOWNERS` has no such default.
 `githubRepositoryResolved` is false when the component names no GitHub repository and branch the
 portal can read, and every other fact is then left out, so jsonfc skips checks on them instead of
 failing the component. A check that should fail such a component reads `githubRepositoryResolved`.
-A component whose source isn't on GitHub resolves the same way. OpenChoreo writes a
+A component whose source isn't on GitHub resolves the same way. OpenRiti writes a
 folder path into `backstage.io/source-location` only for hosts named `github` or `gitlab`, so a
 GitHub Enterprise host such as `ghe.example.com` gets the bare repository URL. The branch still
 comes from `openchoreo.io/branch`.
@@ -66,7 +66,7 @@ so the next run may start there again.
 The repository comes from the first entity annotation that resolves to a host under
 `integrations.github`, by default `backstage.io/source-location`, then `github.com/project-slug`.
 The branch comes from the first `branchAnnotations` entry present, by default
-`openchoreo.io/branch`, where OpenChoreo records the build branch of a component or a release line.
+`openchoreo.io/branch`, where OpenRiti records the build branch of a component or a release line.
 Without one it's the ref in the repository URL, else the repository's default branch. A branch
 name can contain `/`, so
 for a URL like `…/tree/feature/login/svc/` the retriever tries `feature`, then `feature/login`, and

@@ -17,7 +17,7 @@ const GRANULARITIES: DoraGranularity[] = ['daily', 'weekly', 'monthly'];
 /**
  * The DORA query level implied by how deep the scope selection goes. The
  * observer's scope names follow the catalog kinds (Namespace = Domain,
- * Project = System) rather than the OpenChoreo terms the filters use.
+ * Project = System) rather than the OpenRiti terms the filters use.
  */
 function deriveLevel(scope: ScopeSelection): InsightsLevel {
   if (scope.component) {

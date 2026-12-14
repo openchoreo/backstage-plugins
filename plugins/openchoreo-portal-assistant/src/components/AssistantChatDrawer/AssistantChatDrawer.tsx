@@ -1227,7 +1227,7 @@ export const AssistantChatDrawer = ({
                       // found) intentionally have it unset and the banner
                       // does not render. Recipient differs by case_type —
                       // build_failure targets a coding bot, runtime_debug
-                      // targets an AI with the OpenChoreo MCP server +
+                      // targets an AI with the OpenRiti MCP server +
                       // kubectl — but the rendering path is the same.
                       <>
                         <Box

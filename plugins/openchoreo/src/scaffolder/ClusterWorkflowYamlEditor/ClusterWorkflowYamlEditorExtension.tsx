@@ -140,7 +140,7 @@ export const ClusterWorkflowYamlEditorExtension = ({
           and configuration options, see the{' '}
           <a
             className={classes.helpLink}
-            href="https://openchoreo.dev/docs/reference/api/platform/clusterworkflow/"
+            href="https://openriti.dev/docs/reference/api/platform/clusterworkflow/"
             target="_blank"
             rel="noopener noreferrer"
           >

@@ -130,7 +130,7 @@ export const ClusterResourceTypeYamlEditorExtension = ({
           and configuration options, see the{' '}
           <a
             className={classes.helpLink}
-            href="https://openchoreo.dev/docs/reference/api/platform/clusterresourcetype/"
+            href="https://openriti.dev/docs/reference/api/platform/clusterresourcetype/"
             target="_blank"
             rel="noopener noreferrer"
           >

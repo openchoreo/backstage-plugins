@@ -448,7 +448,7 @@ export class WorkflowService {
 
     try {
       if (hasLiveObservability) {
-        // Use OpenChoreo API directly for recent workflow runs
+        // Use OpenRiti API directly for recent workflow runs
         const client = createOpenChoreoApiClient({
           baseUrl: this.baseUrl,
           token,
@@ -593,7 +593,7 @@ export class WorkflowService {
 
     try {
       if (hasLiveObservability) {
-        // Use OpenChoreo API directly for recent workflow runs
+        // Use OpenRiti API directly for recent workflow runs
         const client = createOpenChoreoApiClient({
           baseUrl: this.baseUrl,
           token,

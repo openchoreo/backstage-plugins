@@ -1,5 +1,5 @@
 /**
- * Network call tracing middleware for OpenChoreo API clients
+ * Network call tracing middleware for OpenRiti API clients
  *
  * Enable tracing by setting the CHOREO_CLIENT_TRACE_ENABLED environment variable to 'true' or '1'.
  *

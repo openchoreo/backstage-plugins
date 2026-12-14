@@ -107,7 +107,7 @@ export function ContainedCatalogGraphCard(
     };
   }, []);
 
-  // `renderNode` defaults to `CustomGraphNode` — the OpenChoreo-styled
+  // `renderNode` defaults to `CustomGraphNode` — the OpenRiti-styled
   // graph node with per-kind chip colors + icons. Callers can pass a
   // different `renderNode` function to override (note: `renderNode={undefined}`
   // does NOT restore the vanilla Backstage node because the destructuring

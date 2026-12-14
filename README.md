@@ -8,18 +8,18 @@ This repository contains Backstage plugins for integrating with [OpenRiti](https
 - **Cell Diagrams**: Visualize system architecture and component relationships
 - **Runtime Logs**: Real-time log viewing and filtering capabilities
 - **Build Integration**: Track builds and deployment pipelines
-- **Scaffolding**: Templates for creating OpenChoreo projects and components
-- **Catalog Integration**: Automatic discovery and management of OpenChoreo entities
+- **Scaffolding**: Templates for creating OpenRiti projects and components
+- **Catalog Integration**: Automatic discovery and management of OpenRiti entities
 
 ## Prerequisites
 
-### OpenChoreo Setup
+### OpenRiti Setup
 
 Follow the setup [guide](https://openriti.dev/docs/getting-started/quick-start-guide/)
 
 ## Local Domain Configuration
 
-To access the OpenChoreo services locally, you need to configure DNS resolution for `.localhost` domains.
+To access the OpenRiti services locally, you need to configure DNS resolution for `.localhost` domains.
 
 ### Setup (Required)
 
@@ -70,7 +70,7 @@ yarn install
 
 ### 2. Local Development Setup
 
-If you're running OpenChoreo locally and want to connect Backstage (running at localhost:3000/7007) to it:
+If you're running OpenRiti locally and want to connect Backstage (running at localhost:3000/7007) to it:
 
 **Note:** The following steps are for the [single cluster setup](https://openriti.dev/docs/getting-started/try-it-out/on-your-environment/).
 
@@ -94,7 +94,7 @@ kubectl port-forward -n openchoreo-observability-plane svc/observer 9097:8080
 
 #### Receiving live catalog-sync events locally
 
-When running Backstage locally with `yarn start`, the OpenChoreo event-forwarder still posts webhooks to the in-cluster Backstage Service by default. Your local backend on `localhost:7007` will not receive them, and the catalog falls back to the periodic full sync only.
+When running Backstage locally with `yarn start`, the OpenRiti event-forwarder still posts webhooks to the in-cluster Backstage Service by default. Your local backend on `localhost:7007` will not receive them, and the catalog falls back to the periodic full sync only.
 
 To point the event-forwarder at your local Backstage:
 
@@ -120,7 +120,7 @@ yarn start
 # Access at http://localhost:3000
 ```
 
-This is the **easiest way** to get started - all values are pre-configured to connect your local Backstage instance to the OpenChoreo services (\*.openchoreo.localhost).
+This is the **easiest way** to get started - all values are pre-configured to connect your local Backstage instance to the OpenRiti services (\*.openchoreo.localhost).
 
 #### What's in app-config.local.yaml?
 
@@ -128,7 +128,7 @@ The `app-config.local.yaml.example` file contains hardcoded values for:
 
 - **Frontend URL:** `http://localhost:3000`
 - **Backend URL:** `http://localhost:7007`
-- **OpenChoreo API:** `http://api.openchoreo.localhost:8080/api/v1`
+- **OpenRiti API:** `http://api.openchoreo.localhost:8080/api/v1`
 - **Thunder IDP:** `http://thunder.openchoreo.localhost:8080`
 - **OAuth Credentials:** Pre-configured from helm values
   - Client ID: `openchoreo-backstage-client`
@@ -226,15 +226,15 @@ For day-to-day development commands (test, lint, build, plugin development workf
 
 ## Building a Custom Portal
 
-To run your own OpenChoreo Portal — your plugins, pages, and branding on top
-of the full OpenChoreo experience — scaffold one instead of forking this repo:
+To run your own OpenRiti Portal — your plugins, pages, and branding on top
+of the full OpenRiti experience — scaffold one instead of forking this repo:
 
 ```bash
 npx @openchoreo/create-portal
 ```
 
-The result is a standard Backstage app pinned to one OpenChoreo release,
-with a Dockerfile whose image drops into the OpenChoreo Helm chart in place of
+The result is a standard Backstage app pinned to one OpenRiti release,
+with a Dockerfile whose image drops into the OpenRiti Helm chart in place of
 the stock portal. See [`packages/create-portal`](packages/create-portal/README.md)
 and [`packages/portal-app`](packages/portal-app/README.md) for details.
 
@@ -276,7 +276,7 @@ backend:
 
 Each package's default export carries everything that package contributes — for the catalog module that includes the `AnnotationStore` and `ImmediateCatalogService` factories that `@openchoreo/backstage-plugin-backend` depends on. Adding any of them explicitly as well is safe: an explicitly installed service factory takes precedence over one offered by a loader.
 
-Two further notes if you turn discovery on. Discovery does not cover the root HTTP router, so the IDP token middleware still has to be wired by hand. And with `packages: all` you must drop or exclude `@backstage/plugin-permission-backend-module-allow-all-policy`, or the backend fails to start with `Policy already set` once the OpenChoreo policy is discovered alongside it.
+Two further notes if you turn discovery on. Discovery does not cover the root HTTP router, so the IDP token middleware still has to be wired by hand. And with `packages: all` you must drop or exclude `@backstage/plugin-permission-backend-module-allow-all-policy`, or the backend fails to start with `Policy already set` once the OpenRiti policy is discovered alongside it.
 
 Releases from `1.3.0` onward are published from CI using [npm trusted publishing](https://docs.npmjs.com/trusted-publishers) and carry a signed [provenance attestation](https://docs.npmjs.com/generating-provenance-statements) linking the tarball to the workflow run that built it.
 
@@ -310,7 +310,7 @@ const app = createApp({
     openchoreoCiPluginAlpha,
     openchoreoObservabilityPluginAlpha,
     openchoreoWorkflowsPluginAlpha,
-    // Opt-in: applies the OpenChoreo compact header + styled tab bar to
+    // Opt-in: applies the OpenRiti compact header + styled tab bar to
     // every entity page. Omit if you prefer vanilla Backstage chrome —
     // tabs, cards, and per-kind Overview layouts still work either way.
     openChoreoEntityPageOverride,
@@ -318,9 +318,9 @@ const app = createApp({
 });
 ```
 
-[Feature discovery](https://backstage.io/docs/frontend-system/building-apps/installing-plugins) — `app.packages: all`, the default in new apps — works too: adding the package as a dependency is enough. The `/alpha` default export is a feature loader carrying both the plugin and the `openChoreoAppModule` it depends on, so discovery cannot pick up one without the other. Add `openChoreoEntityGroupsModule` explicitly if you want OpenChoreo's canonical entity tab order.
+[Feature discovery](https://backstage.io/docs/frontend-system/building-apps/installing-plugins) — `app.packages: all`, the default in new apps — works too: adding the package as a dependency is enough. The `/alpha` default export is a feature loader carrying both the plugin and the `openChoreoAppModule` it depends on, so discovery cannot pick up one without the other. Add `openChoreoEntityGroupsModule` explicitly if you want OpenRiti's canonical entity tab order.
 
-If you want the entire OpenChoreo portal (custom pages, sign-in, catalog view, everything), install `@openchoreo/backstage-portal-app` instead — that package composes all of the above plus a lot more. Its `/alpha` default export is a feature loader too, so with discovery on, the dependency is the whole installation:
+If you want the entire OpenRiti portal (custom pages, sign-in, catalog view, everything), install `@openchoreo/backstage-portal-app` instead — that package composes all of the above plus a lot more. Its `/alpha` default export is a feature loader too, so with discovery on, the dependency is the whole installation:
 
 ```yaml
 app:
@@ -343,11 +343,11 @@ Installing `@openchoreo/backstage-plugin` (and the sibling plugins for CI / obse
 - **Per-kind Overview layouts** (`EntityContentLayoutBlueprint`) — 18 bespoke grids that arrange the cards in the same positions as the portal. Component, System (Project), Domain (Namespace), managed Resource, Environment, Dataplane / ClusterDataplane, WorkflowPlane / Cluster, ObservabilityPlane / Cluster, DeploymentPipeline, and every Type / Workflow family kind get a bespoke layout; upstream kinds (User, Group, API, vanilla Resource) fall back to Backstage's default 2-column info/content grid
 - **Context menu items** (`EntityContextMenuItemBlueprint`) — permission-gated "Delete" and "Edit annotations" entries in the entity's `...` menu
 - **The `OpenChoreoAboutCard` + `ContainedCatalogGraphCard`** components, exposed as regular React exports for direct use if you compose your own layouts
-- **Themes** (`ThemeBlueprint`) — the OpenChoreo light and dark themes, added to your theme picker alongside your own (see below)
+- **Themes** (`ThemeBlueprint`) — the OpenRiti light and dark themes, added to your theme picker alongside your own (see below)
 
 ### Themes and branding
 
-`@openchoreo/backstage-plugin` registers two themes, `openchoreo-light` and `openchoreo-dark`. They appear in Settings next to whatever themes your app already has, and the OpenChoreo cards and tabs are designed against their palette — under the stock Backstage themes some surfaces lose contrast, and dark mode paints the page background grey.
+`@openchoreo/backstage-plugin` registers two themes, `openchoreo-light` and `openchoreo-dark`. They appear in Settings next to whatever themes your app already has, and the OpenRiti cards and tabs are designed against their palette — under the stock Backstage themes some surfaces lose contrast, and dark mode paints the page background grey.
 
 To make one of them the only choice, switch the upstream pair off:
 
@@ -374,11 +374,11 @@ app:
 
 Hex with a leading `#`, or fully-opaque comma-separated `rgb()`/`rgba()`/`hsl()`/`hsla()`. Named colors, space-separated CSS4 syntax, and alpha below 1 are ignored with a console warning, which leaves the stock palette in place. Parts of the accent render as text, so prefer at least 4.5:1 against the page background; lower-contrast values log a warning.
 
-The sibling keys `app.branding.name`, `iconLogo`, and `fullLogo` only drive the OpenChoreo portal's sidebar and sign-in card. They do nothing in an app with its own shell.
+The sibling keys `app.branding.name`, `iconLogo`, and `fullLogo` only drive the OpenRiti portal's sidebar and sign-in card. They do nothing in an app with its own shell.
 
 ### Entity page chrome
 
-The OpenChoreo portal uses a bespoke compact header + styled tab bar (`OpenChoreoEntityLayout`). This isn't the default — you opt in by adding `openChoreoEntityPageOverride` to your `features` array (see the snippet above). Without it, entity pages render inside upstream's canonical `<EntityLayout>` — same tabs, same Overview grids, different framing.
+The OpenRiti portal uses a bespoke compact header + styled tab bar (`OpenChoreoEntityLayout`). This isn't the default — you opt in by adding `openChoreoEntityPageOverride` to your `features` array (see the snippet above). Without it, entity pages render inside upstream's canonical `<EntityLayout>` — same tabs, same Overview grids, different framing.
 
 ### Tab ordering and grouping
 
@@ -410,7 +410,7 @@ Everything the plugins contribute is a Backstage NFS extension, disable-able and
 ```yaml
 app:
   extensions:
-    # Turn off the OpenChoreo Component Overview layout and fall back to
+    # Turn off the OpenRiti Component Overview layout and fall back to
     # the upstream default 2-column info/content grid
     - entity-content-layout:openchoreo/component-overview: false
     # Hide the Wirelogs tab in your deployment
@@ -425,7 +425,7 @@ Or ship your own `EntityContentLayoutBlueprint` with a tighter filter — first-
 
 ### Community CI tabs
 
-Component pages that carry Jenkins / GitHub Actions / GitLab annotations will render an extra tab per platform — those come from the upstream community plugins, not from OpenChoreo. Register them in your `features` array if you want the tabs:
+Component pages that carry Jenkins / GitHub Actions / GitLab annotations will render an extra tab per platform — those come from the upstream community plugins, not from OpenRiti. Register them in your `features` array if you want the tabs:
 
 ```ts
 import { createApp } from '@backstage/frontend-defaults';
@@ -447,7 +447,7 @@ const app = createApp({
 
 ## Feature Flags
 
-OpenChoreo includes configurable feature flags that allow you to enable or disable major functionality without code changes.
+OpenRiti includes configurable feature flags that allow you to enable or disable major functionality without code changes.
 
 ### Available Feature Flags
 
@@ -516,10 +516,10 @@ receive `401` and guest sign-in `403`.
 
 ## Catalog Sync
 
-OpenChoreo entities are synced to the Backstage catalog through two mechanisms:
+OpenRiti entities are synced to the Backstage catalog through two mechanisms:
 
-- **Event-driven sync**: The OpenChoreo event-forwarder watches Kubernetes resources in the control plane and posts change notifications to Backstage's events HTTP topic (`/api/events/http/openchoreo`). Backstage applies a delta update to the catalog within seconds.
-- **Periodic full sync**: A scheduled task re-fetches all OpenChoreo state and applies a full update. This catches anything missed by the event path.
+- **Event-driven sync**: The OpenRiti event-forwarder watches Kubernetes resources in the control plane and posts change notifications to Backstage's events HTTP topic (`/api/events/http/openchoreo`). Backstage applies a delta update to the catalog within seconds.
+- **Periodic full sync**: A scheduled task re-fetches all OpenRiti state and applies a full update. This catches anything missed by the event path.
 
 Both are enabled by default. If the event-driven sync is disabled, the periodic full sync becomes the only sync mechanism.
 
@@ -567,7 +567,7 @@ backstage:
 
 ## External CI Platform Integration
 
-OpenChoreo includes built-in support for viewing CI build status from external platforms directly in Backstage.
+OpenRiti includes built-in support for viewing CI build status from external platforms directly in Backstage.
 
 ### Supported Platforms
 

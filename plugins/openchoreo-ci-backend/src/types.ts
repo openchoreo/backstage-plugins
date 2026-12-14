@@ -20,5 +20,5 @@ export interface RuntimeLogsResponse {
   tookMs?: number;
 }
 
-// Kubernetes events from the OpenChoreo API
+// Kubernetes events from the OpenRiti API
 export type { ComponentWorkflowRunEventEntry };

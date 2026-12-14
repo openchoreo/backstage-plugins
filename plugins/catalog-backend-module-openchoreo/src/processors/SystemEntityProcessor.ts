@@ -14,8 +14,8 @@ import {
 } from '@openchoreo/backstage-plugin-common';
 
 /**
- * Processor for OpenChoreo-managed System entities (i.e. Backstage Systems
- * that represent OpenChoreo Projects).
+ * Processor for OpenRiti-managed System entities (i.e. Backstage Systems
+ * that represent OpenRiti Projects).
  *
  * Emits the `usesPipeline` / `pipelineUsedBy` relation pair from the
  * Project side, based on `spec.deploymentPipelineRef` on the System

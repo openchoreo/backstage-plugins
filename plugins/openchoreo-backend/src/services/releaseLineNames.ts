@@ -1,4 +1,4 @@
-// Copyright 2026 The OpenChoreo Authors
+// Copyright 2026 The OpenRiti Authors
 // SPDX-License-Identifier: Apache-2.0
 
 import { createHash } from 'crypto';
@@ -7,7 +7,7 @@ const HASH_LENGTH = 8;
 const MAX_NAME_LENGTH = 63;
 
 /**
- * The name OpenChoreo gives a line's component-level objects
+ * The name OpenRiti gives a line's component-level objects
  * (`releaseline.ComponentLineName`): the component name for the main line,
  * and `{component}-{line}-{hash}`, bounded to 63 characters, for a release line.
  */
@@ -28,7 +28,7 @@ export function componentLineName(
 }
 
 /**
- * The name OpenChoreo gives a control plane object of a component's line, such
+ * The name OpenRiti gives a control plane object of a component's line, such
  * as its Workload or a ReleaseBinding (`releaseline.ScopedName`).
  */
 export function scopedName(
@@ -39,7 +39,7 @@ export function scopedName(
   return `${componentLineName(componentName, releaseLine)}-${suffix}`;
 }
 
-// Mirrors GenerateK8sNameWithHashInput in OpenChoreo's internal/dataplane/kubernetes.
+// Mirrors GenerateK8sNameWithHashInput in OpenRiti's internal/dataplane/kubernetes.
 function generateName(
   limit: number,
   hashInput: string,

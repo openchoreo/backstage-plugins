@@ -278,7 +278,7 @@ export const BuildWorkflowPicker = ({
               To enable building from source, configure allowed workflows in the
               component type definition.{' '}
               <Link
-                href="https://openchoreo.dev/docs/reference/api/platform/componenttype/#workflowref"
+                href="https://openriti.dev/docs/reference/api/platform/componenttype/#workflowref"
                 target="_blank"
                 rel="noopener noreferrer"
               >

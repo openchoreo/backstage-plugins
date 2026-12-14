@@ -8,14 +8,14 @@ type Knex = Awaited<ReturnType<DatabaseService['getClient']>>;
 const PACKAGE =
   '@openchoreo/backstage-plugin-tech-insights-backend-module-dynamic-checks';
 
-/** Seed migrations of the checks an OpenChoreo portal starts with. */
+/** Seed migrations of the checks an OpenRiti portal starts with. */
 export const OPENCHOREO_STARTER_CHECKS_DIR = resolvePackagePath(
   PACKAGE,
   'starter-checks/openchoreo',
 );
 
 /**
- * Adds the OpenChoreo starter checks that this database hasn't been given
+ * Adds the OpenRiti starter checks that this database hasn't been given
  * yet. Each seed file runs once per database, so a starter check that is
  * later edited, unpublished or deleted stays that way.
  *

@@ -295,7 +295,7 @@ interface ProjectEntityMetadata {
 
 function extractProjectEntityMetadata(entity: Entity): ProjectEntityMetadata {
   // A Project entity (catalog kind System) carries its project name as the
-  // entity name; the OpenChoreo namespace is annotated.
+  // entity name; the OpenRiti namespace is annotated.
   const projectName = entity.metadata.name;
   const namespaceName =
     entity.metadata.annotations?.[CHOREO_ANNOTATIONS.NAMESPACE];
@@ -311,15 +311,15 @@ function extractProjectEntityMetadata(entity: Entity): ProjectEntityMetadata {
 }
 
 // ============================================
-// OpenChoreo Client Implementation
+// OpenRiti Client Implementation
 // ============================================
 
 type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT';
 
 /**
- * OpenChoreo Client - implements all OpenChoreo backend operations.
+ * OpenRiti Client - implements all OpenRiti backend operations.
  *
- * This class encapsulates all API calls to the OpenChoreo backend,
+ * This class encapsulates all API calls to the OpenRiti backend,
  * handling authentication, URL construction, and error handling.
  */
 export class OpenChoreoClient implements OpenChoreoClientApi {

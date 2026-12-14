@@ -151,7 +151,7 @@ describe('FailedBuildSnackbar', () => {
 
   it('leaves pin.repoUrl undefined when the component has no workflow repository', async () => {
     // Real-world: many components are scaffolded from a non-Git source
-    // (sample manifests, OpenChoreo demos). The launcher must NOT
+    // (sample manifests, OpenRiti demos). The launcher must NOT
     // fabricate a URL — the agent's prompt explicitly tells the model
     // to omit the Repo: line entirely when scope.repo_url is missing.
     holder.componentDetails = { componentWorkflow: null };

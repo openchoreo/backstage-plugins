@@ -1,7 +1,7 @@
 import { Entity } from '@backstage/catalog-model';
 
 /**
- * Backstage catalog Workflow kind Entity. Represents an OpenChoreo generic workflow.
+ * Backstage catalog Workflow kind Entity. Represents an OpenRiti generic workflow.
  *
  * @public
  */

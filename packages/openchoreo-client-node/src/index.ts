@@ -1,7 +1,7 @@
 /**
- * OpenChoreo API Client
+ * OpenRiti API Client
  *
- * Auto-generated TypeScript API clients for OpenChoreo platform
+ * Auto-generated TypeScript API clients for OpenRiti platform
  *
  * @packageDocumentation
  */

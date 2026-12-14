@@ -499,7 +499,7 @@ export function createOpenChoreoAlertingFactRetriever(
           const releaseLine = isReleaseLine(entity)
             ? annotations[CHOREO_ANNOTATIONS.RELEASE_LINE]
             : undefined;
-          // Not an OpenChoreo component or release line, so not this
+          // Not an OpenRiti component or release line, so not this
           // retriever's to judge.
           if (!componentName || (isReleaseLine(entity) && !releaseLine)) {
             return undefined;

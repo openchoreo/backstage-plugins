@@ -52,7 +52,7 @@ app:
     - theme:app/light: false
     - theme:app/dark: false
     # Hide upstream /settings tabs we don't want; leaves General +
-    # OpenChoreo's Access Control / Secrets sub-pages.
+    # OpenRiti's Access Control / Secrets sub-pages.
     - sub-page:user-settings/auth-providers: false
     - sub-page:user-settings/feature-flags: false
     - entity-card:catalog/about: false
@@ -90,7 +90,7 @@ app:
     - entity-content:tech-insights-scorecards:
         config:
           group: scorecards
-          # The plugin's default kinds plus the OpenChoreo kinds that
+          # The plugin's default kinds plus the OpenRiti kinds that
           # collectors report facts for.
           filter:
             kind:
@@ -179,10 +179,10 @@ techInsights:
   scorecards:
     # The Tech Insights backend, fact collectors and checks, and the
     # Scorecards page, sidebar item and entity tab. The plugin is on when this
-    # is unset, so the default keeps OpenChoreo opt-in.
+    # is unset, so the default keeps OpenRiti opt-in.
     # Environment variable: OPENCHOREO_FEATURES_SCORECARDS_ENABLED
     enabled: ${OPENCHOREO_FEATURES_SCORECARDS_ENABLED:-false}
-    # The scorecards views use OpenChoreo's names for these catalog kinds,
+    # The scorecards views use OpenRiti's names for these catalog kinds,
     # and for what checks run against in text that covers several kinds.
     kindLabels:
       System: Project
@@ -227,13 +227,13 @@ techInsights:
       cadence: '*/30 * * * *'
       lifecycle: { timeToLive: { hours: 6 } }
   dynamicChecks:
-    # Adds OpenChoreo's starter checks, published, once per database. Edits,
+    # Adds OpenRiti's starter checks, published, once per database. Edits,
     # unpublishing and deletion made afterwards are kept.
     openchoreoStarterChecks: true
 
 auth:
   providers:
-    # OpenChoreo Auth - Works with any OAuth2/OIDC-compliant identity provider
+    # OpenRiti Auth - Works with any OAuth2/OIDC-compliant identity provider
     # Environment variables are injected by Helm chart (see https://github.com/openchoreo/openchoreo install/helm/openchoreo/templates/backstage/deployment.yaml)
     #
     # Configuration modes:
@@ -344,7 +344,7 @@ openchoreo:
     scope: ${OPENCHOREO_AUTH_SCOPE} # Optional: space-separated scopes (e.g. 'api://client-id/.default openid')
 
   # Default owner for built-in Backstage entity kinds (Domain, System, Component, API)
-  # Required by Backstage schema validation. Custom OpenChoreo kinds don't use owner.
+  # Required by Backstage schema validation. Custom OpenRiti kinds don't use owner.
   defaultOwner: 'openchoreo-users'
 
   # Periodic full-sync schedule. Acts as a safety net behind the
@@ -369,7 +369,7 @@ openchoreo:
     frequency: ${OPENCHOREO_CATALOG_SYNC_FREQUENCY}
     timeout: 120 # seconds for timeout (default: 120)
 
-  # Whether to wire the OpenChoreo event-driven catalog sync. Mirrors
+  # Whether to wire the OpenRiti event-driven catalog sync. Mirrors
   # the event-forwarder's enabled state — when false, the event
   # router and entity-provider subscriptions are skipped and the
   # system runs in poll-only mode driven by `schedule.frequency`.
@@ -392,7 +392,7 @@ openchoreo:
   #     - { widget: OpenChoreoQuickActions, width: 6 }
   #     - { widget: OpenChoreoRecentDeployments, width: 12 }
 
-  # Feature flags for enabling/disabling OpenChoreo functionality
+  # Feature flags for enabling/disabling OpenRiti functionality
   # Environment variables: OPENCHOREO_FEATURES_WORKFLOWS_ENABLED, OPENCHOREO_FEATURES_OBSERVABILITY_ENABLED, OPENCHOREO_FEATURES_AUTH_ENABLED, OPENCHOREO_FEATURES_AUTHZ_ENABLED, OPENCHOREO_FEATURES_ASSISTANT_ENABLED, OPENCHOREO_FEATURES_COST_INSIGHTS_ENABLED
   features:
     # Workflow plane / Workflows functionality
@@ -413,7 +413,7 @@ openchoreo:
     # When disabled, hides Access Control sidebar item and pages
     authz:
       enabled: ${OPENCHOREO_FEATURES_AUTHZ_ENABLED}
-    # OpenChoreo Assistant chat agent (FAB, drawer, contextual launchers)
+    # OpenRiti Assistant chat agent (FAB, drawer, contextual launchers)
     # Opt-in: defaults to false. Requires the portal-assistant service and an
     # LLM API key Secret to be deployed.
     assistant:
@@ -461,7 +461,7 @@ thunder:
 #   - GitLab:         gitlab.com/project-slug or gitlab.com/project-id
 # =====================================================================
 
-# Event-driven catalog sync — accepts webhook POSTs from the OpenChoreo
+# Event-driven catalog sync — accepts webhook POSTs from the OpenRiti
 # event-forwarder at /api/events/http/openchoreo. The Dockerfile copies
 # this file over the base app-config.yaml during image build, so this
 # section needs to live here (not just in the source app-config.yaml)

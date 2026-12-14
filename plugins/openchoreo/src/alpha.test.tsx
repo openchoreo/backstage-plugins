@@ -3,9 +3,9 @@ import openchoreoAlpha, { openChoreoPlugin as openchoreoPlugin } from './alpha';
 const ALPHA_EXTENSION_NAMES = [
   // backend client
   ['api', 'open-choreo-client'],
-  // OpenChoreo IDP auth (the permission override lives in openChoreoAppModule)
+  // OpenRiti IDP auth (the permission override lives in openChoreoAppModule)
   ['api', 'openchoreo-auth'],
-  // user token capability + the OpenChoreo-scoped fetch API built on it
+  // user token capability + the OpenRiti-scoped fetch API built on it
   ['api', 'openchoreo-token'],
   ['api', 'openchoreo-fetch'],
   // self-contained response-cache provider
@@ -77,7 +77,7 @@ const ALPHA_EXTENSION_NAMES = [
   ['entity-card', 'workflow-overview'],
   ['entity-card', 'component-workflow-overview'],
   // scaffolder form fields
-  // Injects the signed-in user's OpenChoreo IDP token as a template secret.
+  // Injects the signed-in user's OpenRiti IDP token as a template secret.
   ['scaffolder-form-decorator', 'openchoreo-user-token'],
   ['scaffolder-form-field', 'advanced-configuration-field'],
   ['scaffolder-form-field', 'build-and-deploy-field'],

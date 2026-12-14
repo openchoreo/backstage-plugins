@@ -5,7 +5,7 @@ import { OpenChoreoTokenService } from '@openchoreo/openchoreo-auth';
 export type OpenChoreoApiClient = ReturnType<typeof createOpenChoreoApiClient>;
 
 /**
- * Builds an authenticated OpenChoreo API client. Acquires a service token
+ * Builds an authenticated OpenRiti API client. Acquires a service token
  * via the optional `OpenChoreoTokenService`; if token acquisition fails,
  * logs a warning and returns an unauthenticated client.
  */

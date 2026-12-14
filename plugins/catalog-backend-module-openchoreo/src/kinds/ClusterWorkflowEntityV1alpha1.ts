@@ -1,7 +1,7 @@
 import { Entity } from '@backstage/catalog-model';
 
 /**
- * Backstage catalog ClusterWorkflow kind Entity. Represents an OpenChoreo cluster-scoped workflow.
+ * Backstage catalog ClusterWorkflow kind Entity. Represents an OpenRiti cluster-scoped workflow.
  *
  * @public
  */

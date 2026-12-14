@@ -29,7 +29,7 @@ export async function createServiceClient(
 /**
  * Every fact in `schema` as null, with `resolvedFact` false. jsonfc skips a
  * check when a fact it uses is missing, so reporting nulls is what makes a
- * check fail an entity that has no matching OpenChoreo resource.
+ * check fail an entity that has no matching OpenRiti resource.
  */
 export function unresolvedFacts(
   schema: Record<string, unknown>,

@@ -10,7 +10,7 @@ export interface ComponentEntityDetails {
 }
 
 /**
- * Custom hook to extract OpenChoreo component entity details (component, project, namespace)
+ * Custom hook to extract OpenRiti component entity details (component, project, namespace)
  * from the current Backstage entity context by traversing entity relationships.
  *
  * This hook internally calls useEntity() to get the current entity and navigates

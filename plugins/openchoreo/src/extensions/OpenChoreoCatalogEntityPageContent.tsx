@@ -209,7 +209,7 @@ export interface OpenChoreoCatalogEntityPageContentProps {
  * Inner render component: called once `useEntity()` has an entity. Owns
  * the OC context-menu extras (delete + annotation editor) and the
  * existence-check gate that shows an empty state for entities missing
- * from OpenChoreo or marked for deletion.
+ * from OpenRiti or marked for deletion.
  */
 function EntityChrome({ routes }: OpenChoreoCatalogEntityPageContentProps) {
   const { entity } = useEntity();
@@ -387,7 +387,7 @@ function ChromeGate(props: OpenChoreoCatalogEntityPageContentProps) {
 }
 
 /**
- * Root of the OpenChoreo `page:catalog/entity` override.
+ * Root of the OpenRiti `page:catalog/entity` override.
  *
  * Wires up:
  * - `AsyncEntityProvider` fed by the URL-derived entity ref (replaces the

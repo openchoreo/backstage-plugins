@@ -1,7 +1,7 @@
 import { Entity } from '@backstage/catalog-model';
 
 /**
- * Backstage catalog ObservabilityPlane kind Entity. Represents an OpenChoreo observability plane.
+ * Backstage catalog ObservabilityPlane kind Entity. Represents an OpenRiti observability plane.
  *
  * @public
  */

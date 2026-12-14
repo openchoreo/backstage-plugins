@@ -34,7 +34,7 @@ function traitKind(
  * embeds, and for a release line those of the line's traits that match no
  * Component trait or earlier line trait on kind, name and instance name. A
  * line trait that matches one is deep-merged into it, so it is the same
- * instance, and a line can't remove traits (`EffectiveComponent` in OpenChoreo's
+ * instance, and a line can't remove traits (`EffectiveComponent` in OpenRiti's
  * internal/releaseline/component.go). Embedded traits default to ClusterTrait
  * in a ClusterComponentType.
  */

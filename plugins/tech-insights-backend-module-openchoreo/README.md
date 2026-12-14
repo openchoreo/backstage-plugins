@@ -1,6 +1,6 @@
 # @openchoreo/backstage-plugin-tech-insights-backend-module-openchoreo
 
-Tech Insights fact retrievers that read OpenChoreo state through the OpenChoreo API, using the
+Tech Insights fact retrievers that read OpenRiti state through the OpenRiti API, using the
 portal's service credentials (`openchoreo.auth`).
 
 | Retriever                              | Entities                                | Facts                                                                                                                                                                             |
@@ -10,12 +10,12 @@ portal's service credentials (`openchoreo.auth`).
 | `openchoreoBuildFactRetriever`         | `Component`, `ReleaseLine`              | Whether the last finished build succeeded, and the share of the last 20 that did                                                                                                  |
 | `openchoreoAlertingFactRetriever`      | `Component`, `ReleaseLine`              | Configured alert rules, per bound environment: production, observability, alerts and incidents of the last 30 days, and whether every count was read                              |
 
-The component type and deployment retrievers report `openchoreoComponentTypeResolved` and `openchoreoComponentResolved`. When the entity has no matching OpenChoreo resource it
+The component type and deployment retrievers report `openchoreoComponentTypeResolved` and `openchoreoComponentResolved`. When the entity has no matching OpenRiti resource it
 is false and every other fact is null, so checks fail the entity instead of skipping it. jsonfc
 skips a check only when a fact it uses is missing. `notEqual`, `notIn` and `not` pass on null, so a
 check written with them should also require that fact.
 
-The deployment facts cover only Components the OpenChoreo catalog provider created, the ones with
+The deployment facts cover only Components the OpenRiti catalog provider created, the ones with
 an `openchoreo.io/component` annotation. Other Components get no facts, so these checks show no
 result for them.
 
@@ -79,11 +79,11 @@ null:
   `{ "fact": "openchoreoReleasesResolved", "operator": "equal", "value": true }` to the `all` of a
   check on `plainTextSecretEnvVarCount` or `isImagePinned`, as the starter checks do, so a line with an environment whose release
   couldn't be read shows no result instead of being judged on its other environments.
-- `isOnLatestRelease` is left out when OpenChoreo records no latest release, which it does for a
+- `isOnLatestRelease` is left out when OpenRiti records no latest release, which it does for a
   component or release line only when `autoDeploy` is on for it.
 - `externalEndpointCount` is left out when the line's Endpoints or their bindings can't be read.
 - An `Observe` binding reads objects the component already runs instead of rendering its release.
-  The OpenChoreo API doesn't return a binding's mode, so `Observe` bindings are described like
+  The OpenRiti API doesn't return a binding's mode, so `Observe` bindings are described like
   `Manage` ones, from the release they name. A binding the API reports in `Observe` mode leaves
   out `isOnLatestRelease`, `plainTextSecretEnvVarCount`, `isImagePinned` and `imageRegistry`, and
   keeps `isReleaseSynced`, `isReady` and `externalEndpointCount`.
@@ -98,10 +98,10 @@ go.
 
 A run counts toward the build facts once it has finished, and one that failed validation before its
 workflow ran counts as failed.
-`openchoreoBuildSuccessRate` covers the newest 20 finished runs. OpenChoreo deletes a run a while
+`openchoreoBuildSuccessRate` covers the newest 20 finished runs. OpenRiti deletes a run a while
 after it finishes (`ttlAfterCompletion`, one day in the sample workflows), so both facts are left
-out when no finished run is retained, as they are for components built outside OpenChoreo and for
-Components OpenChoreo doesn't manage. Checks on them then show no result rather than failing.
+out when no finished run is retained, as they are for components built outside OpenRiti and for
+Components OpenRiti doesn't manage. Checks on them then show no result rather than failing.
 
 Trait and workflow facts are `Kind/name` values such as `ClusterTrait/observability`, since a
 Trait and a ClusterTrait can share a name. A reference without a kind gets the CRD default: `Trait`
@@ -127,12 +127,12 @@ on unauthenticated.
 ReleaseLine:
 
 - `openchoreoAlertingResolved`: whether the component, and for a ReleaseLine the line, exists in
-  OpenChoreo. Unlike the `…Resolved` facts above, when it is false every other alerting fact is
+  OpenRiti. Unlike the `…Resolved` facts above, when it is false every other alerting fact is
   left out rather than set to null, so checks on them show no result.
 - `openchoreoConfiguredAlertRuleCount`: trait instances whose Trait or ClusterTrait creates an
   `ObservabilityAlertRule`, counted over the Component's traits, the traits its component type
   embeds and, for a release line, the line's own traits. A line trait with the same kind, name and
-  instance name as a Component trait is merged into it by OpenChoreo, so it isn't counted twice. The
+  instance name as a Component trait is merged into it by OpenRiti, so it isn't counted twice. The
   count is of configured rules. A rule that doesn't render in an environment, such as one under an
   `Observe` binding, still counts.
 - `openchoreoEnvironmentAlerts`: a list with one entry per environment the line has an active
@@ -206,7 +206,7 @@ Facts are left out rather than guessed:
 - `openchoreoConfiguredAlertRuleCount` is left out when a trait or the component type can't be
   read. A trait or component type that doesn't exist adds nothing.
 - `isProduction` and `hasObservability` are false when the Environment doesn't exist, and left
-  out when it can't be read. The observer is found the way OpenChoreo renders alert rules: an Environment without a
+  out when it can't be read. The observer is found the way OpenRiti renders alert rules: an Environment without a
   `dataPlaneRef` uses the namespace's `default` DataPlane, or the cluster's `default`
   ClusterDataPlane when the namespace has none, and a plane without an `observabilityPlaneRef`
   uses the `default` ObservabilityPlane the same way (a ClusterDataPlane only the cluster's).
@@ -225,7 +225,7 @@ Facts are left out rather than guessed:
 
 The facts hold only counts. They are computed with the portal's service credentials and readable
 by everyone who can see the entity's scorecard, so incident notes and descriptions, and alert rule
-queries, are never stored. They are logged only when an operator turns on the OpenChoreo client's
+queries, are never stored. They are logged only when an operator turns on the OpenRiti client's
 request tracing (`CHOREO_CLIENT_TRACE_ENABLED`), which logs every response body.
 
 ## Installation
@@ -266,7 +266,7 @@ tells a deleted component (`openchoreoComponentResolved` false) from one that is
 `openchoreoEnvironmentDeployments` needs three more grants:
 
 - `releasebinding:view` on the component's `ns/<ns>/project/<project>/component/<name>` path
-- `environment:view` on the component's `ns/<ns>` path, since OpenChoreo authorizes every
+- `environment:view` on the component's `ns/<ns>` path, since OpenRiti authorizes every
   environment in a namespace against that path
 - `component:view` on the component to read its latest release, and `releaseline:view` to read a
   release line's latest release
@@ -295,7 +295,7 @@ entry without them:
   and logs one warning per run naming the grant. A grant under a CEL condition is tried, and a 403
   is handled the same way.
 - `externalEndpointCount` needs `endpoint:view` and `endpointreleasebinding:view` on the project's
-  `ns/<ns>/project/<project>` path, where OpenChoreo authorizes Endpoints and their bindings, with
+  `ns/<ns>/project/<project>` path, where OpenRiti authorizes Endpoints and their bindings, with
   no CEL condition and no denial at, above or below it. A narrower grant would hide Endpoints and
   count them as none.
 

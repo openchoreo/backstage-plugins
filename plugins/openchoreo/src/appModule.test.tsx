@@ -14,14 +14,14 @@ describe('openChoreoAppModule', () => {
   });
 
   // Replacing the app-wide fetch API would strip the host's own middleware for
-  // every plugin and attach OpenChoreo credentials to unrelated requests;
-  // OpenChoreo calls go through `openChoreoFetchApiRef` instead.
+  // every plugin and attach OpenRiti credentials to unrelated requests;
+  // OpenRiti calls go through `openChoreoFetchApiRef` instead.
   it('does not override the app-wide fetch API', () => {
     expect(extensionIds()).not.toContain('api:app/core.fetch');
   });
 
   // Themes ship from here (not the portal) so a host app that only installs
-  // the plugins still renders OpenChoreo surfaces with the right palette.
+  // the plugins still renders OpenRiti surfaces with the right palette.
   it('contributes the OpenChoreo light and dark themes', () => {
     expect(extensionIds()).toEqual(
       expect.arrayContaining([

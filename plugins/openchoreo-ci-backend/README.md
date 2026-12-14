@@ -1,6 +1,6 @@
 # openchoreo-ci-backend
 
-Backend plugin for OpenChoreo CI/Workflow functionality. This plugin provides backend APIs for:
+Backend plugin for OpenRiti CI/Workflow functionality. This plugin provides backend APIs for:
 
 - Fetching workflow runs and their details
 - Triggering builds

@@ -7,7 +7,7 @@ metadata:
 spec:
   owner: openchoreo-users
   type: ClusterWorkflow
-  # Enable user token injection for user-based authorization at OpenChoreo API
+  # Enable user token injection for user-based authorization at OpenRiti API
   EXPERIMENTAL_formDecorators:
     - id: openchoreo:inject-user-token
   parameters:

@@ -222,7 +222,7 @@ export async function createRouter({
   // When auth is enabled, POST/PUT/PATCH/DELETE operations require a valid user token
   const requireAuth = createRequireAuthMiddleware(tokenService, authEnabled);
 
-  // Deployed OpenChoreo platform version — upstream endpoint is public
+  // Deployed OpenRiti platform version — upstream endpoint is public
   // (`security: []`), so no auth middleware here.
   router.get('/platform-version', async (_req, res) => {
     res.json(await versionService.fetchPlatformVersion());
@@ -2800,7 +2800,7 @@ export async function createRouter({
       const { namespaceName, projectName, componentName } = req.params;
       const userToken = getUserTokenFromRequest(req);
 
-      // Delete the component in OpenChoreo (marks for deletion)
+      // Delete the component in OpenRiti (marks for deletion)
       await componentInfoService.deleteComponent(
         namespaceName,
         projectName,
@@ -3147,7 +3147,7 @@ export async function createRouter({
   //   3. Backend stores session → returns { sessionId, ttlSeconds }
   //   4. Frontend opens ws://…/exec/ws?sessionId=<id>
   //   5. WebSocket upgrade proxy (execWebSocketProxy.ts, registered from this
-  //      plugin) looks up the session and proxies to the OpenChoreo API using
+  //      plugin) looks up the session and proxies to the OpenRiti API using
   //      the stored token.
   //
   // podName/containerName are optional: present when launched from a specific

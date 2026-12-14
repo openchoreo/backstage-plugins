@@ -1,5 +1,5 @@
 /**
- * Factory functions for creating OpenChoreo API clients
+ * Factory functions for creating OpenRiti API clients
  *
  * @packageDocumentation
  */
@@ -12,11 +12,11 @@ import type { paths as AIRCAAgentPaths } from './generated/ai-rca-agent/types';
 import { isTracingEnabled, createTracingMiddleware } from './tracing';
 
 /**
- * Configuration options for OpenChoreo API clients
+ * Configuration options for OpenRiti API clients
  */
 export interface OpenChoreoClientConfig {
   /**
-   * Base URL for the OpenChoreo API
+   * Base URL for the OpenRiti API
    * @example 'https://openchoreo.example.com'
    */
   baseUrl: string;
@@ -40,11 +40,11 @@ export interface OpenChoreoClientConfig {
 }
 
 /**
- * Configuration options for OpenChoreo Observability API clients
+ * Configuration options for OpenRiti Observability API clients
  */
 export interface OpenChoreoObservabilityClientConfig {
   /**
-   * Base URL for the OpenChoreo Observability API
+   * Base URL for the OpenRiti Observability API
    * This URL is typically dynamically resolved from the main API
    * @example 'https://observability.openchoreo.example.com'
    */
@@ -69,11 +69,11 @@ export interface OpenChoreoObservabilityClientConfig {
 }
 
 /**
- * Configuration options for OpenChoreo AI RCA Agent API clients
+ * Configuration options for OpenRiti AI RCA Agent API clients
  */
 export interface OpenChoreoAIRCAAgentClientConfig {
   /**
-   * Base URL for the OpenChoreo AI RCA Agent API
+   * Base URL for the OpenRiti AI RCA Agent API
    * @example 'https://ai-rca-agent.openchoreo.example.com'
    */
   baseUrl: string;
@@ -97,13 +97,13 @@ export interface OpenChoreoAIRCAAgentClientConfig {
 }
 
 /**
- * Creates an OpenChoreo API client (new 1.0 API)
+ * Creates an OpenRiti API client (new 1.0 API)
  *
  * Uses K8s-style resource descriptors (metadata/spec/status) and dedicated
  * per-resource CRUD endpoints. Routes to the default OpenAPI handlers.
  *
  * @param config - Configuration options for the client
- * @returns Configured OpenChoreo API client instance
+ * @returns Configured OpenRiti API client instance
  */
 export function createOpenChoreoApiClient(config: OpenChoreoClientConfig) {
   const { baseUrl: rawBaseUrl, token, fetchApi, logger } = config;
@@ -134,7 +134,7 @@ export function createOpenChoreoApiClient(config: OpenChoreoClientConfig) {
 }
 
 /**
- * Creates an OpenChoreo Observability API client
+ * Creates an OpenRiti Observability API client
  *
  * @param config - Configuration options for the client
  * @returns Configured Observability API client instance
@@ -185,7 +185,7 @@ export function createOpenChoreoObservabilityApiClient(
 }
 
 /**
- * Creates an OpenChoreo AI RCA Agent API client
+ * Creates an OpenRiti AI RCA Agent API client
  *
  * @param config - Configuration options for the client
  * @returns Configured AI RCA Agent API client instance

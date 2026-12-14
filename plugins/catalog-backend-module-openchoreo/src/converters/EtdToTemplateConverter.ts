@@ -30,7 +30,7 @@ export interface EtdConverterConfig {
 type EtdKind = 'EndpointType' | 'ClusterEndpointType';
 
 /**
- * Converts OpenChoreo (Cluster)EndpointType CRDs into Backstage scaffolder
+ * Converts OpenRiti (Cluster)EndpointType CRDs into Backstage scaffolder
  * Template entities, one per type, mirroring `RtdToTemplateConverter`.
  * `ETD` (EndpointType Definition) covers both scopes; the actual kind is on
  * the template's `openchoreo.io/etd-kind` annotation.

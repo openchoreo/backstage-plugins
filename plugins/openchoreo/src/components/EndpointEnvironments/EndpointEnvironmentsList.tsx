@@ -124,7 +124,7 @@ export const EndpointEnvironmentsList = () => {
       } catch (err: unknown) {
         if (superseded()) return;
         // A quiet refetch (a poll, a refreshed entity, or after an action)
-        // keeps the environments on screen: one OpenChoreo error shouldn't
+        // keeps the environments on screen: one OpenRiti error shouldn't
         // replace the page or close the open pane, and polling carries on.
         if (!opts.showProgress && shownEnvsRef.current) return;
         setError(err instanceof Error ? err : new Error(String(err)));
