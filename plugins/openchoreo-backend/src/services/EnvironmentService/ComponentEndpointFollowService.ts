@@ -25,6 +25,7 @@ import {
 
 type OpenChoreoApiClient = ReturnType<typeof createOpenChoreoApiClient>;
 type Endpoint = OpenChoreoComponents['schemas']['Endpoint'];
+type EndpointBackendRef = OpenChoreoComponents['schemas']['EndpointBackendRef'];
 
 /** Writes the binding that pins an Endpoint to an environment. */
 export interface EndpointBindingWriter {
@@ -150,25 +151,99 @@ export class ComponentEndpointFollowService {
   }
 
   /**
-   * Whether the component release routes to the Endpoint: one of the
-   * Endpoint's backends on the deployed line names a workload endpoint the
-   * release has. Backends on other lines or components run other releases,
-   * so they don't count; an Endpoint with none on this line is kept.
+   * The workload endpoints an EndpointRelease's backends on the line route
+   * to, or undefined when the release can't be read: callers then fall back
+   * to the Endpoint's current spec.
    */
-  private static inRelease(
-    endpoint: Endpoint,
+  private async releasedBackendNames(
+    client: OpenChoreoApiClient,
     request: ComponentRef,
-    released: Set<string> | undefined,
-  ): boolean | undefined {
-    // A deleted Endpoint follows no release: it only leaves environments.
-    if (isDeletedEndpoint(endpoint.metadata?.annotations)) return false;
-    if (!released) return undefined;
-    const names = (endpoint.spec?.backendRefs ?? [])
+    endpointReleaseName: string,
+  ): Promise<string[] | undefined> {
+    const res = await client.GET(
+      '/api/v1/namespaces/{namespaceName}/endpointreleases/{endpointReleaseName}',
+      {
+        params: {
+          path: { namespaceName: request.namespaceName, endpointReleaseName },
+        },
+      },
+    );
+    if (res.error || !res.data) {
+      this.logger.warn(
+        `Couldn't read endpoint release ${endpointReleaseName}; its Endpoint's current backends are used instead`,
+      );
+      return undefined;
+    }
+    return ComponentEndpointFollowService.lineBackendNames(
+      res.data.spec?.backendRefs,
+      request,
+    );
+  }
+
+  /**
+   * On a promotion, the workload endpoints each Endpoint routes to in the
+   * release its source binding pins. That release is what the target will
+   * run, so it decides whether the promoted component release serves the
+   * Endpoint, not the Endpoint's current spec: a rename (or any backend
+   * change) saved since then reaches the target only with a later
+   * promotion, together with the component release that has the new name.
+   * Endpoints marked deleted, without a source binding, or whose release
+   * can't be read are left out, and fall back to their current spec.
+   */
+  private async sourceBackendNames(
+    client: OpenChoreoApiClient,
+    request: ComponentRef,
+    endpoints: Endpoint[],
+    sourceReleases: Map<string, string>,
+  ): Promise<Map<string, string[]>> {
+    const names = new Map<string, string[]>();
+    for (const endpoint of endpoints) {
+      if (isDeletedEndpoint(endpoint.metadata?.annotations)) continue;
+      const release = sourceReleases.get(endpoint.metadata.name);
+      if (!release) continue;
+      const routed = await this.releasedBackendNames(client, request, release);
+      if (routed) names.set(endpoint.metadata.name, routed);
+    }
+    return names;
+  }
+
+  /** The workload endpoints the backends on the request's line route to. */
+  private static lineBackendNames(
+    backendRefs: EndpointBackendRef[] | undefined,
+    request: ComponentRef,
+  ): string[] {
+    return (backendRefs ?? [])
       .filter(ref =>
         isLineBackend(ref, request.componentName, request.releaseLine),
       )
       .map(ref => ref.component?.endpoint)
       .filter((name): name is string => !!name);
+  }
+
+  /**
+   * Whether the component release routes to the Endpoint: one of the
+   * workload endpoints its backends on the deployed line name is one the
+   * release has. `routedTo` gives those names from the EndpointRelease the
+   * environment will run (see `sourceBackendNames`); without it the
+   * Endpoint's current spec is used. Backends on other lines or components
+   * run other releases, so they don't count; an Endpoint with none on this
+   * line is kept.
+   */
+  private static inRelease(
+    endpoint: Endpoint,
+    request: ComponentRef,
+    released: Set<string> | undefined,
+    routedTo?: string[],
+  ): boolean | undefined {
+    // A deleted Endpoint follows no release: it only leaves environments.
+    if (isDeletedEndpoint(endpoint.metadata?.annotations)) return false;
+    if (!released) return undefined;
+    const names =
+      routedTo ??
+      ComponentEndpointFollowService.lineBackendNames(
+        endpoint.spec?.backendRefs,
+        request,
+      );
     if (names.length === 0) return undefined;
     return names.some(name => released.has(name));
   }
@@ -223,6 +298,14 @@ export class ComponentEndpointFollowService {
       endpoints,
       request.sourceEnvironment,
     );
+    const routedTo = released
+      ? await this.sourceBackendNames(
+          client,
+          request,
+          endpoints,
+          sourceReleases,
+        )
+      : new Map<string, string[]>();
     const blocker = checkPromotion(
       {
         componentName: request.componentName,
@@ -236,6 +319,7 @@ export class ComponentEndpointFollowService {
           endpoint,
           request,
           released,
+          routedTo.get(endpoint.metadata.name),
         ),
       })),
     );
@@ -267,9 +351,6 @@ export class ComponentEndpointFollowService {
       request.namespaceName,
       request.componentRelease,
     );
-    const inRelease = (endpoint: Endpoint) =>
-      ComponentEndpointFollowService.inRelease(endpoint, request, released);
-
     const sourceReleases =
       request.action === 'promote' && request.sourceEnvironment
         ? await this.boundReleases(
@@ -279,6 +360,27 @@ export class ComponentEndpointFollowService {
             request.sourceEnvironment,
           )
         : new Map<string, string>();
+    // A promotion moves each Endpoint's source release, so that release
+    // decides whether the promoted component release serves it. A deploy
+    // binds the latest release, which follows the current spec; the
+    // controller may not have cut it yet right after a save, so the spec
+    // itself is checked there.
+    const routedTo =
+      request.action === 'promote' && released
+        ? await this.sourceBackendNames(
+            client,
+            request,
+            endpoints,
+            sourceReleases,
+          )
+        : new Map<string, string[]>();
+    const inRelease = (endpoint: Endpoint) =>
+      ComponentEndpointFollowService.inRelease(
+        endpoint,
+        request,
+        released,
+        routedTo.get(endpoint.metadata.name),
+      );
 
     // An Endpoint created just before the deploy may not have a release
     // yet: the controller cuts it asynchronously. Wait for it briefly. A
