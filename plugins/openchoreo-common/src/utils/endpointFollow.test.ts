@@ -114,7 +114,9 @@ describe('promotionBlockedMessage', () => {
 describe('isDeletedEndpoint', () => {
   it('reads the deleted marker', () => {
     expect(isDeletedEndpoint({ 'openchoreo.dev/deleted': 'true' })).toBe(true);
-    expect(isDeletedEndpoint({ 'openchoreo.dev/deleted': 'false' })).toBe(false);
+    expect(isDeletedEndpoint({ 'openchoreo.dev/deleted': 'false' })).toBe(
+      false,
+    );
     expect(isDeletedEndpoint(undefined)).toBe(false);
   });
 });
