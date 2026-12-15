@@ -47,6 +47,7 @@ import {
 } from '@openchoreo/backstage-plugin-react';
 import type { EnvVar } from '@openchoreo/backstage-plugin-common';
 import { TraitParameters } from './TraitParameters';
+import { endpointReleaseChanges } from './hooks/endpointReleaseDiff';
 
 const useStyles = makeStyles(theme => ({
   loadingContainer: {
@@ -98,6 +99,11 @@ interface EnvironmentOverridesPageProps {
   initialTab?: string;
   /** Callback when tab changes (to update URL). Second param is replace (default false). */
   onTabChange?: (tabId: string, replace?: boolean) => void;
+  /**
+   * For a promotion, the release each of the component's own Endpoints runs
+   * in the source environment, so the release diff can show what they carry.
+   */
+  sourceEndpointReleases?: Record<string, string>;
 }
 
 export const EnvironmentOverridesPage = ({
@@ -110,6 +116,7 @@ export const EnvironmentOverridesPage = ({
   onPrevious,
   initialTab,
   onTabChange,
+  sourceEndpointReleases,
 }: EnvironmentOverridesPageProps) => {
   const classes = useStyles();
   const client = useApi(openChoreoClientApiRef);
@@ -1086,6 +1093,15 @@ export const EnvironmentOverridesPage = ({
           upstreamReleaseName={pendingAction.releaseName}
           environmentName={environment.name}
           releaseName={environment.deployment.releaseName}
+          endpointDiffs={
+            pendingAction.type === 'promote'
+              ? endpointReleaseChanges(
+                  sourceEndpointReleases,
+                  environment.endpointReleases,
+                  environment.deletedEndpoints,
+                )
+              : []
+          }
         />
       )}
     </>

@@ -36,6 +36,10 @@ jest.mock('./hooks', () => ({
     awaitingNewRelease: false,
     beginAwaitingNewRelease: jest.fn(),
   }),
+  useAwaitEndpointRollout: () => ({
+    awaitingEndpointRollout: false,
+    beginAwaitingEndpointRollout: jest.fn(),
+  }),
   useEnvironmentRouting: () => ({
     state: { view: 'list' as const },
     navigateToList: jest.fn(),

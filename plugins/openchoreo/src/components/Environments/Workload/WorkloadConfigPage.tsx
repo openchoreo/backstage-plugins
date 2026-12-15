@@ -27,7 +27,6 @@ import {
   isInheritedTrait,
   mergeOverrides,
   mergeTraits,
-  workloadEndpointsForSave,
 } from '@openchoreo/backstage-plugin-common';
 import {
   DetailPageLayout,
@@ -54,33 +53,9 @@ import {
   endpointChangeList,
   exposedEndpointNames,
   planEndpointChanges,
+  typeSwitchWarnings,
 } from './componentEndpointDrafts';
-
-/**
- * The workload with the given rows' visibilities beyond project dropped
- * (their Endpoints carry them, and the rows keep the project scope of the
- * saved workload) and protocol set on every row. In the legacy form no row
- * is exposed through an Endpoint, so all visibility is kept.
- */
-function workloadForSave(
-  resource: WorkloadResource | null,
-  exposedThroughEndpoint: string[],
-  saved?: WorkloadResource | null,
-): WorkloadResource | null {
-  const endpoints = resource?.spec?.endpoints;
-  if (!resource || !endpoints) return resource;
-  return {
-    ...resource,
-    spec: {
-      ...resource.spec,
-      endpoints: workloadEndpointsForSave(
-        endpoints,
-        exposedThroughEndpoint,
-        saved?.spec?.endpoints ?? {},
-      ),
-    },
-  } as WorkloadResource;
-}
+import { workloadForSave, workloadSaveComparison } from './workloadForSave';
 
 /** Stable empty array to avoid unnecessary rerenders in WorkloadProvider */
 const EMPTY_BUILDS: never[] = [];
@@ -137,6 +112,7 @@ export const WorkloadConfigPage = ({
     autoDeploy: autoDeployEnabled,
     autoDeployLoading,
     beginAwaitingNewRelease,
+    beginAwaitingEndpointRollout,
   } = useEnvironmentsContext();
   const { releases, refetch: refetchReleases } = useReleases(entity);
   const notification = useNotification();
@@ -151,6 +127,8 @@ export const WorkloadConfigPage = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // Saved, but something after the save needs the user's attention.
+  const [saveWarning, setSaveWarning] = useState<string | null>(null);
   const [isNewWorkload, setIsNewWorkload] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [showUnsavedChangesDialog, setShowUnsavedChangesDialog] =
@@ -260,9 +238,6 @@ export const WorkloadConfigPage = ({
   const location = useLocation();
   const navigation = useContext(NavigationContext);
 
-  // Calculate workload changes — compares full resources
-  const workloadChanges = useWorkloadChanges(initialResource, workloadResource);
-
   // The component's own Endpoints, staged with the workload and saved after
   // it, so they can route to workload endpoints added or renamed here.
   // Batch workloads have no endpoints to expose.
@@ -289,6 +264,7 @@ export const WorkloadConfigPage = ({
       choices: endpointChoices,
       originals: endpointOriginals,
       renames: endpointRenames,
+      secondaries: componentEndpoints.secondaries,
     }),
     [
       endpointMode,
@@ -297,6 +273,7 @@ export const WorkloadConfigPage = ({
       endpointChoices,
       endpointOriginals,
       endpointRenames,
+      componentEndpoints.secondaries,
     ],
   );
   const endpointChanges = useMemo(
@@ -307,11 +284,37 @@ export const WorkloadConfigPage = ({
     () => endpointChangeList(endpointChanges),
     [endpointChanges],
   );
+  const endpointWarnings = useMemo(
+    () => typeSwitchWarnings(endpointChanges),
+    [endpointChanges],
+  );
   const hasEndpointChanges = endpointChanges.length > 0;
 
   // The workload as on the server; the form shows rows with their
   // Endpoint's visibility merged in, which the saved workload does not carry.
   const serverResourceRef = useRef<WorkloadResource | null>(null);
+
+  // Workload changes as the save writes them: the same comparison the save
+  // makes, so the confirmation does not list the visibility of rows exposed
+  // through an Endpoint, which their Endpoint carries and the workload keeps
+  // at project scope. A new workload has no server copy, so its form
+  // baseline is compared instead.
+  const workloadComparison = useMemo(
+    () =>
+      workloadSaveComparison(
+        serverResourceRef.current,
+        initialResource,
+        workloadResource,
+        exposedEndpointNames(endpointPlanInput),
+      ),
+    // serverResourceRef changes only together with initialResource.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [initialResource, workloadResource, endpointPlanInput],
+  );
+  const workloadChanges = useWorkloadChanges(
+    workloadComparison.before,
+    workloadComparison.after,
+  );
 
   // Once the workload and the component's Endpoints have both loaded, show
   // each row with the visibility its Endpoint carries.
@@ -634,6 +637,7 @@ export const WorkloadConfigPage = ({
     }
     setIsProcessing(true);
     setSaveError(null);
+    setSaveWarning(null);
     // The workload as saved: in the Endpoints form, rows exposed through an
     // Endpoint keep only the project scope the server copy gives them, since
     // their Endpoint carries the visibility the form shows; in the legacy
@@ -697,11 +701,16 @@ export const WorkloadConfigPage = ({
         );
       }
 
+      let cleanupWarnings: string[] = [];
+      let changedEndpoints: string[] | undefined;
       if (hasEndpointChanges) {
-        await componentEndpoints.apply(
+        const applied = await componentEndpoints.apply(
           workloadResource.spec?.endpoints ?? {},
           !!autoDeployEnabled,
+          lowestEnvironment,
         );
+        cleanupWarnings = applied?.warnings ?? [];
+        changedEndpoints = applied?.changedEndpoints;
         // A visibility change shows on the workload rows but is saved on the
         // Endpoint, so the workload wasn't saved above. The form is now saved
         // as it is: make it the baseline, or the page would still report
@@ -712,12 +721,20 @@ export const WorkloadConfigPage = ({
       }
 
       setIsProcessing(false);
+      // The Endpoints' new releases are cut and deployed asynchronously, and
+      // the component's binding doesn't change, so nothing else would make the
+      // deploy view pick them up without a reload.
+      if (hasEndpointChanges) beginAwaitingEndpointRollout(changedEndpoints);
+      // The save went through, but an Endpoint's cleanup didn't: stay on the
+      // page so the warning is seen, rather than navigating away from it.
+      const stay = cleanupWarnings.length > 0;
+      if (stay) setSaveWarning(cleanupWarnings.join(' '));
       if (autoDeployEnabled && !componentChanged) {
         // Only Endpoints changed: the component gets no new release, and each
         // Endpoint deploys its own new release.
         allowNavigationRef.current = true;
         notification.showSuccess('Endpoints saved.');
-        onReleaseCreated();
+        if (!stay) onReleaseCreated();
       } else if (autoDeployEnabled) {
         // Auto-deploy controller will create a ComponentRelease itself; manual
         // creation here would be a redundant sibling release that's never bound.
@@ -733,7 +750,7 @@ export const WorkloadConfigPage = ({
         // "Deploying…" pill), the Ready condition reports an error (the
         // Setup card then surfaces the controller failure), or 30s elapses.
         beginAwaitingNewRelease();
-        onReleaseCreated();
+        if (!stay) onReleaseCreated();
       } else {
         // Manual-release path: keep the guard armed — the user stays on the
         // page to name the release; bypassing unsaved-changes protection here
@@ -913,6 +930,14 @@ export const WorkloadConfigPage = ({
         </Box>
       )}
 
+      {saveWarning && !pageLoading && (
+        <Box mb={2}>
+          <Alert severity="warning" onClose={() => setSaveWarning(null)}>
+            {saveWarning}
+          </Alert>
+        </Box>
+      )}
+
       {!pageLoading && !loadError && releaseLine && (
         <Box mb={2}>
           <Alert severity="info">
@@ -987,6 +1012,7 @@ export const WorkloadConfigPage = ({
         traitsState={hasTraitChanges ? traitsState : undefined}
         parameterChanges={parameterChanges}
         endpointChanges={endpointChangeItems}
+        endpointWarnings={endpointWarnings}
         autoDeploy={autoDeployEnabled}
         lowestEnvironmentName={lowestEnvironment}
       />

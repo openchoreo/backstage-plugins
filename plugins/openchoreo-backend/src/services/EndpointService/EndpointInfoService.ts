@@ -13,9 +13,11 @@ import {
   endpointBackendsTakeTraffic,
   endpointManagingComponent,
   endpointManagingReleaseLine,
+  isDeletedEndpoint,
   isLegacyEndpointsComponentType,
   isSameReleaseLine,
   releaseLineEndpointInputs,
+  toDnsLabel,
   toStoredReleaseLine,
   type APIResponse,
   type AllowedEndpointTypeEntry,
@@ -210,7 +212,10 @@ export class EndpointInfoService {
       this.fetchEndpointPolicy(client, request),
     ]);
     return {
+      // An Endpoint deleted with its workload endpoint is gone as far as the
+      // configure page is concerned, even while it still leaves environments.
       endpoints: endpoints
+        .filter(endpoint => !isDeletedEndpoint(endpoint.metadata?.annotations))
         .map(toComponentEndpointSummary)
         .sort((a, b) => a.name.localeCompare(b.name)),
       ...policy,
@@ -274,7 +279,10 @@ export class EndpointInfoService {
       listComponentEndpoints(client, { ...request, releaseLine }),
     ]);
     const existing = new Set(line.map(ep => ep.metadata.name));
-    return releaseLineEndpointInputs(main.map(toComponentEndpointSummary), {
+    const live = main.filter(
+      endpoint => !isDeletedEndpoint(endpoint.metadata?.annotations),
+    );
+    return releaseLineEndpointInputs(live.map(toComponentEndpointSummary), {
       componentName: request.componentName,
       projectName: request.projectName,
       releaseLine,
@@ -318,6 +326,11 @@ export class EndpointInfoService {
         releaseLine,
       ),
     ];
+    // An Endpoint deleted with its workload endpoint keeps its name until it
+    // has left every environment, so a new one for a workload endpoint of the
+    // same name may need a numbered name. It's capped like the others: a
+    // name already at the 63-character limit is shortened to fit the suffix.
+    for (let n = 2; n <= 9; n++) names.push(toDnsLabel(`${names[0]}-${n}`));
     for (const [i, name] of names.entries()) {
       const { error, response } = await client.POST(
         '/api/v1/namespaces/{namespaceName}/endpoints',
@@ -363,6 +376,8 @@ export class EndpointInfoService {
       visibility: string[];
       parameters?: Record<string, unknown>;
       workloadEndpoint?: string;
+      /** Sets `spec.autoDeploy`; left as it is when omitted. */
+      autoDeploy?: boolean;
     },
     token?: string,
   ): Promise<ComponentEndpointSummary> {
@@ -389,6 +404,9 @@ export class EndpointInfoService {
       spec: {
         ...rest,
         visibility: request.visibility as typeof spec.visibility,
+        ...(request.autoDeploy !== undefined && {
+          autoDeploy: request.autoDeploy,
+        }),
         ...(request.parameters &&
           Object.keys(request.parameters).length > 0 && {
             parameters: request.parameters,

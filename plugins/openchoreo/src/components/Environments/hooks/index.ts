@@ -30,6 +30,7 @@ export { useInvokeUrl } from './useInvokeUrl';
 export { useReleases, type UseReleasesResult } from './useReleases';
 export { useAutoDeploy } from './useAutoDeploy';
 export { useAwaitNewRelease } from './useAwaitNewRelease';
+export { useAwaitEndpointRollout } from './useAwaitEndpointRollout';
 export {
   useReleaseReadiness,
   type UseReleaseReadinessResult,

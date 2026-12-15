@@ -39,6 +39,44 @@ export const EndpointSetupCard = ({ selected }: { selected: boolean }) => {
 };
 
 /**
+ * What the Set up pane says about deploying the latest release to the first
+ * environment. When that environment already runs the latest release but
+ * isn't ready, it says so with the reason rather than pointing at promotion.
+ */
+export function setupDescription(
+  firstEnvironment: EndpointEnvironment,
+): string {
+  const latest = firstEnvironment.latestRelease;
+  const env = firstEnvironment.name;
+  if (!latest) {
+    return 'This endpoint has no release yet. Releases are cut once the endpoint and its type are valid; check its status on the Overview tab.';
+  }
+  if (firstEnvironment.endpointRelease === latest) {
+    const reason = (
+      firstEnvironment.statusMessage ||
+      firstEnvironment.statusReason ||
+      ''
+    ).trim();
+    // ": <reason>." — or just "." without one; the reason keeps its own
+    // closing punctuation when it has some.
+    const because = reason
+      ? `: ${reason}${/[.!?]$/.test(reason) ? '' : '.'}`
+      : '.';
+    if (firstEnvironment.status === 'Failed') {
+      return `${env} runs the latest release, ${latest}, but it failed${because} Fix the cause, for example a backend on this tab, before promoting it.`;
+    }
+    if (firstEnvironment.status === 'NotReady') {
+      return `${env} runs the latest release, ${latest}, but it isn't ready yet${because}`;
+    }
+    return `${env} already runs the latest release, ${latest}. Promote it forward from the pipeline.`;
+  }
+  if (firstEnvironment.endpointRelease) {
+    return `${env} runs ${firstEnvironment.endpointRelease}. Deploy the latest release, ${latest}, to update it.`;
+  }
+  return `Deploy the latest release, ${latest}, to ${env}, the first environment in the pipeline.`;
+}
+
+/**
  * Right-pane body for the Set up tile: the Endpoint's backends, changed here,
  * and the deploy of its latest release to the first environment in the
  * pipeline, from where it is promoted forward. Every change to the Endpoint
@@ -74,17 +112,7 @@ export const EndpointSetupDetailPane = ({
   const isDeploying =
     pendingAction?.kind === 'promote' && pendingAction.env === targetEnv;
 
-  let description: string;
-  if (!latest) {
-    description =
-      'This endpoint has no release yet. Releases are cut once the endpoint and its type are valid; check its status on the Overview tab.';
-  } else if (onLatest) {
-    description = `${firstEnvironment.name} already runs the latest release, ${latest}. Promote it forward from the pipeline.`;
-  } else if (firstEnvironment.endpointRelease) {
-    description = `${firstEnvironment.name} runs ${firstEnvironment.endpointRelease}. Deploy the latest release, ${latest}, to update it.`;
-  } else {
-    description = `Deploy the latest release, ${latest}, to ${firstEnvironment.name}, the first environment in the pipeline.`;
-  }
+  const description = setupDescription(firstEnvironment);
 
   return (
     <Box className={classes.panel}>

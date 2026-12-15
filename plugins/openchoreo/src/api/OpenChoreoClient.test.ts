@@ -670,3 +670,42 @@ describe('OpenChoreoClient — platform version', () => {
     await expect(client.getPlatformVersion()).rejects.toThrow();
   });
 });
+
+describe('OpenChoreoClient — fetchEndpointRelease', () => {
+  const fetchMock = jest.fn();
+  const discovery = { getBaseUrl: jest.fn().mockResolvedValue(BASE_URL) };
+  const fetchApi = { fetch: fetchMock };
+  let client: OpenChoreoClient;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    discovery.getBaseUrl.mockResolvedValue(BASE_URL);
+    client = new OpenChoreoClient(discovery as any, fetchApi as any);
+  });
+
+  it("fetches a release in a component entity's namespace", async () => {
+    fetchMock.mockResolvedValueOnce(
+      makeJsonResponse({ success: true, data: { spec: {} } }),
+    );
+
+    const response = await client.fetchEndpointRelease(
+      BASE_ENTITY as any,
+      'tp-grpc-grpc-5cdf986566',
+    );
+
+    expect(response).toEqual({ success: true, data: { spec: {} } });
+    const [calledUrl] = fetchMock.mock.calls[0];
+    expect(calledUrl).toContain('/endpoint-release?');
+    expect(calledUrl).toContain('namespaceName=test-ns');
+    expect(calledUrl).toContain('releaseName=tp-grpc-grpc-5cdf986566');
+  });
+
+  it('needs the namespace annotation', async () => {
+    await expect(
+      client.fetchEndpointRelease(
+        { ...BASE_ENTITY, metadata: { name: 'x', annotations: {} } } as any,
+        'r',
+      ),
+    ).rejects.toThrow('openchoreo.io/namespace');
+  });
+});

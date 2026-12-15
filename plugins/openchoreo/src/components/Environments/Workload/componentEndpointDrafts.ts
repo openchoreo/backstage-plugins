@@ -95,7 +95,10 @@ export function rowEndpointType(
  * the Endpoints form each workload endpoint is exposed through at most one
  * Endpoint, of the type chosen in its row; the Endpoint carries the row's
  * visibilities, project included. A changed type replaces the Endpoint, since
- * its type is immutable. The legacy form deletes every Endpoint.
+ * its type is immutable. A removed workload endpoint retires its Endpoint
+ * rather than deleting it: environments still running a release with the
+ * workload endpoint keep its routes until the release without it is promoted
+ * there (openchoreo review finding F19).
  */
 export type EndpointChange =
   | {
@@ -113,9 +116,15 @@ export type EndpointChange =
       parameters: Record<string, unknown>;
     }
   | {
+      op: 'retire';
+      original: ComponentEndpointSummary;
+    }
+  | {
       op: 'delete';
       original: ComponentEndpointSummary;
-      reason: 'notExposed' | 'workloadEndpointRemoved' | 'typeChanged';
+      reason: 'typeChanged';
+      /** For a type change, the type the Endpoint is created again with. */
+      newTypeKey?: string;
     };
 
 export interface EndpointPlanInput {
@@ -129,6 +138,23 @@ export interface EndpointPlanInput {
   originals: ComponentEndpointSummary[];
   /** Workload endpoints renamed on the page: old name → new name. */
   renames: Record<string, string>;
+  /**
+   * The visibility and parameters edited for each Endpoint that shares its
+   * workload endpoint with the row's first Endpoint, by Endpoint name. One
+   * without an entry is as on the server.
+   */
+  secondaries?: Record<string, SecondaryEndpointEdit>;
+}
+
+/**
+ * What a card edits of an Endpoint that shares its workload endpoint with
+ * another: the Endpoint's own visibility and parameters. The workload
+ * endpoint's fields (name, port, protocol) are the row's, shared by every
+ * card on it.
+ */
+export interface SecondaryEndpointEdit {
+  visibility: string[];
+  parameters: Record<string, unknown>;
 }
 
 function originalTypeKey(original: ComponentEndpointSummary): string {
@@ -148,9 +174,9 @@ export function currentEndpointName(
 }
 
 /**
- * The Endpoint each workload endpoint is shown with: the first of the
- * component's Endpoints routing to it. Further ones (left from an older
- * per-visibility split) are kept as they are.
+ * The Endpoint each workload endpoint's own card shows: the first of the
+ * component's Endpoints routing to it. Any further Endpoint on the same
+ * workload endpoint gets a card of its own (see `secondaryOriginals`).
  */
 export function primaryOriginals(
   originals: ComponentEndpointSummary[],
@@ -162,6 +188,32 @@ export function primaryOriginals(
     if (!primary.has(name)) primary.set(name, original);
   }
   return primary;
+}
+
+/**
+ * The further Endpoints on each workload endpoint, after the one its own
+ * card shows: several Endpoints can expose one workload endpoint, and each
+ * is a card of its own under the first.
+ */
+export function secondaryOriginals(
+  originals: ComponentEndpointSummary[],
+  renames: Record<string, string>,
+): Map<string, ComponentEndpointSummary[]> {
+  const primary = primaryOriginals(originals, renames);
+  const secondary = new Map<string, ComponentEndpointSummary[]>();
+  for (const original of originals) {
+    const name = currentEndpointName(original, renames);
+    if (primary.get(name) === original) continue;
+    secondary.set(name, [...(secondary.get(name) ?? []), original]);
+  }
+  return secondary;
+}
+
+/** The Endpoint type key of a component's Endpoint. */
+export function endpointOriginalTypeKey(
+  original: ComponentEndpointSummary,
+): string {
+  return originalTypeKey(original);
 }
 
 /**
@@ -199,13 +251,33 @@ export function planEndpointChanges(
   const creates: EndpointChange[] = [];
   const primary = primaryOriginals(input.originals, input.renames);
 
+  // Every Endpoint of a removed workload endpoint is deleted with it, not
+  // only the one its row showed. It leaves each environment as the release
+  // without the workload endpoint is deployed there.
+  const retires: EndpointChange[] = [];
   for (const original of input.originals) {
     const name = currentEndpointName(original, input.renames);
-    if (!input.endpoints[name] && primary.get(name) === original) {
-      deletes.push({
-        op: 'delete',
+    if (!input.endpoints[name]) {
+      retires.push({ op: 'retire', original });
+      continue;
+    }
+    if (primary.get(name) === original) continue;
+    // A further Endpoint on the workload endpoint: its own visibility and
+    // parameters, and the workload endpoint's name if it was renamed.
+    const edit = input.secondaries?.[original.name];
+    const visibility = edit?.visibility ?? original.visibility;
+    const parameters = edit?.parameters ?? original.parameters ?? {};
+    if (
+      !sameSet(visibility, original.visibility) ||
+      deepCompareObjects(original.parameters ?? {}, parameters).length > 0 ||
+      name !== original.workloadEndpoint
+    ) {
+      updates.push({
+        op: 'update',
         original,
-        reason: 'workloadEndpointRemoved',
+        workloadEndpoint: name,
+        visibility,
+        parameters,
       });
     }
   }
@@ -233,12 +305,18 @@ export function planEndpointChanges(
       }
       continue;
     }
-    if (!want) {
-      deletes.push({ op: 'delete', original, reason: 'notExposed' });
-      continue;
-    }
+    // An Endpoint always carries at least one visibility (the card and the
+    // YAML tab require one), so a row without any leaves its Endpoint as it
+    // is rather than deleting it: a delete would take it out of every
+    // environment at once, where a visibility change goes with the release.
+    if (!want) continue;
     if (originalTypeKey(original) !== typeKey) {
-      deletes.push({ op: 'delete', original, reason: 'typeChanged' });
+      deletes.push({
+        op: 'delete',
+        original,
+        reason: 'typeChanged',
+        newTypeKey: typeKey,
+      });
       creates.push({
         op: 'create',
         workloadEndpoint: name,
@@ -262,14 +340,38 @@ export function planEndpointChanges(
       });
     }
   }
-  return [...deletes, ...updates, ...creates];
+  return [...deletes, ...retires, ...updates, ...creates];
 }
 
 const DELETE_REASONS = {
-  notExposed: 'Deleted (no visibility)',
-  workloadEndpointRemoved: 'Deleted (workload endpoint removed)',
   typeChanged: 'Replaced (endpoint type changed)',
 };
+
+const RETIRED =
+  'Deleted: leaves each environment as the release without it is deployed there';
+
+/**
+ * Warnings for Endpoints the save replaces because their type changed. A
+ * type can't change in place, so the Endpoint is deleted and created again:
+ * the old one still holds its name while it is being deleted, so the new one
+ * can get another name, and with it another URL, and every environment but
+ * the first loses the Endpoint until it is promoted again.
+ */
+export function typeSwitchWarnings(changes: EndpointChange[]): string[] {
+  const warnings: string[] = [];
+  for (const change of changes) {
+    if (change.op !== 'delete' || change.reason !== 'typeChanged') continue;
+    const newType = change.newTypeKey
+      ? `with type ${parseEndpointTypeKey(change.newTypeKey).name}`
+      : 'with its new type';
+    warnings.push(
+      `${change.original.name} is deleted and created again ${newType}. ` +
+        `It can get a different name and URL, and environments after the ` +
+        `first lose it until it is promoted again.`,
+    );
+  }
+  return warnings;
+}
 
 /** The planned Endpoint calls, as the save confirmation lists them. */
 export function endpointChangeList(changes: EndpointChange[]): Change[] {
@@ -290,6 +392,13 @@ export function endpointChangeList(changes: EndpointChange[]): Change[] {
           path: change.original.name,
           type: 'removed',
           oldValue: DELETE_REASONS[change.reason],
+        });
+        break;
+      case 'retire':
+        list.push({
+          path: change.original.name,
+          type: 'removed',
+          oldValue: RETIRED,
         });
         break;
       case 'update': {

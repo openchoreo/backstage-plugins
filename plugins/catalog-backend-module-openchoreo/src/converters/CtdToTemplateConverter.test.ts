@@ -391,6 +391,24 @@ describe('CtdToTemplateConverter', () => {
       expect(buildAndDeploy.properties.autoDeploy).toBeDefined();
     });
 
+    it('should leave the Auto Deploy switch out for the service type', () => {
+      const ctd: ComponentType = {
+        metadata: {
+          workloadType: 'deployment',
+          createdAt: '2025-01-01T00:00:00Z',
+          name: 'service',
+        },
+        spec: { inputParametersSchema: { type: 'object', properties: {} } },
+      };
+
+      const result = converter.convertCtdToTemplateEntity(ctd, 'test-org');
+      const parameters = result.spec?.parameters as any[];
+      const buildAndDeploy = parameters[1].properties.buildAndDeploy;
+
+      expect(buildAndDeploy.properties.containerImage).toBeDefined();
+      expect(buildAndDeploy.properties.autoDeploy).toBeUndefined();
+    });
+
     it('should encode mixed Workflow and ClusterWorkflow allowedWorkflows with correct kind', () => {
       const ctd: ComponentType = {
         metadata: {

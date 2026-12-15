@@ -1,13 +1,42 @@
+import {
+  deletedEndpointsOf,
+  endpointReleaseChanges,
+} from './endpointReleaseDiff';
 import { Environment } from './useEnvironmentData';
 
-export interface ReleaseDriftInfo {
-  /** True if at least one direct upstream is on a different `releaseName`. */
-  isBehind: boolean;
+/**
+ * One of the component's own Endpoints that an upstream runs another release
+ * of, or that this env still has bound although it's marked deleted.
+ */
+export interface EndpointDrift {
+  /** The Endpoint's name. */
+  name: string;
+  /** The release the upstream runs; unset when `removed`. */
+  releaseName?: string;
+  /** Marked deleted and still bound here: promoting removes it. */
+  removed?: boolean;
+}
+
+export interface UpstreamDrift {
+  envName: string;
   /**
-   * Direct upstreams (envs whose `promotionTargets` include this env) that
-   * are on a different `releaseName`. Empty when not behind.
+   * The upstream's component release, set only when it differs from this
+   * env's. Unset when only the component's Endpoints differ, so there is no
+   * ComponentRelease to compare.
    */
-  aheadUpstreams: Array<{ envName: string; releaseName?: string }>;
+  releaseName?: string;
+  /** The component's own Endpoints the upstream runs another release of. */
+  endpoints?: EndpointDrift[];
+}
+
+export interface ReleaseDriftInfo {
+  /**
+   * True if at least one direct upstream is on a different `releaseName`,
+   * or runs another release of one of the component's own Endpoints.
+   */
+  isBehind: boolean;
+  /** Direct upstreams this env is behind. Empty when not behind. */
+  aheadUpstreams: UpstreamDrift[];
 }
 
 export const NO_DRIFT: ReleaseDriftInfo = {
@@ -16,18 +45,41 @@ export const NO_DRIFT: ReleaseDriftInfo = {
 };
 
 /**
- * "Drift" is release-name equality against direct upstreams. We treat any
- * env whose `promotionTargets` lists this env as an upstream; if any of
- * those upstreams is on a different `releaseName`, we mark this env as
- * behind. No drift signal when:
+ * The component's own Endpoints a promotion from `upstream` would change
+ * here: those it has bound to a release this env doesn't run, and those
+ * marked deleted that this env still has bound (see
+ * `endpointReleaseChanges`). Other Endpoints not deployed upstream don't
+ * count.
+ */
+function endpointDrift(
+  upstream: Environment,
+  env: Environment,
+): EndpointDrift[] {
+  return endpointReleaseChanges(
+    upstream.endpointReleases,
+    env.endpointReleases,
+    deletedEndpointsOf(upstream, env),
+  ).map(change => ({
+    name: change.name,
+    ...(change.toRelease && { releaseName: change.toRelease }),
+    ...(change.removed && { removed: true }),
+  }));
+}
+
+/**
+ * "Drift" is release equality against direct upstreams: the component's
+ * release, and the release of each of its own Endpoints the upstream has
+ * deployed. We treat any env whose `promotionTargets` lists this env as an
+ * upstream; if any of those upstreams differs, we mark this env as behind.
+ * No drift signal when:
  *   - the env has no `releaseName` yet (never deployed)
  *   - the env has no upstreams in the displayed list (root of the
  *     pipeline)
- *   - all upstreams' releaseNames match this env's
+ *   - every upstream runs this env's component and Endpoint releases
  *
- * Mirrors `isAlreadyPromoted`'s primitive (release-name equality) but
- * inverts the relationship: that one asks "has source been promoted to
- * target"; this one asks "is target behind any source".
+ * Mirrors `isAlreadyPromoted` but inverts the relationship: that one asks
+ * "has source been promoted to target"; this one asks "is target behind any
+ * source".
  */
 export function computeReleaseDrift(
   env: Environment,
@@ -42,13 +94,19 @@ export function computeReleaseDrift(
   if (upstreams.length === 0) {
     return NO_DRIFT;
   }
-  const aheadUpstreams = upstreams
-    .filter(u => !!u.deployment.releaseName)
-    .filter(u => u.deployment.releaseName !== env.deployment.releaseName)
-    .map(u => ({
-      envName: u.name,
-      releaseName: u.deployment.releaseName,
-    }));
+  const aheadUpstreams: UpstreamDrift[] = [];
+  for (const upstream of upstreams) {
+    if (!upstream.deployment.releaseName) continue;
+    const releaseDiffers =
+      upstream.deployment.releaseName !== env.deployment.releaseName;
+    const endpoints = endpointDrift(upstream, env);
+    if (!releaseDiffers && endpoints.length === 0) continue;
+    aheadUpstreams.push({
+      envName: upstream.name,
+      ...(releaseDiffers && { releaseName: upstream.deployment.releaseName }),
+      ...(endpoints.length > 0 && { endpoints }),
+    });
+  }
   return {
     isBehind: aheadUpstreams.length > 0,
     aheadUpstreams,

@@ -667,6 +667,32 @@ describe('EnvironmentDetailPanel', () => {
     expect(await screen.findByTestId('diff-dialog')).toBeInTheDocument();
   });
 
+  it('shows "Behind" and offers the release diff when only an Endpoint is behind', () => {
+    renderPanel({
+      selection: {
+        kind: 'env',
+        environment: makeEnv({
+          name: 'staging',
+          bindingName: 'staging-binding',
+          deployment: { status: 'Ready', releaseName: 'rel-7' },
+        }),
+      },
+      driftInfo: {
+        isBehind: true,
+        aheadUpstreams: [
+          {
+            envName: 'dev',
+            endpoints: [{ name: 'tp-a-api', releaseName: 'tp-a-api-2' }],
+          },
+        ],
+      },
+    });
+    expect(screen.getByText(/^Behind dev$/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /view release diff/i }),
+    ).toBeInTheDocument();
+  });
+
   it('omits the drift line when not behind', () => {
     renderPanel({
       selection: {

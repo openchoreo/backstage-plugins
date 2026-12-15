@@ -151,6 +151,24 @@ export interface Environment {
     releaseName?: string;
   };
   endpoints: EndpointInfo[];
+  /**
+   * The release each of the component line's own Endpoints is bound to in
+   * this environment, by Endpoint name. Absent when the component has none.
+   */
+  endpointReleases?: Record<string, string>;
+  /**
+   * The component line's own Endpoints marked deleted with their workload
+   * endpoint: they only leave environments, so a promotion removes them
+   * from the target rather than carrying them along. The same in every
+   * environment; absent when there are none.
+   */
+  deletedEndpoints?: string[];
+  /**
+   * Set when the component's Endpoints or their bindings couldn't be read
+   * (other than for lack of permission): `endpointReleases` is then unknown
+   * rather than empty, so the environment isn't taken as caught up.
+   */
+  endpointReleasesUnknown?: boolean;
   promotionTargets?: {
     name: string;
     resourceName?: string;

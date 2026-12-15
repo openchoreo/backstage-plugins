@@ -19,7 +19,9 @@ import {
   currentEndpointName,
   planEndpointChanges,
   primaryOriginals,
+  secondaryOriginals,
   type EndpointFormMode,
+  type SecondaryEndpointEdit,
 } from '../componentEndpointDrafts';
 
 export interface ComponentEndpointsState {
@@ -54,6 +56,13 @@ export interface ComponentEndpointsState {
    * they are.
    */
   deprecatedRows: Record<string, ExposableEndpoint>;
+  /**
+   * The visibility and parameters edited for each Endpoint that shares its
+   * workload endpoint with the row's first Endpoint, by Endpoint name.
+   */
+  secondaries: Record<string, SecondaryEndpointEdit>;
+  /** Records the edits of an Endpoint that shares its workload endpoint. */
+  setSecondary: (endpointName: string, edit: SecondaryEndpointEdit) => void;
   setChoice: (workloadEndpoint: string, choice: EndpointExposureChoice) => void;
   /** Puts back a row's earlier choice, or none, when its edit is cancelled. */
   restoreChoice: (
@@ -73,12 +82,27 @@ export interface ComponentEndpointsState {
   /**
    * Saves the planned Endpoint calls. Each saved call becomes the new
    * baseline, so after a failure only what is left stays pending; the error
-   * names the Endpoint that failed.
+   * names the Endpoint that failed. `firstEnvironment` is where an
+   * auto-deploying component's new release goes: an Endpoint deleted with
+   * its workload endpoint is unbound there now, and elsewhere when that
+   * release is promoted. Resolves with the Endpoints it created or updated,
+   * whose new releases the deploy view waits for, and a warning for each
+   * deleted Endpoint whose cleanup failed: it's deleted all the same, and
+   * the component's next deploy or promotion retries the cleanup.
    */
   apply: (
     endpoints: Record<string, ExposableEndpoint>,
     autoDeploy: boolean,
-  ) => Promise<void>;
+    firstEnvironment?: string,
+  ) => Promise<AppliedEndpointChanges>;
+}
+
+/** What saving the planned Endpoint calls did. */
+export interface AppliedEndpointChanges {
+  /** The Endpoints created or updated, which get a new release. */
+  changedEndpoints: string[];
+  /** Deleted Endpoints whose cleanup failed, as messages. */
+  warnings: string[];
 }
 
 const EMPTY: AllowedEndpointTypeEntry[] = [];
@@ -105,6 +129,9 @@ export function useComponentEndpoints(
   const [mode, setMode] = useState<EndpointFormMode>('legacy');
   const [deprecatedRows, setDeprecatedRows] = useState<
     Record<string, ExposableEndpoint>
+  >({});
+  const [secondaries, setSecondaries] = useState<
+    Record<string, SecondaryEndpointEdit>
   >({});
 
   useEffect(() => {
@@ -158,6 +185,16 @@ export function useComponentEndpoints(
           };
         }
         setChoices(initial);
+        const shared: Record<string, SecondaryEndpointEdit> = {};
+        for (const list of secondaryOriginals(result.endpoints, {}).values()) {
+          for (const original of list) {
+            shared[original.name] = {
+              visibility: [...original.visibility],
+              parameters: original.parameters ?? {},
+            };
+          }
+        }
+        setSecondaries(shared);
         setLoadError(null);
       })
       .catch(e => {
@@ -209,6 +246,13 @@ export function useComponentEndpoints(
     [originals],
   );
 
+  const setSecondary = useCallback(
+    (endpointName: string, edit: SecondaryEndpointEdit) => {
+      setSecondaries(prev => ({ ...prev, [endpointName]: edit }));
+    },
+    [],
+  );
+
   const prepare = useCallback(
     <T extends ExposableEndpoint>(endpoints: Record<string, T>) => {
       if (mode !== 'endpoints') return endpoints;
@@ -248,6 +292,7 @@ export function useComponentEndpoints(
     async (
       endpoints: Record<string, ExposableEndpoint>,
       autoDeploy: boolean,
+      firstEnvironment?: string,
     ) => {
       const changes = planEndpointChanges({
         mode,
@@ -256,14 +301,39 @@ export function useComponentEndpoints(
         choices,
         originals,
         renames,
+        secondaries,
       });
+      const warnings: string[] = [];
+      const changedEndpoints: string[] = [];
       for (const change of changes) {
         const label =
           change.op === 'create'
             ? `for ${change.workloadEndpoint}`
             : change.original.name;
         try {
-          if (change.op === 'delete') {
+          if (change.op === 'retire') {
+            const retired = await client.retireComponentEndpoint(
+              entity,
+              change.original.name,
+              autoDeploy ? firstEnvironment : undefined,
+              releaseLine,
+            );
+            // Gone as far as this page is concerned, even if its cleanup
+            // failed: it's marked deleted, and is cleaned up later.
+            setOriginals(prev => prev.filter(o => o !== change.original));
+            const failed = retired?.failed ?? [];
+            if (failed.length > 0) {
+              warnings.push(
+                `Endpoint ${
+                  change.original.name
+                } was removed, but cleaning it up failed: ${failed
+                  .map(f => f.reason)
+                  .join(
+                    '; ',
+                  )}. It will be retried the next time the component is deployed or promoted.`,
+              );
+            }
+          } else if (change.op === 'delete') {
             await client.deleteComponentEndpoint(
               entity,
               change.original.name,
@@ -284,6 +354,7 @@ export function useComponentEndpoints(
             setOriginals(prev =>
               prev.map(o => (o === change.original ? saved : o)),
             );
+            changedEndpoints.push(change.original.name);
           } else {
             const { kind, name: typeName } = parseEndpointTypeKey(
               change.typeKey,
@@ -300,6 +371,7 @@ export function useComponentEndpoints(
               },
               releaseLine,
             );
+            changedEndpoints.push(name);
             setOriginals(prev => [
               ...prev,
               {
@@ -317,14 +389,18 @@ export function useComponentEndpoints(
         } catch (e) {
           throw new Error(
             `Endpoint ${label} could not be ${
-              { create: 'created', update: 'updated', delete: 'deleted' }[
-                change.op
-              ]
+              {
+                create: 'created',
+                update: 'updated',
+                delete: 'deleted',
+                retire: 'removed',
+              }[change.op]
             }: ${getErrorMessage(e)}`,
           );
         }
       }
       setRenames({});
+      return { changedEndpoints, warnings };
     },
     [
       client,
@@ -335,6 +411,7 @@ export function useComponentEndpoints(
       choices,
       originals,
       renames,
+      secondaries,
     ],
   );
 
@@ -351,6 +428,8 @@ export function useComponentEndpoints(
       renames,
       mode,
       deprecatedRows,
+      secondaries,
+      setSecondary,
       setChoice,
       restoreChoice,
       renameWorkloadEndpoint,
@@ -368,6 +447,8 @@ export function useComponentEndpoints(
       renames,
       mode,
       deprecatedRows,
+      secondaries,
+      setSecondary,
       setChoice,
       restoreChoice,
       renameWorkloadEndpoint,

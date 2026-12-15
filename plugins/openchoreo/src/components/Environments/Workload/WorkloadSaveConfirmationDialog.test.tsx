@@ -94,4 +94,25 @@ describe('WorkloadSaveConfirmationDialog', () => {
     );
     expect(screen.getByText('Endpoint resources')).toBeInTheDocument();
   });
+
+  it('shows a warning for each Endpoint a type change recreates', () => {
+    render(
+      <WorkloadSaveConfirmationDialog
+        {...baseProps}
+        endpointChanges={[
+          {
+            path: 'orders-api',
+            type: 'removed',
+            oldValue: 'Replaced (endpoint type changed)',
+          },
+        ]}
+        endpointWarnings={[
+          'orders-api is deleted and created again with type managed-http.',
+        ]}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'orders-api is deleted and created again with type managed-http.',
+    );
+  });
 });

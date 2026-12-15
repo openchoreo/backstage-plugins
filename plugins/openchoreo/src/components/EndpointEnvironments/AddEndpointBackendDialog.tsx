@@ -37,6 +37,41 @@ const optionLabel = (o: WorkloadEndpointOption) =>
     ? `${o.component} @ ${o.releaseLine} / ${o.endpoint}`
     : `${o.component} / ${o.endpoint}`;
 
+/**
+ * The warning for a picked backend that widens the Endpoint's ownership, as
+ * the API does on save: a backend on another component moves it to the
+ * project, and one on another line of the owning component moves a
+ * line-owned Endpoint to the component. Undefined when the pick keeps the
+ * owner, including a release line of the owning component on a
+ * component-owned Endpoint.
+ */
+export function ownershipWarning(args: {
+  endpointName: string;
+  project?: string;
+  ownerComponent?: string;
+  ownerReleaseLine?: string;
+  picked?: WorkloadEndpointOption;
+}): string | undefined {
+  const { endpointName, project, ownerComponent, ownerReleaseLine, picked } =
+    args;
+  if (!ownerComponent || !picked) return undefined;
+  const owner = ownerReleaseLine
+    ? `release line ${ownerReleaseLine} of component ${ownerComponent}`
+    : `component ${ownerComponent}`;
+  const deleted = ownerReleaseLine ?? ownerComponent;
+  if (picked.component !== ownerComponent) {
+    return `Adding ${optionLabel(
+      picked,
+    )} moves ${endpointName} from ${owner} to project ${project}, so deleting ${deleted} no longer deletes it.`;
+  }
+  if (ownerReleaseLine && (picked.releaseLine ?? '') !== ownerReleaseLine) {
+    return `Adding ${optionLabel(
+      picked,
+    )} moves ${endpointName} from ${owner} to component ${ownerComponent}, so deleting ${ownerReleaseLine} no longer deletes it.`;
+  }
+  return undefined;
+}
+
 interface AddEndpointBackendDialogProps {
   open: boolean;
   onClose: () => void;
@@ -50,8 +85,8 @@ interface AddEndpointBackendDialogProps {
  * Adds a backend to an Endpoint: any workload endpoint in its project, on a
  * component's main line or on one of its release lines, since the Endpoint
  * carries the visibility. When a component or one of its release lines owns
- * the Endpoint, the dialog warns up front that a backend outside the owner
- * widens ownership, which the API does on save.
+ * the Endpoint, the dialog warns once the picked backend would widen that
+ * ownership, which the API does on save.
  */
 export const AddEndpointBackendDialog = ({
   open,
@@ -104,6 +139,13 @@ export const AddEndpointBackendDialog = ({
   const option = available.find(
     o => optionKey(o.component, o.endpoint, o.releaseLine) === selected,
   );
+  const warning = ownershipWarning({
+    endpointName,
+    project,
+    ownerComponent,
+    ownerReleaseLine,
+    picked: option,
+  });
   const parsedWeight = Number(weight);
   const weightValid = weight !== '' && isEndpointBackendWeight(parsedWeight);
 
@@ -185,16 +227,12 @@ export const AddEndpointBackendDialog = ({
           project {project}, on a component's main line or on one of its release
           lines.
         </DialogContentText>
-        {ownerComponent && (
+        <Box mb={2}>{picker}</Box>
+        {warning && (
           <Box mb={2}>
-            <Alert severity="warning">
-              {ownerReleaseLine
-                ? `Release line ${ownerReleaseLine} of component ${ownerComponent} owns ${endpointName} endpoint. Adding a backend on another line of ${ownerComponent} moves it to the component, and one on another component moves it to project ${project}, so deleting ${ownerReleaseLine} no longer deletes it.`
-                : `Component ${ownerComponent} owns ${endpointName} endpoint. Adding a backend on another component moves it to project ${project}, so deleting ${ownerComponent} no longer deletes it.`}
-            </Alert>
+            <Alert severity="warning">{warning}</Alert>
           </Box>
         )}
-        <Box mb={2}>{picker}</Box>
         <TextField
           id="endpoint-backend-weight"
           type="number"

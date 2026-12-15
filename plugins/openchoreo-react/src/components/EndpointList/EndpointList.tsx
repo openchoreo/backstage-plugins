@@ -57,6 +57,11 @@ export interface EndpointListProps {
     endpoint: WorkloadEndpoint,
     isEditing: boolean,
   ) => RowEditorProps | undefined;
+  /**
+   * Content placed right after a row, such as further cards for the same
+   * workload endpoint. Receives the row's saved name.
+   */
+  renderAfterRow?: (savedName: string) => ReactNode;
 }
 
 /** The editor settings a list can set per row. */
@@ -68,6 +73,7 @@ export type RowEditorProps = Pick<
   | 'detailsBeside'
   | 'visibilityDisabledReason'
   | 'visibilityError'
+  | 'nameError'
 >;
 
 /**
@@ -82,6 +88,7 @@ export const EndpointList: FC<EndpointListProps> = ({
   onAddEndpoint,
   renderDetails,
   rowEditorProps,
+  renderAfterRow,
   onAddRequest,
   hideAddButton,
 }) => {
@@ -147,6 +154,7 @@ export const EndpointList: FC<EndpointListProps> = ({
                   : renderDetails?.(endpointName, endpoint, endpointName, false)
               }
             />
+            {renderAfterRow?.(endpointName)}
           </Box>
         );
       })}

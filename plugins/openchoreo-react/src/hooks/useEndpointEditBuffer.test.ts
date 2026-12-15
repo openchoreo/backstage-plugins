@@ -1,5 +1,8 @@
 import { renderHook, act } from '@testing-library/react';
-import { useEndpointEditBuffer } from './useEndpointEditBuffer';
+import {
+  isEndpointValid,
+  useEndpointEditBuffer,
+} from './useEndpointEditBuffer';
 import type { UseEndpointEditBufferOptions } from './useEndpointEditBuffer';
 
 function makeOptions(
@@ -321,5 +324,26 @@ describe('useEndpointEditBuffer', () => {
     expect(result.current.editingRow).toBeNull();
     expect(result.current.editBuffer).toBeNull();
     expect(result.current.editBufferName).toBeNull();
+  });
+});
+
+describe('isEndpointValid', () => {
+  it('takes a port from 1 to 65535', () => {
+    expect(isEndpointValid({ type: 'HTTP', port: 8080 } as any)).toBe(true);
+    expect(isEndpointValid({ type: 'HTTP', port: 65535 } as any)).toBe(true);
+    expect(isEndpointValid({ type: 'HTTP', port: -5 } as any)).toBe(false);
+    expect(isEndpointValid({ type: 'HTTP', port: 0 } as any)).toBe(false);
+    expect(isEndpointValid({ type: 'HTTP', port: 70000 } as any)).toBe(false);
+  });
+
+  it('requires a schema for gRPC', () => {
+    expect(isEndpointValid({ type: 'gRPC', port: 9090 } as any)).toBe(false);
+    expect(
+      isEndpointValid({
+        type: 'gRPC',
+        port: 9090,
+        schema: { content: 'syntax = "proto3";' },
+      } as any),
+    ).toBe(true);
   });
 });

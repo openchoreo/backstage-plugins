@@ -9,6 +9,15 @@ import { CHOREO_ANNOTATIONS } from '@openchoreo/backstage-plugin-common';
 const CLUSTER_WORKFLOW_NAMESPACE = 'openchoreo-cluster';
 
 /**
+ * Component types whose deploy-from-image form has no Auto Deploy switch: a
+ * service's first release fails its type's endpoint rule until an endpoint
+ * is added on the configure page, which the create form doesn't ask for.
+ * Matched by name, since the converter sees only the type's name and
+ * workload type; custom service-like types keep the switch.
+ */
+const NO_AUTO_DEPLOY_COMPONENT_TYPES = new Set(['service']);
+
+/**
  * ComponentType CRD structure as returned by the Kubernetes API.
  * This represents the full CRD object with metadata and spec.
  */
@@ -346,7 +355,15 @@ export class CtdToTemplateConverter {
             'Full image reference (e.g., ghcr.io/org/app:v1.0.0 or nginx:latest)',
           'ui:field': 'ContainerImageField',
         },
-        autoDeploy: autoDeployField,
+        // A service needs an endpoint before its first release can pass the
+        // type's rules, and endpoints are added on the configure page after
+        // creation, so a service is never auto-deployed from here: the
+        // scaffolder action then defaults autoDeploy to false.
+        ...(!NO_AUTO_DEPLOY_COMPONENT_TYPES.has(
+          componentType.metadata.name,
+        ) && {
+          autoDeploy: autoDeployField,
+        }),
         // external-ci branch
         ciPlatform: {
           title: 'CI Platform (Optional)',

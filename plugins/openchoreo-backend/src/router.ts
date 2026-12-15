@@ -1754,7 +1754,13 @@ export async function createRouter({
   });
 
   router.put('/component-endpoints', requireAuth, async (req, res) => {
-    const { endpointName, visibility, parameters, workloadEndpoint } = req.body;
+    const {
+      endpointName,
+      visibility,
+      parameters,
+      workloadEndpoint,
+      autoDeploy,
+    } = req.body;
     if (!endpointName || !Array.isArray(visibility)) {
       throw new InputError(
         'endpointName and visibility are required in request body',
@@ -1768,6 +1774,7 @@ export async function createRouter({
           visibility,
           parameters,
           workloadEndpoint,
+          ...(typeof autoDeploy === 'boolean' && { autoDeploy }),
         },
         getUserTokenFromRequest(req),
       ),
@@ -1782,6 +1789,25 @@ export async function createRouter({
     res.json(
       await endpointInfoService.deleteComponentEndpoint(
         { ...requireComponentRef(req.body), endpointName },
+        getUserTokenFromRequest(req),
+      ),
+    );
+  });
+
+  // A workload endpoint removed on the configure page retires its Endpoint
+  // instead of deleting it, so later environments keep routing to it until
+  // the release without the workload endpoint is promoted there.
+  router.post('/component-endpoints/retire', requireAuth, async (req, res) => {
+    const { endpointName, environment } = req.body;
+    if (!endpointName) {
+      throw new InputError('endpointName is required in request body');
+    }
+    if (environment !== undefined && typeof environment !== 'string') {
+      throw new InputError('environment must be a string');
+    }
+    res.json(
+      await componentEndpointFollowService.retire(
+        { ...requireComponentRef(req.body), endpointName, environment },
         getUserTokenFromRequest(req),
       ),
     );
@@ -2036,6 +2062,7 @@ export async function createRouter({
           ...owner,
           environment: environment as string,
           sourceEnvironment,
+          componentRelease: releaseName as string,
         },
         userToken,
       );
@@ -2062,6 +2089,7 @@ export async function createRouter({
           environment: environment as string,
           action: sourceEnvironment ? 'promote' : 'deploy',
           sourceEnvironment,
+          componentRelease: releaseName as string,
         },
         userToken,
       ),

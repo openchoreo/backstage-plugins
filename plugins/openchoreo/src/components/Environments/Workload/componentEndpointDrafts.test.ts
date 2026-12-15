@@ -5,6 +5,8 @@ import {
   endpointChangeList,
   exposedEndpointNames,
   planEndpointChanges,
+  typeSwitchWarnings,
+  secondaryOriginals,
   type EndpointPlanInput,
 } from './componentEndpointDrafts';
 
@@ -203,7 +205,7 @@ describe('planEndpointChanges', () => {
     ).toEqual(['delete orders-api', 'create api']);
   });
 
-  it('deletes an Endpoint left with no visibility', () => {
+  it('never deletes an Endpoint left with no visibility', () => {
     expect(
       ops(
         planEndpointChanges(
@@ -214,7 +216,7 @@ describe('planEndpointChanges', () => {
           }),
         ),
       ),
-    ).toEqual(['delete orders-api']);
+    ).toEqual([]);
   });
 
   it('updates visibility, parameters and a renamed workload endpoint', () => {
@@ -238,10 +240,43 @@ describe('planEndpointChanges', () => {
     );
   });
 
-  it('deletes the Endpoint of a removed workload endpoint', () => {
+  it('retires, not deletes, the Endpoint of a removed workload endpoint', () => {
     expect(
       ops(planEndpointChanges(input({ originals: [original()] }))),
-    ).toEqual(['delete orders-api']);
+    ).toEqual(['retire orders-api']);
+  });
+
+  it('retires every Endpoint of a removed workload endpoint, not only the first', () => {
+    expect(
+      ops(
+        planEndpointChanges(
+          input({
+            originals: [
+              original(),
+              original({
+                name: 'orders-api-managed',
+                typeName: 'managed-http',
+              }),
+            ],
+          }),
+        ),
+      ),
+    ).toEqual(['retire orders-api', 'retire orders-api-managed']);
+  });
+
+  it("lists a deleted workload endpoint's Endpoint for the save confirmation", () => {
+    expect(
+      endpointChangeList(
+        planEndpointChanges(input({ originals: [original()] })),
+      ),
+    ).toEqual([
+      {
+        path: 'orders-api',
+        type: 'removed',
+        oldValue:
+          'Deleted: leaves each environment as the release without it is deployed there',
+      },
+    ]);
   });
 });
 
@@ -267,6 +302,40 @@ describe('endpointChangeList', () => {
         newValue: 'external, internal',
       },
     ]);
+  });
+});
+
+describe('typeSwitchWarnings', () => {
+  it('warns that a type change recreates the Endpoint, naming the new type', () => {
+    expect(
+      typeSwitchWarnings(
+        planEndpointChanges(
+          input({
+            endpoints: { api: { protocol: 'HTTP', visibility: ['external'] } },
+            choices: { api: { type: MANAGED, parameters: {} } },
+            originals: [original()],
+          }),
+        ),
+      ),
+    ).toEqual([
+      'orders-api is deleted and created again with type managed-http. It can get a different name and URL, and environments after the first lose it until it is promoted again.',
+    ]);
+  });
+
+  it("doesn't warn when no Endpoint changes type", () => {
+    expect(
+      typeSwitchWarnings(
+        planEndpointChanges(
+          input({
+            endpoints: {
+              api: { protocol: 'HTTP', visibility: ['external', 'internal'] },
+            },
+            choices: { api: { type: ROUTE, parameters: {} } },
+            originals: [original()],
+          }),
+        ),
+      ),
+    ).toEqual([]);
   });
 });
 
@@ -323,5 +392,70 @@ describe('endpointCards', () => {
   it('lists nothing without a form and everything in the legacy form', () => {
     expect(endpointCards(rows, 'none', { old })).toEqual({});
     expect(endpointCards(rows, 'legacy', { old })).toBe(rows);
+  });
+});
+
+describe('Endpoints sharing a workload endpoint', () => {
+  const mesh = original({ name: 'orders-api-mesh', visibility: ['project'] });
+  const base = {
+    endpoints: { api: { protocol: 'HTTP', visibility: ['external'] } },
+    choices: { api: { type: ROUTE, parameters: {} } },
+    originals: [original(), mesh],
+  };
+
+  it('gives every Endpoint after the first a card of its own', () => {
+    expect(secondaryOriginals(base.originals, {})).toEqual(
+      new Map([['api', [mesh]]]),
+    );
+  });
+
+  it('plans nothing for unchanged Endpoints', () => {
+    expect(planEndpointChanges(input(base))).toEqual([]);
+  });
+
+  it("updates a further Endpoint's own visibility", () => {
+    const changes = planEndpointChanges(
+      input({
+        ...base,
+        secondaries: {
+          'orders-api-mesh': {
+            visibility: ['project', 'namespace'],
+            parameters: {},
+          },
+        },
+      }),
+    );
+    expect(changes).toEqual([
+      expect.objectContaining({
+        op: 'update',
+        original: mesh,
+        workloadEndpoint: 'api',
+        visibility: ['project', 'namespace'],
+      }),
+    ]);
+  });
+
+  it('moves every Endpoint along with a renamed workload endpoint', () => {
+    const changes = planEndpointChanges(
+      input({
+        ...base,
+        endpoints: { 'api-v2': { protocol: 'HTTP', visibility: ['external'] } },
+        choices: { 'api-v2': { type: ROUTE, parameters: {} } },
+        renames: { api: 'api-v2' },
+      }),
+    );
+    expect(ops(changes).sort()).toEqual([
+      'update orders-api',
+      'update orders-api-mesh',
+    ]);
+    expect(
+      changes.every(c => c.op === 'update' && c.workloadEndpoint === 'api-v2'),
+    ).toBe(true);
+  });
+
+  it('retires every Endpoint once the workload endpoint goes', () => {
+    expect(ops(planEndpointChanges(input({ ...base, endpoints: {} })))).toEqual(
+      ['retire orders-api', 'retire orders-api-mesh'],
+    );
   });
 });

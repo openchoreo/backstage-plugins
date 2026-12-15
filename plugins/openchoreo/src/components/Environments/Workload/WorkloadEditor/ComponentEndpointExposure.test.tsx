@@ -27,6 +27,8 @@ function state(
     renames: {},
     mode: 'endpoints',
     deprecatedRows: {},
+    secondaries: {},
+    setSecondary: jest.fn(),
     setChoice: jest.fn(),
     restoreChoice: jest.fn(),
     renameWorkloadEndpoint: jest.fn(),
@@ -175,14 +177,12 @@ describe('ComponentEndpointExposure', () => {
     ).toBeInTheDocument();
   });
 
-  it('says an existing Endpoint is deleted once its card has no visibility', () => {
+  it("doesn't say an existing Endpoint is deleted when its card has no visibility", () => {
     renderCard(
       state({ originals: [original], choices: { api: { type: HTTP_ROUTE } } }),
       { editing: false, visibility: [] },
     );
 
-    expect(
-      screen.getByText('Endpoint orders-api is deleted on save.'),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/deleted on save/)).not.toBeInTheDocument();
   });
 });

@@ -233,4 +233,18 @@ describe('CtdToTemplateConverter – convertClusterCtdToTemplateEntity', () => {
       "steps['create-component'].output",
     );
   });
+
+  it('leaves the Auto Deploy switch out for the service type', () => {
+    const autoDeployOf = (name: string) => {
+      const result = converter.convertClusterCtdToTemplateEntity({
+        ...baseCtd,
+        metadata: { ...baseCtd.metadata, name },
+      });
+      const parameters = result.spec?.parameters as any[];
+      return parameters[1].properties.buildAndDeploy.properties.autoDeploy;
+    };
+
+    expect(autoDeployOf('service')).toBeUndefined();
+    expect(autoDeployOf('web-application')).toBeDefined();
+  });
 });

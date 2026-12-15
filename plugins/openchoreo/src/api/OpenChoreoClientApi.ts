@@ -11,6 +11,7 @@ import type {
   AllowedEndpointTypeEntry,
   ComponentEndpointInput,
   ComponentEndpointSummary,
+  EndpointFollowResult,
   EndpointTypeKind,
 } from '@openchoreo/backstage-plugin-common';
 import type { Environment } from '../components/RuntimeLogs/types';
@@ -965,6 +966,8 @@ export interface OpenChoreoClientApi {
       visibility: string[];
       parameters?: Record<string, unknown>;
       workloadEndpoint?: string;
+      /** Sets `spec.autoDeploy`; left as it is when omitted. */
+      autoDeploy?: boolean;
     },
     releaseLine?: string,
   ): Promise<ComponentEndpointSummary>;
@@ -978,6 +981,23 @@ export interface OpenChoreoClientApi {
     endpointName: string,
     releaseLine?: string,
   ): Promise<void>;
+
+  /**
+   * Retire one of a component's Endpoints whose workload endpoint was
+   * removed: it stays, with auto deploy off, and is unbound environment by
+   * environment as the release without the workload endpoint is deployed
+   * there. `environment` is the one that gets that release now (the first,
+   * when the component auto-deploys); its binding is deleted. Resolves with
+   * what happened to the binding and the Endpoint: a cleanup step that
+   * failed is listed under `failed` rather than rejected, as the Endpoint is
+   * already marked deleted by then.
+   */
+  retireComponentEndpoint(
+    entity: Entity,
+    endpointName: string,
+    environment?: string,
+    releaseLine?: string,
+  ): Promise<EndpointFollowResult>;
 
   /**
    * Fetch per-environment deploy info for a Project entity. Returns one entry

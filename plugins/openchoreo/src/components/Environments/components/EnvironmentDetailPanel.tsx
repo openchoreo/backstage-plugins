@@ -475,8 +475,17 @@ export const EnvironmentDetailPanel = ({
                         <>
                           {driftInfo.aheadUpstreams.map(u => (
                             <div key={u.envName}>
-                              {u.envName}
-                              {u.releaseName ? ` on ${u.releaseName}` : ''}
+                              <div>
+                                {u.envName}
+                                {u.releaseName ? ` on ${u.releaseName}` : ''}
+                              </div>
+                              {u.endpoints?.map(ep => (
+                                <div key={ep.name}>
+                                  {ep.removed
+                                    ? `Endpoint ${ep.name} deleted, still deployed here`
+                                    : `Endpoint ${ep.name} on ${ep.releaseName}`}
+                                </div>
+                              ))}
                             </div>
                           ))}
                         </>
@@ -489,7 +498,10 @@ export const EnvironmentDetailPanel = ({
                         </Typography>
                       </Box>
                     </Tooltip>
-                    {driftInfo.aheadUpstreams[0]?.releaseName &&
+                    {!!(
+                      driftInfo.aheadUpstreams[0]?.releaseName ||
+                      driftInfo.aheadUpstreams[0]?.endpoints?.length
+                    ) &&
                       environment.deployment.releaseName && (
                         <Button
                           size="small"
@@ -503,6 +515,12 @@ export const EnvironmentDetailPanel = ({
                         </Button>
                       )}
                   </Box>
+                )}
+                {environment.endpointReleasesUnknown && (
+                  <Typography variant="caption" color="textSecondary">
+                    Couldn't read this component's Endpoints, so changes to them
+                    alone may not show here. Refresh to try again.
+                  </Typography>
                 )}
                 {activeIncidentCount !== undefined &&
                   activeIncidentCount > 0 && (
@@ -762,7 +780,21 @@ export const EnvironmentDetailPanel = ({
         environmentName={environment.name}
         releaseName={environment.deployment.releaseName}
         upstreamEnvName={driftInfo.aheadUpstreams[0]?.envName ?? ''}
-        upstreamReleaseName={driftInfo.aheadUpstreams[0]?.releaseName}
+        // Unset upstream release = only Endpoints differ: same component release.
+        upstreamReleaseName={
+          driftInfo.aheadUpstreams[0]?.releaseName ??
+          environment.deployment.releaseName
+        }
+        endpointDiffs={(driftInfo.aheadUpstreams[0]?.endpoints ?? []).map(
+          ep => ({
+            name: ep.name,
+            ...(environment.endpointReleases?.[ep.name] && {
+              fromRelease: environment.endpointReleases[ep.name],
+            }),
+            ...(ep.releaseName && { toRelease: ep.releaseName }),
+            ...(ep.removed && { removed: true }),
+          }),
+        )}
       />
 
       <RemoveDeploymentConfirmationDialog

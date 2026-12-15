@@ -428,6 +428,8 @@ describe('YAML tabs for the Endpoints', () => {
     renames: {},
     mode: 'endpoints' as const,
     deprecatedRows: {},
+    secondaries: {},
+    setSecondary: jest.fn(),
     setChoice,
     restoreChoice: jest.fn(),
     renameWorkloadEndpoint: jest.fn(),

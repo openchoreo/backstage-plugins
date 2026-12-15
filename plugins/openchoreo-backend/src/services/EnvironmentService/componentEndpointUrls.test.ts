@@ -1,4 +1,7 @@
-import { applyComponentEndpointUrls } from './componentEndpointUrls';
+import {
+  applyComponentEndpointReleases,
+  applyComponentEndpointUrls,
+} from './componentEndpointUrls';
 import type { Environment } from '../../types';
 
 const main = { componentName: 'greeter' };
@@ -306,5 +309,75 @@ describe('applyComponentEndpointUrls', () => {
       endpointName: 'greeter-http',
       externalURLs: { https: { host: 'first.example.com' } },
     });
+  });
+});
+
+describe('applyComponentEndpointReleases', () => {
+  const pinned = (environment: string, endpointRelease: string) =>
+    ({ spec: { environment, endpointRelease } } as any);
+
+  it('records the release each Endpoint is bound to, per environment', () => {
+    const [dev, staging, prod] = applyComponentEndpointReleases(
+      [env('development', []), env('staging', []), env('production', [])],
+      [
+        {
+          endpoint: endpoint('greeter-http', ['http']),
+          bindings: [
+            pinned('development', 'greeter-http-2'),
+            pinned('staging', 'greeter-http-1'),
+          ],
+        },
+        {
+          endpoint: endpoint('greeter-admin', ['admin']),
+          bindings: [pinned('development', 'greeter-admin-1')],
+        },
+      ],
+    );
+
+    expect(dev.endpointReleases).toEqual({
+      'greeter-http': 'greeter-http-2',
+      'greeter-admin': 'greeter-admin-1',
+    });
+    expect(staging.endpointReleases).toEqual({
+      'greeter-http': 'greeter-http-1',
+    });
+    expect(prod.endpointReleases).toEqual({});
+  });
+
+  it('leaves environments untouched when the component has no Endpoints', () => {
+    const environments = [env('development', [])];
+    expect(applyComponentEndpointReleases(environments, [])).toBe(environments);
+  });
+
+  it('lists the Endpoints marked deleted in every environment', () => {
+    const deleted = endpoint('greeter-admin', ['admin']);
+    deleted.metadata = {
+      ...deleted.metadata,
+      annotations: { 'openchoreo.dev/deleted': 'true' },
+    } as any;
+    const [dev, staging] = applyComponentEndpointReleases(
+      [env('development', []), env('staging', [])],
+      [
+        {
+          endpoint: endpoint('greeter-http', ['http']),
+          bindings: [pinned('development', 'greeter-http-1')],
+        },
+        { endpoint: deleted, bindings: [pinned('staging', 'greeter-admin-1')] },
+      ],
+    );
+
+    expect(dev.deletedEndpoints).toEqual(['greeter-admin']);
+    expect(staging.deletedEndpoints).toEqual(['greeter-admin']);
+    expect(staging.endpointReleases).toEqual({
+      'greeter-admin': 'greeter-admin-1',
+    });
+  });
+
+  it('lists no deleted Endpoints when there are none', () => {
+    const [dev] = applyComponentEndpointReleases(
+      [env('development', [])],
+      [{ endpoint: endpoint('greeter-http', ['http']), bindings: [] }],
+    );
+    expect(dev.deletedEndpoints).toBeUndefined();
   });
 });

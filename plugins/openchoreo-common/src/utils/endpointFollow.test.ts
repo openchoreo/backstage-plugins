@@ -1,5 +1,6 @@
 import {
   checkPromotion,
+  isDeletedEndpoint,
   planEndpointFollow,
   promotionBlockedMessage,
   type FollowingEndpoint,
@@ -26,6 +27,11 @@ describe('planEndpointFollow', () => {
     ${'promote'} | ${{ autoDeploy: true, sourceRelease: 'api-r1' }} | ${{ kind: 'bind', releaseName: 'api-r1' }}
     ${'promote'} | ${{ autoDeploy: true }}                          | ${{ kind: 'unboundInSource' }}
     ${'promote'} | ${{ latestRelease: undefined }}                  | ${{ kind: 'unboundInSource' }}
+    ${'deploy'}  | ${{ inRelease: false }}                          | ${{ kind: 'unbind' }}
+    ${'deploy'}  | ${{ inRelease: false, autoDeploy: true }}        | ${{ kind: 'unbind' }}
+    ${'deploy'}  | ${{ inRelease: true }}                           | ${{ kind: 'bind', releaseName: 'api-r2' }}
+    ${'promote'} | ${{ inRelease: false, sourceRelease: 'api-r1' }} | ${{ kind: 'unbind' }}
+    ${'promote'} | ${{ inRelease: false }}                          | ${{ kind: 'unbind' }}
   `('$action with $given: $step', ({ action, given, step }) => {
     expect(planEndpointFollow(action, [endpoint('api', given)])).toEqual([
       { endpoint: 'api', ...step },
@@ -65,6 +71,15 @@ describe('checkPromotion', () => {
       ]),
     ).toEqual({ ...request, endpoints: ['orders-api', 'orders-admin'] });
   });
+
+  it('needs no source binding for an Endpoint the release no longer routes to', () => {
+    expect(
+      checkPromotion(request, [
+        { name: 'orders-api', sourceRelease: 'orders-api-r1' },
+        { name: 'orders-grpc', inRelease: false },
+      ]),
+    ).toBeUndefined();
+  });
 });
 
 describe('promotionBlockedMessage', () => {
@@ -93,5 +108,15 @@ describe('promotionBlockedMessage', () => {
       "Deploy them to development from the Endpoint's Deploy tab first",
     );
     expect(message).not.toContain('occ');
+  });
+});
+
+describe('isDeletedEndpoint', () => {
+  it('reads the deleted marker', () => {
+    expect(isDeletedEndpoint({ 'openchoreo.dev/deleted': 'true' })).toBe(true);
+    expect(isDeletedEndpoint({ 'openchoreo.dev/deleted': 'false' })).toBe(
+      false,
+    );
+    expect(isDeletedEndpoint(undefined)).toBe(false);
   });
 });

@@ -73,6 +73,18 @@ export const OverridesWrapper = () => {
     return env;
   }, [envName, environments, pendingAction]);
 
+  // For a promotion, what the source environment's own Endpoints run, so
+  // the release diff can show what the promotion carries.
+  const sourceEndpointReleases = useMemo(() => {
+    if (pendingAction?.type !== 'promote') return undefined;
+    const source = pendingAction.sourceEnvironment.toLowerCase();
+    return environments.find(
+      e =>
+        e.name.toLowerCase() === source ||
+        e.resourceName?.toLowerCase() === source,
+    )?.endpointReleases;
+  }, [environments, pendingAction]);
+
   const handleBack = () => {
     navigateToList();
   };
@@ -121,6 +133,7 @@ export const OverridesWrapper = () => {
       onPrevious={handlePrevious}
       initialTab={activeTab}
       onTabChange={handleTabChange}
+      sourceEndpointReleases={sourceEndpointReleases}
     />
   );
 };

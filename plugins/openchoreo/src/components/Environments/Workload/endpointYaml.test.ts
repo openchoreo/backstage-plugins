@@ -44,6 +44,8 @@ function state(
     renames: {},
     mode: 'endpoints',
     deprecatedRows: {},
+    secondaries: {},
+    setSecondary: jest.fn(),
     setChoice: jest.fn(),
     restoreChoice: jest.fn(),
     renameWorkloadEndpoint: jest.fn(),

@@ -1,3 +1,4 @@
+import { isDeletedEndpoint } from '@openchoreo/backstage-plugin-common';
 import type { OpenChoreoComponents } from '@openchoreo/openchoreo-client-node';
 import type { EndpointInfo, Environment } from '../../types';
 import { isLineBackend } from '../EndpointService/componentEndpoints';
@@ -43,6 +44,42 @@ function workloadEndpointsOf(
     .map(ref => ref.component?.endpoint)
     .filter((name): name is string => !!name);
   return [...new Set(names)];
+}
+
+/**
+ * Records, per environment, the release each of the component's own
+ * Endpoints is bound to there, by Endpoint name. The deploy page compares
+ * them between environments, so a change to an Endpoint alone still shows
+ * an environment as behind its source and can be promoted with the
+ * component. Endpoints not deployed in an environment are left out of it.
+ * The Endpoints marked deleted are listed too, as a promotion removes
+ * them instead.
+ *
+ * Returns new environment objects; the input isn't changed.
+ */
+export function applyComponentEndpointReleases(
+  environments: Environment[],
+  componentEndpoints: ComponentEndpointBindings[],
+): Environment[] {
+  if (componentEndpoints.length === 0) return environments;
+  const deleted = componentEndpoints
+    .filter(({ endpoint }) => isDeletedEndpoint(endpoint.metadata?.annotations))
+    .map(({ endpoint }) => endpoint.metadata.name);
+  return environments.map(env => {
+    const envName = (env.resourceName ?? env.name).toLowerCase();
+    const releases: Record<string, string> = {};
+    for (const { endpoint, bindings } of componentEndpoints) {
+      const release = bindings.find(
+        b => b.spec?.environment?.toLowerCase() === envName,
+      )?.spec?.endpointRelease;
+      if (release) releases[endpoint.metadata.name] = release;
+    }
+    return {
+      ...env,
+      endpointReleases: releases,
+      ...(deleted.length > 0 && { deletedEndpoints: deleted }),
+    };
+  });
 }
 
 /**

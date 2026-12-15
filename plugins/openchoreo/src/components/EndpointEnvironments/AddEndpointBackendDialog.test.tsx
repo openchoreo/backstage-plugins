@@ -142,36 +142,58 @@ describe('AddEndpointBackendDialog', () => {
     expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
   });
 
-  it('warns as soon as it opens that a component owns the Endpoint', async () => {
+  it('warns once a backend on another component is picked for a component-owned Endpoint', async () => {
     const { client, onAdded } = renderDialog(makeEntity('orders'));
 
-    // Shown before any backend is picked.
+    // Nothing picked yet: nothing to warn about.
+    expect(screen.queryByText(/moves orders-api/)).not.toBeInTheDocument();
+
+    await pick('payments / http');
     expect(
       screen.getByText(
-        'Component orders owns orders-api endpoint. Adding a backend on another component moves it to project store, so deleting orders no longer deletes it.',
+        'Adding payments / http moves orders-api from component orders to project store, so deleting orders no longer deletes it.',
       ),
     ).toBeVisible();
 
-    await pick('payments / http');
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-
     await waitFor(() => expect(onAdded).toHaveBeenCalled());
     expect(client.addEndpointBackend).toHaveBeenCalled();
   });
 
-  it('warns that a release line owns the Endpoint', () => {
+  it("doesn't warn for a release line of the owning component", async () => {
+    renderDialog(makeEntity('orders'));
+
+    await pick('orders @ next / api');
+    expect(screen.queryByText(/moves orders-api/)).not.toBeInTheDocument();
+  });
+
+  it('warns that another line of the owning component moves a line-owned Endpoint to the component', async () => {
     renderDialog(makeEntity('orders', 'next'));
 
+    await pick('orders / admin');
     expect(
       screen.getByText(
-        'Release line next of component orders owns orders-api endpoint. Adding a backend on another line of orders moves it to the component, and one on another component moves it to project store, so deleting next no longer deletes it.',
+        'Adding orders / admin moves orders-api from release line next of component orders to component orders, so deleting next no longer deletes it.',
       ),
     ).toBeVisible();
   });
 
-  it("doesn't warn for an Endpoint the project owns", () => {
+  it('warns that another component moves a line-owned Endpoint to the project', async () => {
+    renderDialog(makeEntity('orders', 'next'));
+
+    await pick('payments / http');
+    expect(
+      screen.getByText(
+        'Adding payments / http moves orders-api from release line next of component orders to project store, so deleting next no longer deletes it.',
+      ),
+    ).toBeVisible();
+  });
+
+  it("doesn't warn for an Endpoint the project owns", async () => {
     renderDialog();
-    expect(screen.queryByText(/moves it to project/)).not.toBeInTheDocument();
+
+    await pick('payments / http');
+    expect(screen.queryByText(/moves orders-api/)).not.toBeInTheDocument();
   });
 
   it('keeps the dialog open with the error when adding fails', async () => {

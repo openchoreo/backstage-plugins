@@ -13,6 +13,7 @@ import {
   type AllowedEndpointTypeEntry,
   type ComponentEndpointInput,
   type ComponentEndpointSummary,
+  type EndpointFollowResult,
   type EndpointTypeKind,
 } from '@openchoreo/backstage-plugin-common';
 import { CLUSTER_SCOPED_RESOURCE_KINDS } from './OpenChoreoClientApi';
@@ -117,6 +118,7 @@ const API_ENDPOINTS = {
   ENDPOINT_TYPE_SCHEMA: '/endpoint-type-schema',
   CLUSTER_ENDPOINT_TYPE_SCHEMA: '/cluster-endpoint-type-schema',
   COMPONENT_ENDPOINTS: '/component-endpoints',
+  COMPONENT_ENDPOINTS_RETIRE: '/component-endpoints/retire',
   RELEASE_LINE_ENDPOINT_DRAFTS: '/release-line-endpoint-drafts',
   COMPONENT_TRAITS: '/component-traits',
   RELEASE_LINE: '/release-line',
@@ -691,7 +693,16 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
     entity: Entity,
     releaseName: string,
   ): Promise<EndpointReleaseResponse> {
-    const { namespaceName } = extractEndpointEntityMetadata(entity);
+    // Only the namespace is needed, so any OpenChoreo entity in it will do:
+    // the Endpoint's own Deploy tab passes the Endpoint, a component's
+    // release diff passes the component.
+    const namespaceName =
+      entity.metadata.annotations?.[CHOREO_ANNOTATIONS.NAMESPACE];
+    if (!namespaceName) {
+      throw new Error(
+        `Missing required OpenChoreo annotation on entity: ${CHOREO_ANNOTATIONS.NAMESPACE}`,
+      );
+    }
     return this.apiFetch<EndpointReleaseResponse>(
       API_ENDPOINTS.ENDPOINT_RELEASE,
       { params: { namespaceName, releaseName } },
@@ -836,6 +847,8 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
       visibility: string[];
       parameters?: Record<string, unknown>;
       workloadEndpoint?: string;
+      /** Sets `spec.autoDeploy`; left as it is when omitted. */
+      autoDeploy?: boolean;
     },
     releaseLine?: string,
   ): Promise<ComponentEndpointSummary> {
@@ -864,6 +877,27 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
       },
     });
   }
+
+  async retireComponentEndpoint(
+    entity: Entity,
+    endpointName: string,
+    environment?: string,
+    releaseLine?: string,
+  ): Promise<EndpointFollowResult> {
+    return this.apiFetch<EndpointFollowResult>(
+      API_ENDPOINTS.COMPONENT_ENDPOINTS_RETIRE,
+      {
+        method: 'POST',
+        body: {
+          ...componentRefBody(entity),
+          ...releaseLineField(releaseLine),
+          endpointName,
+          ...(environment && { environment }),
+        },
+      },
+    );
+  }
+
   async fetchProjectEnvironmentInfo(
     entity: Entity,
   ): Promise<ProjectEnvironment[]> {

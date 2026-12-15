@@ -7,6 +7,7 @@ import { useNotification } from '../../hooks';
 import {
   useAutoDeploy,
   useAwaitNewRelease,
+  useAwaitEndpointRollout,
   useEnvironmentData,
   useStaleEnvironments,
   useEnvironmentPolling,
@@ -80,6 +81,14 @@ export const Environments = ({
     latestReleaseName,
     hasError: !!componentError,
     refetchAutoDeploy,
+    refetchEnvironments: refetch,
+  });
+
+  // After a UI save that changed the component's own Endpoints, poll the env
+  // list until the first environment binds their new releases.
+  const { beginAwaitingEndpointRollout } = useAwaitEndpointRollout({
+    endpointReleases: environments[0]?.endpointReleases,
+    loaded: !loading,
     refetchEnvironments: refetch,
   });
 
@@ -184,6 +193,7 @@ export const Environments = ({
       componentError,
       awaitingNewRelease,
       beginAwaitingNewRelease,
+      beginAwaitingEndpointRollout,
       selection,
       setSelection,
       renderInvestigateAction: investigateAction,
@@ -210,6 +220,7 @@ export const Environments = ({
       componentError,
       awaitingNewRelease,
       beginAwaitingNewRelease,
+      beginAwaitingEndpointRollout,
       selection,
       investigateAction,
     ],

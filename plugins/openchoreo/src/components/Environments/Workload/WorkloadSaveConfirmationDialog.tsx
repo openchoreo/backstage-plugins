@@ -103,6 +103,8 @@ interface WorkloadSaveConfirmationDialogProps {
   parameterChanges?: Change[];
   /** Changes to the component's own Endpoints. */
   endpointChanges?: Change[];
+  /** Warnings about the Endpoint changes, such as a type change recreating one. */
+  endpointWarnings?: string[];
   /** When true, surface that saving will trigger an auto-deploy. */
   autoDeploy?: boolean;
   /** Env name shown in the auto-deploy warning. Required when autoDeploy is true. */
@@ -120,6 +122,7 @@ export const WorkloadSaveConfirmationDialog: FC<
   traitsState = [],
   parameterChanges = [],
   endpointChanges = [],
+  endpointWarnings = [],
   autoDeploy = false,
   lowestEnvironmentName,
 }) => {
@@ -225,6 +228,15 @@ export const WorkloadSaveConfirmationDialog: FC<
             <Typography className={classes.groupHeader}>
               Endpoint resources
             </Typography>
+            {endpointWarnings.map(warning => (
+              <Alert
+                key={warning}
+                severity="warning"
+                className={classes.autoDeployAlert}
+              >
+                {warning}
+              </Alert>
+            ))}
             <ChangesList
               sections={[{ title: 'Endpoints', changes: endpointChanges }]}
               emptyMessage="No changes"

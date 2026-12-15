@@ -34,13 +34,21 @@ function endpoint(
     projectName?: string;
     parameters?: Record<string, unknown>;
     releaseLine?: string;
+    /** Marked deleted with its workload endpoint. */
+    deleted?: boolean;
   } = {},
 ) {
   const line = overrides.releaseLine;
   const component = overrides.component ?? 'orders';
   const workloadEndpoint = overrides.workloadEndpoint ?? 'api';
   return {
-    metadata: { name, resourceVersion: '7' },
+    metadata: {
+      name,
+      resourceVersion: '7',
+      ...(overrides.deleted && {
+        annotations: { 'openchoreo.dev/deleted': 'true' },
+      }),
+    },
     spec: {
       // The API keeps the owner on orders only while every backend routes to
       // it, so a backend on another component leaves the project the owner.
@@ -187,6 +195,32 @@ describe('EndpointInfoService component Endpoints', () => {
       });
     });
 
+    it('leaves out Endpoints deleted with their workload endpoint', async () => {
+      mockGET.mockImplementation((path: string) =>
+        Promise.resolve(
+          path.endsWith('/endpoints')
+            ? createOkResponse({
+                items: [
+                  endpoint('orders-api'),
+                  endpoint('orders-old', {
+                    workloadEndpoint: 'old',
+                    deleted: true,
+                  }),
+                ],
+              })
+            : createOkResponse({ spec: {} }),
+        ),
+      );
+
+      const result = await service.fetchComponentEndpoints({
+        ...ref,
+        componentTypeKind: 'ComponentType',
+        componentTypeName: 'service',
+      });
+
+      expect(result.endpoints.map(e => e.name)).toEqual(['orders-api']);
+    });
+
     it("keeps the main line's and a release line's Endpoints apart", async () => {
       mockGET.mockImplementation((path: string) =>
         Promise.resolve(
@@ -246,6 +280,16 @@ describe('EndpointInfoService component Endpoints', () => {
         },
       ]);
       expect(mockPOST).not.toHaveBeenCalled();
+    });
+
+    it("doesn't draft a main-line Endpoint deleted with its workload endpoint", async () => {
+      mockGET.mockResolvedValue(
+        createOkResponse({
+          items: [endpoint('orders-api', { deleted: true })],
+        }),
+      );
+
+      expect(await service.fetchReleaseLineEndpointDrafts(lineRef)).toEqual([]);
     });
 
     it('leaves out Endpoints the line already has', async () => {
@@ -336,11 +380,39 @@ describe('EndpointInfoService component Endpoints', () => {
       ]);
     });
 
-    it('fails when both names are taken', async () => {
+    it('numbers the name while deleted Endpoints still hold the others', async () => {
+      mockPOST
+        .mockResolvedValueOnce(createErrorResponse(409, 'exists'))
+        .mockResolvedValueOnce(createErrorResponse(409, 'exists'))
+        .mockResolvedValueOnce(createOkResponse({}));
+
+      await expect(service.createComponentEndpoint(request)).resolves.toEqual({
+        name: 'orders-api-2',
+      });
+    });
+
+    it('keeps a numbered name within 63 characters', async () => {
+      mockPOST
+        .mockResolvedValueOnce(createErrorResponse(409, 'exists'))
+        .mockResolvedValueOnce(createErrorResponse(409, 'exists'))
+        .mockResolvedValueOnce(createOkResponse({}));
+
+      const { name } = await service.createComponentEndpoint({
+        ...request,
+        workloadEndpoint: 'a'.repeat(60),
+      });
+
+      expect(name.length).toBeLessThanOrEqual(63);
+      expect(name).toMatch(/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/);
+      const tried = mockPOST.mock.calls.map(c => c[1].body.metadata.name);
+      expect(new Set(tried).size).toBe(3);
+    });
+
+    it('fails when every name is taken', async () => {
       mockPOST.mockResolvedValue(createErrorResponse(409, 'exists'));
 
       await expect(service.createComponentEndpoint(request)).rejects.toThrow();
-      expect(mockPOST).toHaveBeenCalledTimes(2);
+      expect(mockPOST).toHaveBeenCalledTimes(10);
     });
   });
 

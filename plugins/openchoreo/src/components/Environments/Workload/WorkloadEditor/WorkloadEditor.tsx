@@ -41,6 +41,7 @@ import type { ComponentEndpointsState } from '../hooks/useComponentEndpoints';
 import {
   currentEndpointName,
   endpointCards,
+  secondaryOriginals,
   newWorkloadEndpointName,
 } from '../componentEndpointDrafts';
 import {
@@ -934,15 +935,26 @@ export function WorkloadEditor({
 
   // --- Inner nav items with counts ---
 
-  // The Endpoints tab's count follows what it lists.
-  const endpointCount = Object.keys(
-    endpointCards(
-      formData.endpoints || {},
-      componentEndpoints?.mode,
-      componentEndpoints?.deprecatedRows,
-      componentEndpoints?.choices,
-    ),
-  ).length;
+  // The Endpoints tab's count follows what it lists: a card per workload
+  // endpoint, and one more for each further Endpoint on one.
+  const listedEndpoints = endpointCards(
+    formData.endpoints || {},
+    componentEndpoints?.mode,
+    componentEndpoints?.deprecatedRows,
+    componentEndpoints?.choices,
+  );
+  const sharedCount =
+    componentEndpoints?.mode === 'endpoints'
+      ? [
+          ...secondaryOriginals(
+            componentEndpoints.originals,
+            componentEndpoints.renames,
+          ).entries(),
+        ]
+          .filter(([name]) => listedEndpoints[name])
+          .reduce((sum, [, list]) => sum + list.length, 0)
+      : 0;
+  const endpointCount = Object.keys(listedEndpoints).length + sharedCount;
   const dependencyCount =
     (formData.dependencies?.endpoints || []).length +
     (formData.dependencies?.resources || []).length;

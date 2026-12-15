@@ -19,24 +19,10 @@ import {
   endpointTypeLabel,
   type SchemaState,
 } from './EndpointExposure';
-import {
-  currentEndpointName,
-  primaryOriginals,
-  rowEndpointType,
-} from '../componentEndpointDrafts';
+import { primaryOriginals, rowEndpointType } from '../componentEndpointDrafts';
 import type { ComponentEndpointsState } from '../hooks/useComponentEndpoints';
 
 const useStyles = makeStyles(theme => ({
-  heading: {
-    fontSize: '0.8125rem',
-    fontWeight: 600,
-    color: theme.palette.text.secondary,
-    marginBottom: theme.spacing(1),
-  },
-  item: {
-    fontSize: '0.8125rem',
-    color: theme.palette.text.secondary,
-  },
   typeLabel: {
     fontSize: '0.75rem',
     fontWeight: 500,
@@ -65,7 +51,7 @@ const useStyles = makeStyles(theme => ({
 }));
 
 /** An existing Endpoint's Ready state, as the card shows it. */
-function readiness(original: ComponentEndpointSummary): string {
+export function readiness(original: ComponentEndpointSummary): string {
   if (!original.ready) return 'Pending';
   if (original.ready.status === 'True') return 'Ready';
   return original.ready.reason
@@ -152,7 +138,7 @@ export interface ComponentEndpointExposureProps {
 }
 
 /** A read-only line of an Endpoint's parameters, e.g. `path: /orders`. */
-function parameterSummary(parameters: Record<string, unknown>): string {
+export function parameterSummary(parameters: Record<string, unknown>): string {
   return Object.entries(parameters)
     .filter(([, v]) => v !== undefined && v !== null && typeof v !== 'object')
     .map(([k, v]) => `${k}: ${String(v)}`)
@@ -163,8 +149,7 @@ function parameterSummary(parameters: Record<string, unknown>): string {
  * The Endpoint part of an endpoint's card in the Endpoints form, under its
  * fields. While editing, the chosen type's parameters; otherwise a summary
  * of how the card is exposed: the Endpoint type, the Endpoint with its
- * Ready state, and the parameters. A project-only card shows nothing,
- * unless its Endpoint is deleted on save.
+ * Ready state, and the parameters. A card without a visibility shows nothing.
  */
 export const ComponentEndpointExposure = ({
   workloadEndpoint,
@@ -215,13 +200,9 @@ export const ComponentEndpointExposure = ({
 
   const exposed =
     endpointVisibilities(endpoint).length > 0 && typeKey !== NO_ENDPOINT;
-  if (!exposed) {
-    return original ? (
-      <Typography className={classes.summary}>
-        Endpoint {original.name} is deleted on save.
-      </Typography>
-    ) : null;
-  }
+  // A card needs a visibility to be applied, and saving never deletes an
+  // Endpoint for lacking one.
+  if (!exposed) return null;
   const parameters = parameterSummary(choice?.parameters ?? {});
   return (
     <Typography className={classes.summary}>
@@ -232,45 +213,5 @@ export const ComponentEndpointExposure = ({
       {original && ` · Endpoint ${original.name} · ${readiness(original)}`}
       {parameters && ` · ${parameters}`}
     </Typography>
-  );
-};
-
-/**
- * The component's Endpoints that no row shows: those whose workload endpoint
- * was removed (deleted on save) and any further Endpoints of one workload
- * endpoint, which this page leaves as they are.
- */
-export const DetachedComponentEndpoints = ({
-  workloadEndpoints,
-  state,
-}: {
-  workloadEndpoints: Record<string, ExposableEndpoint>;
-  state: ComponentEndpointsState;
-}) => {
-  const classes = useStyles();
-  // Only the Endpoints form lists or changes the component's Endpoints.
-  if (state.mode !== 'endpoints') return null;
-  const primary = primaryOriginals(state.originals, state.renames);
-  const detached = state.originals.filter(original => {
-    const name = currentEndpointName(original, state.renames);
-    return !workloadEndpoints[name] || primary.get(name) !== original;
-  });
-  if (detached.length === 0) return null;
-  return (
-    <Box mt={3}>
-      <Typography className={classes.heading}>Other Endpoints</Typography>
-      {detached.map(original => {
-        const name = currentEndpointName(original, state.renames);
-        return (
-          <Typography key={original.name} className={classes.item}>
-            {original.name} ({original.typeName},{' '}
-            {original.visibility.join(', ')}) —{' '}
-            {workloadEndpoints[name]
-              ? `also exposes ${name}; this page leaves it as it is`
-              : `its workload endpoint ${name} was removed, so it is deleted on save`}
-          </Typography>
-        );
-      })}
-    </Box>
   );
 };
