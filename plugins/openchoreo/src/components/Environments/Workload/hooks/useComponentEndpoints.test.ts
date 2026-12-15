@@ -92,7 +92,15 @@ describe('useComponentEndpoints on a release line', () => {
         type: endpointTypeKey(unmanagedHttp),
       });
     });
-    await act(() => result.current.apply(endpoints, true, 'development'));
+    let applied: Awaited<ReturnType<typeof result.current.apply>> | undefined;
+    await act(async () => {
+      applied = await result.current.apply(endpoints, true, 'development');
+    });
+    // The deploy view waits for the new releases of these two.
+    expect(applied?.changedEndpoints).toEqual([
+      'orders-next-api',
+      'orders-next-admin',
+    ]);
 
     // old's Endpoint is deleted with its workload endpoint: unbound in
     // development, where the release without it goes now, and left to leave
@@ -141,11 +149,11 @@ describe('useComponentEndpoints on a release line', () => {
 
     let warnings: string[] = [];
     await act(async () => {
-      warnings = await result.current.apply(
+      ({ warnings } = await result.current.apply(
         { api: { protocol: 'HTTP', visibility: ['external'] } },
         true,
         'development',
-      );
+      ));
     });
 
     expect(warnings).toEqual([
@@ -179,11 +187,11 @@ describe('useComponentEndpoints on a release line', () => {
 
     let warnings: string[] | undefined;
     await act(async () => {
-      warnings = await result.current.apply(
+      ({ warnings } = await result.current.apply(
         { api: { protocol: 'HTTP', visibility: ['external'] } },
         true,
         'development',
-      );
+      ));
     });
 
     expect(warnings).toEqual([]);

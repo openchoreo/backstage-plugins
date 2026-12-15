@@ -62,6 +62,15 @@ describe('isAlreadyPromoted', () => {
     expect(isAlreadyPromoted(dev, 'Staging', [dev, staging])).toBe(true);
   });
 
+  it("is not promoted when the Endpoint releases couldn't be read", () => {
+    const dev = { ...env('Development', 'r2'), endpointReleasesUnknown: true };
+    const staging = {
+      ...env('Staging', 'r2'),
+      endpointReleasesUnknown: true,
+    };
+    expect(isAlreadyPromoted(dev, 'Staging', [dev, staging])).toBe(false);
+  });
+
   it('is not promoted when the target has no release yet', () => {
     const dev = env('Development', 'r2');
     const staging = env('Staging');

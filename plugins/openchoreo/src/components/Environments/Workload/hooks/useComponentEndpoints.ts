@@ -85,15 +85,24 @@ export interface ComponentEndpointsState {
    * names the Endpoint that failed. `firstEnvironment` is where an
    * auto-deploying component's new release goes: an Endpoint deleted with
    * its workload endpoint is unbound there now, and elsewhere when that
-   * release is promoted. Resolves with a warning for each such Endpoint
-   * whose cleanup failed: it's deleted all the same, and the component's
-   * next deploy or promotion retries the cleanup.
+   * release is promoted. Resolves with the Endpoints it created or updated,
+   * whose new releases the deploy view waits for, and a warning for each
+   * deleted Endpoint whose cleanup failed: it's deleted all the same, and
+   * the component's next deploy or promotion retries the cleanup.
    */
   apply: (
     endpoints: Record<string, ExposableEndpoint>,
     autoDeploy: boolean,
     firstEnvironment?: string,
-  ) => Promise<string[]>;
+  ) => Promise<AppliedEndpointChanges>;
+}
+
+/** What saving the planned Endpoint calls did. */
+export interface AppliedEndpointChanges {
+  /** The Endpoints created or updated, which get a new release. */
+  changedEndpoints: string[];
+  /** Deleted Endpoints whose cleanup failed, as messages. */
+  warnings: string[];
 }
 
 const EMPTY: AllowedEndpointTypeEntry[] = [];
@@ -295,6 +304,7 @@ export function useComponentEndpoints(
         secondaries,
       });
       const warnings: string[] = [];
+      const changedEndpoints: string[] = [];
       for (const change of changes) {
         const label =
           change.op === 'create'
@@ -344,6 +354,7 @@ export function useComponentEndpoints(
             setOriginals(prev =>
               prev.map(o => (o === change.original ? saved : o)),
             );
+            changedEndpoints.push(change.original.name);
           } else {
             const { kind, name: typeName } = parseEndpointTypeKey(
               change.typeKey,
@@ -360,6 +371,7 @@ export function useComponentEndpoints(
               },
               releaseLine,
             );
+            changedEndpoints.push(name);
             setOriginals(prev => [
               ...prev,
               {
@@ -388,7 +400,7 @@ export function useComponentEndpoints(
         }
       }
       setRenames({});
-      return warnings;
+      return { changedEndpoints, warnings };
     },
     [
       client,

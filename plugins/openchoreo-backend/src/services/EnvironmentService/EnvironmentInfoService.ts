@@ -2304,9 +2304,17 @@ export class EnvironmentInfoService implements EnvironmentService {
         (error.name === 'NotAllowedError' ||
           error.name === 'AuthenticationError');
       const message = `Could not read the Endpoints of component ${request.componentName}; showing ReleaseBinding URLs: ${error}`;
-      if (forbidden) this.logger.debug(message);
-      else this.logger.warn(message);
-      return environments;
+      if (forbidden) {
+        // A user who can't read Endpoints never sees their releases: that's
+        // not a failure to flag on every environment.
+        this.logger.debug(message);
+        return environments;
+      }
+      this.logger.warn(message);
+      return environments.map(env => ({
+        ...env,
+        endpointReleasesUnknown: true,
+      }));
     }
   }
 

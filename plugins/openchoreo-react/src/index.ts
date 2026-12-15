@@ -285,6 +285,7 @@ export {
   type UseFileVarEditBufferResult,
 } from './hooks/useFileVarEditBuffer';
 export {
+  isEndpointValid,
   useEndpointEditBuffer,
   type UseEndpointEditBufferOptions,
   type UseEndpointEditBufferResult,

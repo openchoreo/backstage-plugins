@@ -80,6 +80,12 @@ export interface Environment {
    * environment; absent when there are none.
    */
   deletedEndpoints?: string[];
+  /**
+   * Set when the component's Endpoints or their bindings couldn't be read
+   * (other than for lack of permission): `endpointReleases` is then unknown
+   * rather than empty, so the environment isn't taken as caught up.
+   */
+  endpointReleasesUnknown?: boolean;
   promotionTargets?: {
     name: string;
     resourceName?: string;

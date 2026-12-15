@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { ComponentReleaseDiffDialog } from './ComponentReleaseDiffDialog';
 
 const fetchComponentRelease = jest.fn();
@@ -140,6 +140,69 @@ describe('ComponentReleaseDiffDialog', () => {
       'endpointType: ClusterEndpointType/grpc',
     );
     expect(screen.getByText(/Not deployed in/)).toBeInTheDocument();
+  });
+
+  it('ignores a late response for a release no longer compared', async () => {
+    // g1 has template v1; g2 and g3 have v2. g1 answers last.
+    let answerG1: (value: unknown) => void = () => {};
+    fetchEndpointRelease.mockImplementation((_e, name: string) =>
+      name === 'g1'
+        ? new Promise(resolve => {
+            answerG1 = resolve;
+          })
+        : Promise.resolve(endpointRelease(['project'], { v: 2 })),
+    );
+    const dialog = (fromRelease: string) => (
+      <ComponentReleaseDiffDialog
+        open
+        onClose={() => {}}
+        environmentName="Staging"
+        releaseName="tp-grpc-1"
+        upstreamEnvName="Development"
+        upstreamReleaseName="tp-grpc-1"
+        endpointDiffs={[{ name: 'tp-grpc-grpc', fromRelease, toRelease: 'g3' }]}
+      />
+    );
+    const { rerender } = render(dialog('g1'));
+    rerender(dialog('g2'));
+    expect(
+      await screen.findByText(
+        "The Endpoint's own fields are the same in both releases.",
+      ),
+    ).toBeInTheDocument();
+
+    await act(async () => {
+      answerG1(endpointRelease(['project'], { v: 1 }));
+    });
+
+    expect(screen.queryByText(/template changed/)).toBeNull();
+  });
+
+  it('shows a deleted Endpoint the promotion removes', async () => {
+    fetchEndpointRelease.mockResolvedValue(
+      endpointRelease(['external'], { v: 1 }),
+    );
+    render(
+      <ComponentReleaseDiffDialog
+        open
+        onClose={() => {}}
+        environmentName="Staging"
+        releaseName="tp-grpc-1"
+        upstreamEnvName="Development"
+        upstreamReleaseName="tp-grpc-1"
+        endpointDiffs={[
+          { name: 'tp-grpc-admin', fromRelease: 'a1', removed: true },
+        ]}
+      />,
+    );
+
+    expect(await screen.findByTestId('yaml-view')).toHaveTextContent(
+      'external',
+    );
+    expect(
+      screen.getByText(/the promotion removes it from there/),
+    ).toBeInTheDocument();
+    expect(fetchEndpointRelease).toHaveBeenCalledTimes(1);
   });
 
   it('still diffs two different component releases', async () => {

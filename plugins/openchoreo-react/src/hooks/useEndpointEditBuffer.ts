@@ -69,14 +69,20 @@ function isEndpointEmpty(
 }
 
 /**
- * Check if an endpoint is valid (all required fields filled)
+ * Check if an endpoint is valid: it has a protocol, a port the Workload API
+ * takes (1 to 65535), and the schema gRPC requires.
  */
-function isEndpointValid(
+export function isEndpointValid(
   endpoint: WorkloadEndpoint | undefined | null,
 ): boolean {
   if (!endpoint) return false;
   const protocol = endpointProtocol(endpoint);
-  if (!protocol || endpoint.port === undefined || endpoint.port <= 0)
+  if (
+    !protocol ||
+    endpoint.port === undefined ||
+    endpoint.port <= 0 ||
+    endpoint.port > 65535
+  )
     return false;
   if (protocol === 'gRPC' && !endpoint.schema?.content?.trim()) return false;
   return true;

@@ -28,6 +28,12 @@ export function isAlreadyPromoted(
     return false;
   }
 
+  // Endpoint releases that couldn't be read aren't known to match: keep the
+  // promotion available rather than call it done.
+  if (sourceEnv.endpointReleasesUnknown || targetEnv.endpointReleasesUnknown) {
+    return false;
+  }
+
   return (
     endpointReleaseChanges(
       sourceEnv.endpointReleases,

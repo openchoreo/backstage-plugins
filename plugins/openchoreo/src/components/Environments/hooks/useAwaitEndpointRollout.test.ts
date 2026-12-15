@@ -1,7 +1,7 @@
 import { renderHook, act } from '@testing-library/react';
 import { useAwaitEndpointRollout } from './useAwaitEndpointRollout';
 
-type Props = { endpointReleases?: Record<string, string> };
+type Props = { endpointReleases?: Record<string, string>; loaded?: boolean };
 
 describe('useAwaitEndpointRollout', () => {
   beforeEach(() => {
@@ -18,6 +18,7 @@ describe('useAwaitEndpointRollout', () => {
       (props: Props) =>
         useAwaitEndpointRollout({
           endpointReleases: props.endpointReleases,
+          loaded: props.loaded ?? true,
           refetchEnvironments,
         }),
       { initialProps },
@@ -99,6 +100,7 @@ describe('useAwaitEndpointRollout', () => {
       (props: Changing) =>
         useAwaitEndpointRollout({
           endpointReleases: props.endpointReleases,
+          loaded: true,
           refetchEnvironments: props.refetchEnvironments,
         }),
       {
@@ -129,5 +131,58 @@ describe('useAwaitEndpointRollout', () => {
       jest.advanceTimersByTime(10000);
     });
     expect(calls).toHaveLength(polled);
+  });
+
+  it('keeps polling until every Endpoint the save changed has a new release', () => {
+    const { result, rerender } = setup({
+      endpointReleases: { a: 'a1', b: 'b1', gone: 'x1' },
+    });
+
+    act(() => result.current.beginAwaitingEndpointRollout(['a', 'b']));
+    // The removed Endpoint leaves at once, and a rolls out before b.
+    rerender({ endpointReleases: { a: 'a2', b: 'b1' } });
+    expect(result.current.awaitingEndpointRollout).toBe(true);
+
+    rerender({ endpointReleases: { a: 'a2', b: 'b2' } });
+    expect(result.current.awaitingEndpointRollout).toBe(false);
+  });
+
+  it('waits for an Endpoint the save created to be bound', () => {
+    const { result, rerender } = setup({ endpointReleases: { a: 'a1' } });
+
+    act(() => result.current.beginAwaitingEndpointRollout(['new']));
+    rerender({ endpointReleases: { a: 'a1' } });
+    expect(result.current.awaitingEndpointRollout).toBe(true);
+
+    rerender({ endpointReleases: { a: 'a1', new: 'n1' } });
+    expect(result.current.awaitingEndpointRollout).toBe(false);
+  });
+
+  it('takes the first releases to load as the baseline when the save came first', () => {
+    const { result, rerender } = setup({
+      endpointReleases: undefined,
+      loaded: false,
+    });
+
+    act(() => result.current.beginAwaitingEndpointRollout(['a']));
+    // The old bindings load: that's the baseline, not a rollout.
+    rerender({ endpointReleases: { a: 'a1' }, loaded: true });
+    expect(result.current.awaitingEndpointRollout).toBe(true);
+
+    rerender({ endpointReleases: { a: 'a2' }, loaded: true });
+    expect(result.current.awaitingEndpointRollout).toBe(false);
+  });
+
+  it('does not wait when the save changed no Endpoint that gets a release', () => {
+    const { result, refetchEnvironments } = setup({
+      endpointReleases: { a: 'a1' },
+    });
+
+    act(() => result.current.beginAwaitingEndpointRollout([]));
+    act(() => {
+      jest.advanceTimersByTime(4000);
+    });
+    expect(result.current.awaitingEndpointRollout).toBe(false);
+    expect(refetchEnvironments).not.toHaveBeenCalled();
   });
 });

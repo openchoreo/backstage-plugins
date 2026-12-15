@@ -702,13 +702,15 @@ export const WorkloadConfigPage = ({
       }
 
       let cleanupWarnings: string[] = [];
+      let changedEndpoints: string[] | undefined;
       if (hasEndpointChanges) {
-        cleanupWarnings =
-          (await componentEndpoints.apply(
-            workloadResource.spec?.endpoints ?? {},
-            !!autoDeployEnabled,
-            lowestEnvironment,
-          )) ?? [];
+        const applied = await componentEndpoints.apply(
+          workloadResource.spec?.endpoints ?? {},
+          !!autoDeployEnabled,
+          lowestEnvironment,
+        );
+        cleanupWarnings = applied?.warnings ?? [];
+        changedEndpoints = applied?.changedEndpoints;
         // A visibility change shows on the workload rows but is saved on the
         // Endpoint, so the workload wasn't saved above. The form is now saved
         // as it is: make it the baseline, or the page would still report
@@ -722,7 +724,7 @@ export const WorkloadConfigPage = ({
       // The Endpoints' new releases are cut and deployed asynchronously, and
       // the component's binding doesn't change, so nothing else would make the
       // deploy view pick them up without a reload.
-      if (hasEndpointChanges) beginAwaitingEndpointRollout();
+      if (hasEndpointChanges) beginAwaitingEndpointRollout(changedEndpoints);
       // The save went through, but an Endpoint's cleanup didn't: stay on the
       // page so the warning is seen, rather than navigating away from it.
       const stay = cleanupWarnings.length > 0;

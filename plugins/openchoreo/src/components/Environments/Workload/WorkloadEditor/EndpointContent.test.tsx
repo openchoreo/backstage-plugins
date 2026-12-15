@@ -9,8 +9,9 @@ const mockStartNew = jest.fn();
 /** The row being edited and its buffered name, for the name checks. */
 let mockEditing: { row: string; name: string } | null = null;
 
+const mockSetEditingSection = jest.fn();
 jest.mock('../WorkloadContext', () => ({
-  useWorkloadContext: () => ({ setEditingSection: jest.fn() }),
+  useWorkloadContext: () => ({ setEditingSection: mockSetEditingSection }),
 }));
 
 // The list stub shows which form is rendered: the Endpoints form passes
@@ -87,9 +88,15 @@ jest.mock('@openchoreo/backstage-plugin-react', () => ({
 
 jest.mock('./SharedEndpointCard', () => ({
   SharedEndpointCard: (props: any) => (
-    <span>
-      shared card {props.original.name} on {props.workloadEndpoint}
-    </span>
+    <>
+      <span>
+        shared card {props.original.name} on {props.workloadEndpoint}
+      </span>
+      <span>
+        shared protocols {props.original.name}:{' '}
+        {props.protocolOptions?.join(',') ?? 'any'}
+      </span>
+    </>
   ),
 }));
 
@@ -162,7 +169,7 @@ const handlers = {
 };
 
 function renderContent(componentEndpoints?: ComponentEndpointsState) {
-  render(
+  return render(
     <EntityProvider entity={mockComponentEntity()}>
       <EndpointContent
         endpoints={{
@@ -236,6 +243,52 @@ describe('EndpointContent', () => {
       fireEvent.click(screen.getByRole('button', { name: 'remove api' }));
       expect(handlers.onRemoveEndpoint).toHaveBeenCalledWith('api');
     });
+  });
+
+  it('stops reporting the section as edited when it unmounts mid-edit', () => {
+    mockEditing = { row: 'api', name: 'api' };
+    mockSetEditingSection.mockClear();
+    const { unmount } = renderContent(state());
+    expect(mockSetEditingSection).toHaveBeenLastCalledWith('endpoints', true);
+
+    unmount();
+
+    expect(mockSetEditingSection).toHaveBeenLastCalledWith('endpoints', false);
+  });
+
+  it('offers only its current protocol when its Endpoint types share none', () => {
+    // api's type is no longer allowed, so it carries no protocol in common.
+    renderContent(
+      state({
+        allowedEndpoints: [grpcRoute],
+        choices: { api: { type: 'ClusterEndpointType/http-route' } },
+        originals: [
+          {
+            name: 'orders-api',
+            workloadEndpoint: 'api',
+            typeKind: 'ClusterEndpointType',
+            typeName: 'http-route',
+            visibility: ['external'],
+            parameters: {},
+            autoDeploy: true,
+          },
+          {
+            name: 'orders-api-mesh',
+            workloadEndpoint: 'api',
+            typeKind: 'ClusterEndpointType',
+            typeName: 'http-route',
+            visibility: ['project'],
+            parameters: {},
+            autoDeploy: true,
+          },
+        ],
+      }),
+    );
+
+    expect(screen.getByText('protocols api: HTTP')).toBeInTheDocument();
+    expect(
+      screen.getByText('shared protocols orders-api-mesh: HTTP'),
+    ).toBeInTheDocument();
   });
 
   it('accepts a new name, or the name the row already has', () => {

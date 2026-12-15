@@ -6,7 +6,10 @@ import type {
   ComponentEndpointSummary,
   WorkloadEndpoint,
 } from '@openchoreo/backstage-plugin-common';
-import { EndpointEditor } from '@openchoreo/backstage-plugin-react';
+import {
+  EndpointEditor,
+  isEndpointValid,
+} from '@openchoreo/backstage-plugin-react';
 import {
   fallbackTypeDescription,
   type EndpointTypeDetails,
@@ -146,10 +149,12 @@ export const SharedEndpointCard = ({
     shownEdit.visibility.length === 0
       ? 'Select at least one visibility.'
       : undefined;
+  // The same field rules as the primary card's editor: a port in range,
+  // and a schema for gRPC.
   const valid =
     !!draft &&
     draft.name.trim() !== '' &&
-    !!draft.row.port &&
+    isEndpointValid(draft.row) &&
     !nameError &&
     !visibilityError;
 

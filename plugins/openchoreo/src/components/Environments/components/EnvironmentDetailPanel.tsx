@@ -516,6 +516,12 @@ export const EnvironmentDetailPanel = ({
                       )}
                   </Box>
                 )}
+                {environment.endpointReleasesUnknown && (
+                  <Typography variant="caption" color="textSecondary">
+                    Couldn't read this component's Endpoints, so changes to them
+                    alone may not show here. Refresh to try again.
+                  </Typography>
+                )}
                 {activeIncidentCount !== undefined &&
                   activeIncidentCount > 0 && (
                     <IncidentsBanner

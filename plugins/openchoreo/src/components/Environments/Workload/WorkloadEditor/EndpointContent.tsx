@@ -5,6 +5,7 @@ import { useEntity } from '@backstage/plugin-catalog-react';
 import {
   CHOREO_ANNOTATIONS,
   NO_ENDPOINT,
+  endpointProtocol,
   endpointTypeOptions,
   endpointTypeProtocols,
   protocolForEndpointType,
@@ -85,6 +86,20 @@ function sharedProtocols(
   );
 }
 
+/**
+ * The protocols an exposed card offers: those all its Endpoint types carry.
+ * When they carry none in common, as when one of the types is no longer
+ * allowed, only the protocol it has now is offered, rather than every
+ * protocol, so it can't be switched to one its Endpoints can't route.
+ */
+function protocolChoices(
+  shared: string[],
+  current: string | undefined,
+): string[] | undefined {
+  if (shared.length > 0) return shared;
+  return current ? [current] : undefined;
+}
+
 export const EndpointContent: FC<EndpointContentProps> = ({
   endpoints,
   onEndpointReplace,
@@ -147,6 +162,12 @@ export const EndpointContent: FC<EndpointContentProps> = ({
   useEffect(() => {
     setEditingSection('endpoints', anyCardEditing);
   }, [anyCardEditing, setEditingSection]);
+  // Switching to another tab unmounts this one, and its draft with it: stop
+  // reporting it as being edited, or saving would stay disabled.
+  useEffect(
+    () => () => setEditingSection('endpoints', false),
+    [setEditingSection],
+  );
 
   const endpointsForm =
     componentEndpoints?.mode === 'endpoints' ? componentEndpoints : undefined;
@@ -274,7 +295,9 @@ export const EndpointContent: FC<EndpointContentProps> = ({
               details={typeDetails}
             />
           ) : undefined,
-        protocolOptions: protocols.length > 0 ? protocols : undefined,
+        protocolOptions: exposed
+          ? protocolChoices(protocols, endpointProtocol(endpoint))
+          : undefined,
         visibilityDisabledReason: exposed
           ? undefined
           : 'This endpoint has no Endpoint type, so it stays within the project. To expose an endpoint beyond it, add one with an Endpoint type.',
@@ -353,7 +376,7 @@ export const EndpointContent: FC<EndpointContentProps> = ({
           allowedEndpoints={endpointsForm.allowedEndpoints}
           schemas={schemas}
           details={typeDetails}
-          protocolOptions={protocols.length > 0 ? protocols : undefined}
+          protocolOptions={protocolChoices(protocols, endpointProtocol(row))}
           isNameTaken={name =>
             Object.prototype.hasOwnProperty.call(endpoints, name)
           }

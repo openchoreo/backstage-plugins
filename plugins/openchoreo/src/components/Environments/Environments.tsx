@@ -88,6 +88,7 @@ export const Environments = ({
   // list until the first environment binds their new releases.
   const { beginAwaitingEndpointRollout } = useAwaitEndpointRollout({
     endpointReleases: environments[0]?.endpointReleases,
+    loaded: !loading,
     refetchEnvironments: refetch,
   });
 

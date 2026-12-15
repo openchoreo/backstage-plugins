@@ -17,6 +17,7 @@ import {
   isLegacyEndpointsComponentType,
   isSameReleaseLine,
   releaseLineEndpointInputs,
+  toDnsLabel,
   toStoredReleaseLine,
   type APIResponse,
   type AllowedEndpointTypeEntry,
@@ -327,8 +328,9 @@ export class EndpointInfoService {
     ];
     // An Endpoint deleted with its workload endpoint keeps its name until it
     // has left every environment, so a new one for a workload endpoint of the
-    // same name may need a numbered name.
-    for (let n = 2; n <= 9; n++) names.push(`${names[0]}-${n}`);
+    // same name may need a numbered name. It's capped like the others: a
+    // name already at the 63-character limit is shortened to fit the suffix.
+    for (let n = 2; n <= 9; n++) names.push(toDnsLabel(`${names[0]}-${n}`));
     for (const [i, name] of names.entries()) {
       const { error, response } = await client.POST(
         '/api/v1/namespaces/{namespaceName}/endpoints',

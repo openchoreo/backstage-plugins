@@ -40,19 +40,32 @@ export interface ComponentReleaseDiffDialogProps {
 
 type PreviewMode = 'same' | 'diff' | 'source-only' | 'target-only' | 'empty';
 
-/** One side's release manifest, fetched when the dialog opens. */
+/**
+ * One side's release manifest, fetched when the dialog opens: the release as
+ * fetched (`raw`) and the part of it `shown` as YAML. Both are cleared when
+ * the release changes and set only by the latest fetch, so a slow response
+ * for a release no longer compared never shows.
+ */
 function useReleaseYaml(
   open: boolean,
   fetchRelease: (name: string) => Promise<unknown>,
   releaseName: string | undefined,
   describe: string,
-): { yaml: string | null; error: string | null; loading: boolean } {
+  shown: (release: Record<string, unknown>) => unknown = release => release,
+): {
+  yaml: string | null;
+  raw: Record<string, unknown> | null;
+  error: string | null;
+  loading: boolean;
+} {
   const [yaml, setYaml] = useState<string | null>(null);
+  const [raw, setRaw] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     setYaml(null);
+    setRaw(null);
     setError(null);
     if (!open || !releaseName) {
       setLoading(false);
@@ -67,7 +80,9 @@ function useReleaseYaml(
           setError(`Couldn't fetch ${describe}.`);
           return;
         }
-        setYaml(YAML.stringify(value));
+        const release = value as Record<string, unknown>;
+        setRaw(release);
+        setYaml(YAML.stringify(shown(release)));
       })
       .catch(e => {
         if (!cancelled) setError(e?.message ?? `Couldn't fetch ${describe}.`);
@@ -78,11 +93,12 @@ function useReleaseYaml(
     return () => {
       cancelled = true;
     };
-    // fetchRelease is recreated per render; the release name drives the fetch.
+    // fetchRelease and shown are recreated per render; the release name
+    // drives the fetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, releaseName, describe]);
 
-  return { yaml, error, loading };
+  return { yaml, raw, error, loading };
 }
 
 /**
@@ -105,32 +121,26 @@ const EndpointDiffSection = ({
 }) => {
   const api = useApi(openChoreoClientApiRef);
   const { entity } = useEntity();
-  const [releases, setReleases] = useState<{
-    from?: Record<string, unknown>;
-    to?: Record<string, unknown>;
-  }>({});
-  const fetchEndpointRelease = (which: 'from' | 'to') => (name: string) =>
-    api.fetchEndpointRelease(entity, name).then(res => {
-      if (!res?.success || !res.data) return undefined;
-      setReleases(prev => ({ ...prev, [which]: res.data }));
-      return endpointOwnFields(res.data);
-    });
+  const fetchEndpointRelease = (name: string) =>
+    api
+      .fetchEndpointRelease(entity, name)
+      .then(res => (res?.success && res.data ? res.data : undefined));
   const from = useReleaseYaml(
     open,
-    fetchEndpointRelease('from'),
+    fetchEndpointRelease,
     change.fromRelease,
     `${environmentName}'s release of ${change.name}`,
+    endpointOwnFields,
   );
   const to = useReleaseYaml(
     open,
-    fetchEndpointRelease('to'),
+    fetchEndpointRelease,
     change.toRelease,
     `${upstreamEnvName}'s release of ${change.name}`,
+    endpointOwnFields,
   );
   const templateChanged =
-    !!releases.from &&
-    !!releases.to &&
-    endpointTypeTemplateChanged(releases.from, releases.to);
+    !!from.raw && !!to.raw && endpointTypeTemplateChanged(from.raw, to.raw);
   const ownFieldsSame = !!from.yaml && from.yaml === to.yaml;
 
   return (
@@ -146,8 +156,8 @@ const EndpointDiffSection = ({
       )}
       {templateChanged && (
         <Typography variant="body2" color="textSecondary" gutterBottom>
-          The {endpointTypeLabel(releases.to)} template changed between these
-          releases.
+          The {endpointTypeLabel(to.raw ?? undefined)} template changed between
+          these releases.
         </Typography>
       )}
       {ownFieldsSame && (

@@ -391,6 +391,23 @@ describe('EndpointInfoService component Endpoints', () => {
       });
     });
 
+    it('keeps a numbered name within 63 characters', async () => {
+      mockPOST
+        .mockResolvedValueOnce(createErrorResponse(409, 'exists'))
+        .mockResolvedValueOnce(createErrorResponse(409, 'exists'))
+        .mockResolvedValueOnce(createOkResponse({}));
+
+      const { name } = await service.createComponentEndpoint({
+        ...request,
+        workloadEndpoint: 'a'.repeat(60),
+      });
+
+      expect(name.length).toBeLessThanOrEqual(63);
+      expect(name).toMatch(/^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/);
+      const tried = mockPOST.mock.calls.map(c => c[1].body.metadata.name);
+      expect(new Set(tried).size).toBe(3);
+    });
+
     it('fails when every name is taken', async () => {
       mockPOST.mockResolvedValue(createErrorResponse(409, 'exists'));
 
