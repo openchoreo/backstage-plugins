@@ -82,4 +82,52 @@ describe('useAwaitEndpointRollout', () => {
     });
     expect(refetchEnvironments).toHaveBeenCalledTimes(calls);
   });
+
+  it('gives up 30s after the wait began even when the refetch callback changes on every render', () => {
+    // As the query's refetch wrapper does: each poll re-renders the caller
+    // with a new function.
+    type Changing = Props & { refetchEnvironments: () => void };
+    const calls: number[] = [];
+    let next = 0;
+    const fresh = () => {
+      const id = next++;
+      return () => {
+        calls.push(id);
+      };
+    };
+    const { result, rerender } = renderHook(
+      (props: Changing) =>
+        useAwaitEndpointRollout({
+          endpointReleases: props.endpointReleases,
+          refetchEnvironments: props.refetchEnvironments,
+        }),
+      {
+        initialProps: {
+          endpointReleases: { 'tp-grpc-grpc': 'g1' },
+          refetchEnvironments: fresh(),
+        },
+      },
+    );
+
+    act(() => result.current.beginAwaitingEndpointRollout());
+    for (let elapsed = 0; elapsed < 30000; elapsed += 2000) {
+      act(() => {
+        jest.advanceTimersByTime(2000);
+      });
+      rerender({
+        endpointReleases: { 'tp-grpc-grpc': 'g1' },
+        refetchEnvironments: fresh(),
+      });
+    }
+
+    expect(result.current.awaitingEndpointRollout).toBe(false);
+    // Each poll called the callback of the latest render.
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls[calls.length - 1]).toBeGreaterThan(calls[0]);
+    const polled = calls.length;
+    act(() => {
+      jest.advanceTimersByTime(10000);
+    });
+    expect(calls).toHaveLength(polled);
+  });
 });

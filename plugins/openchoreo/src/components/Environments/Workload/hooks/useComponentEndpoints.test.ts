@@ -121,6 +121,74 @@ describe('useComponentEndpoints on a release line', () => {
     ]);
   });
 
+  it("warns, without failing the save, when a removed Endpoint's cleanup fails", async () => {
+    client.retireComponentEndpoint.mockResolvedValue({
+      bound: [],
+      removed: [],
+      skipped: [],
+      failed: [{ endpoint: 'orders-next-old', reason: 'binding is locked' }],
+    });
+    const { result } = renderHook(() =>
+      useComponentEndpoints(entity, { releaseLine: 'next' }),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.prepare({
+        api: { protocol: 'HTTP', visibility: ['external'] },
+        old: { protocol: 'HTTP', visibility: ['external'] },
+      });
+    });
+
+    let warnings: string[] = [];
+    await act(async () => {
+      warnings = await result.current.apply(
+        { api: { protocol: 'HTTP', visibility: ['external'] } },
+        true,
+        'development',
+      );
+    });
+
+    expect(warnings).toEqual([
+      expect.stringContaining(
+        'Endpoint orders-next-old was removed, but cleaning it up failed: binding is locked.',
+      ),
+    ]);
+    // It's gone from the page all the same: it's marked deleted.
+    expect(result.current.originals.map(o => o.name)).toEqual([
+      'orders-next-api',
+    ]);
+  });
+
+  it('returns no warnings when every removed Endpoint is cleaned up', async () => {
+    client.retireComponentEndpoint.mockResolvedValue({
+      bound: [],
+      removed: ['orders-next-old'],
+      skipped: [],
+      failed: [],
+    });
+    const { result } = renderHook(() =>
+      useComponentEndpoints(entity, { releaseLine: 'next' }),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.prepare({
+        api: { protocol: 'HTTP', visibility: ['external'] },
+        old: { protocol: 'HTTP', visibility: ['external'] },
+      });
+    });
+
+    let warnings: string[] | undefined;
+    await act(async () => {
+      warnings = await result.current.apply(
+        { api: { protocol: 'HTTP', visibility: ['external'] } },
+        true,
+        'development',
+      );
+    });
+
+    expect(warnings).toEqual([]);
+  });
+
   it('leaves the first environment bound when the component deploys by hand', async () => {
     const { result } = renderHook(() =>
       useComponentEndpoints(entity, { releaseLine: 'next' }),

@@ -127,6 +127,8 @@ export const WorkloadConfigPage = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // Saved, but something after the save needs the user's attention.
+  const [saveWarning, setSaveWarning] = useState<string | null>(null);
   const [isNewWorkload, setIsNewWorkload] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [showUnsavedChangesDialog, setShowUnsavedChangesDialog] =
@@ -635,6 +637,7 @@ export const WorkloadConfigPage = ({
     }
     setIsProcessing(true);
     setSaveError(null);
+    setSaveWarning(null);
     // The workload as saved: in the Endpoints form, rows exposed through an
     // Endpoint keep only the project scope the server copy gives them, since
     // their Endpoint carries the visibility the form shows; in the legacy
@@ -698,12 +701,14 @@ export const WorkloadConfigPage = ({
         );
       }
 
+      let cleanupWarnings: string[] = [];
       if (hasEndpointChanges) {
-        await componentEndpoints.apply(
-          workloadResource.spec?.endpoints ?? {},
-          !!autoDeployEnabled,
-          lowestEnvironment,
-        );
+        cleanupWarnings =
+          (await componentEndpoints.apply(
+            workloadResource.spec?.endpoints ?? {},
+            !!autoDeployEnabled,
+            lowestEnvironment,
+          )) ?? [];
         // A visibility change shows on the workload rows but is saved on the
         // Endpoint, so the workload wasn't saved above. The form is now saved
         // as it is: make it the baseline, or the page would still report
@@ -718,12 +723,16 @@ export const WorkloadConfigPage = ({
       // the component's binding doesn't change, so nothing else would make the
       // deploy view pick them up without a reload.
       if (hasEndpointChanges) beginAwaitingEndpointRollout();
+      // The save went through, but an Endpoint's cleanup didn't: stay on the
+      // page so the warning is seen, rather than navigating away from it.
+      const stay = cleanupWarnings.length > 0;
+      if (stay) setSaveWarning(cleanupWarnings.join(' '));
       if (autoDeployEnabled && !componentChanged) {
         // Only Endpoints changed: the component gets no new release, and each
         // Endpoint deploys its own new release.
         allowNavigationRef.current = true;
         notification.showSuccess('Endpoints saved.');
-        onReleaseCreated();
+        if (!stay) onReleaseCreated();
       } else if (autoDeployEnabled) {
         // Auto-deploy controller will create a ComponentRelease itself; manual
         // creation here would be a redundant sibling release that's never bound.
@@ -739,7 +748,7 @@ export const WorkloadConfigPage = ({
         // "Deploying…" pill), the Ready condition reports an error (the
         // Setup card then surfaces the controller failure), or 30s elapses.
         beginAwaitingNewRelease();
-        onReleaseCreated();
+        if (!stay) onReleaseCreated();
       } else {
         // Manual-release path: keep the guard armed — the user stays on the
         // page to name the release; bypassing unsaved-changes protection here
@@ -915,6 +924,14 @@ export const WorkloadConfigPage = ({
         <Box mb={2}>
           <Alert severity="error" onClose={() => setSaveError(null)}>
             {saveError}
+          </Alert>
+        </Box>
+      )}
+
+      {saveWarning && !pageLoading && (
+        <Box mb={2}>
+          <Alert severity="warning" onClose={() => setSaveWarning(null)}>
+            {saveWarning}
           </Alert>
         </Box>
       )}

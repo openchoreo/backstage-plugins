@@ -85,13 +85,15 @@ export interface ComponentEndpointsState {
    * names the Endpoint that failed. `firstEnvironment` is where an
    * auto-deploying component's new release goes: an Endpoint deleted with
    * its workload endpoint is unbound there now, and elsewhere when that
-   * release is promoted.
+   * release is promoted. Resolves with a warning for each such Endpoint
+   * whose cleanup failed: it's deleted all the same, and the component's
+   * next deploy or promotion retries the cleanup.
    */
   apply: (
     endpoints: Record<string, ExposableEndpoint>,
     autoDeploy: boolean,
     firstEnvironment?: string,
-  ) => Promise<void>;
+  ) => Promise<string[]>;
 }
 
 const EMPTY: AllowedEndpointTypeEntry[] = [];
@@ -292,6 +294,7 @@ export function useComponentEndpoints(
         renames,
         secondaries,
       });
+      const warnings: string[] = [];
       for (const change of changes) {
         const label =
           change.op === 'create'
@@ -299,14 +302,27 @@ export function useComponentEndpoints(
             : change.original.name;
         try {
           if (change.op === 'retire') {
-            await client.retireComponentEndpoint(
+            const retired = await client.retireComponentEndpoint(
               entity,
               change.original.name,
               autoDeploy ? firstEnvironment : undefined,
               releaseLine,
             );
-            // Gone as far as this page is concerned.
+            // Gone as far as this page is concerned, even if its cleanup
+            // failed: it's marked deleted, and is cleaned up later.
             setOriginals(prev => prev.filter(o => o !== change.original));
+            const failed = retired?.failed ?? [];
+            if (failed.length > 0) {
+              warnings.push(
+                `Endpoint ${
+                  change.original.name
+                } was removed, but cleaning it up failed: ${failed
+                  .map(f => f.reason)
+                  .join(
+                    '; ',
+                  )}. It will be retried the next time the component is deployed or promoted.`,
+              );
+            }
           } else if (change.op === 'delete') {
             await client.deleteComponentEndpoint(
               entity,
@@ -372,6 +388,7 @@ export function useComponentEndpoints(
         }
       }
       setRenames({});
+      return warnings;
     },
     [
       client,

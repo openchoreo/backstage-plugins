@@ -51,6 +51,12 @@ export const useAwaitEndpointRollout = ({
   // Baseline in a ref: only `awaiting` should (re)start the polling effect.
   const baselineRef = useRef<string>(keyOf(undefined));
   const current = keyOf(endpointReleases);
+  // The latest refetch in a ref too: callers may pass a new function on
+  // every render (the query's refetch wrapper is), and each poll re-renders
+  // them. Restarting the effect then would restart the 30s deadline on
+  // every poll, so it would never be reached.
+  const refetchRef = useRef(refetchEnvironments);
+  refetchRef.current = refetchEnvironments;
 
   const beginAwaitingEndpointRollout = useCallback(() => {
     baselineRef.current = current;
@@ -62,17 +68,21 @@ export const useAwaitEndpointRollout = ({
     if (awaiting && current !== baselineRef.current) setAwaiting(false);
   }, [awaiting, current]);
 
-  // While awaiting, refetch the environment list every 2s; give up after
-  // 30s so a stuck controller doesn't poll forever.
+  // While awaiting, refetch the environment list every 2s; give up 30s
+  // after the wait began, so a stuck controller, or a save whose Endpoints
+  // nothing deploys, doesn't poll forever.
   useEffect(() => {
     if (!awaiting) return undefined;
-    const intervalId = setInterval(refetchEnvironments, POLL_INTERVAL_MS);
+    const intervalId = setInterval(
+      () => refetchRef.current(),
+      POLL_INTERVAL_MS,
+    );
     const timeoutId = setTimeout(() => setAwaiting(false), POLL_TIMEOUT_MS);
     return () => {
       clearInterval(intervalId);
       clearTimeout(timeoutId);
     };
-  }, [awaiting, refetchEnvironments]);
+  }, [awaiting]);
 
   return { awaitingEndpointRollout: awaiting, beginAwaitingEndpointRollout };
 };

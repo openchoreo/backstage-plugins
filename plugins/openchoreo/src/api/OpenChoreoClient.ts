@@ -13,6 +13,7 @@ import {
   type AllowedEndpointTypeEntry,
   type ComponentEndpointInput,
   type ComponentEndpointSummary,
+  type EndpointFollowResult,
   type EndpointTypeKind,
 } from '@openchoreo/backstage-plugin-common';
 import { CLUSTER_SCOPED_RESOURCE_KINDS } from './OpenChoreoClientApi';
@@ -882,16 +883,19 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
     endpointName: string,
     environment?: string,
     releaseLine?: string,
-  ): Promise<void> {
-    await this.apiFetch(API_ENDPOINTS.COMPONENT_ENDPOINTS_RETIRE, {
-      method: 'POST',
-      body: {
-        ...componentRefBody(entity),
-        ...releaseLineField(releaseLine),
-        endpointName,
-        ...(environment && { environment }),
+  ): Promise<EndpointFollowResult> {
+    return this.apiFetch<EndpointFollowResult>(
+      API_ENDPOINTS.COMPONENT_ENDPOINTS_RETIRE,
+      {
+        method: 'POST',
+        body: {
+          ...componentRefBody(entity),
+          ...releaseLineField(releaseLine),
+          endpointName,
+          ...(environment && { environment }),
+        },
       },
-    });
+    );
   }
 
   async fetchProjectEnvironmentInfo(
