@@ -69,6 +69,7 @@ export const ConnectionHead = styled.div<StyleProps>`
 
 export const ConnectionName = styled.span<StyleProps>`
   font-size: ${LABEL_FONT_SIZE}px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

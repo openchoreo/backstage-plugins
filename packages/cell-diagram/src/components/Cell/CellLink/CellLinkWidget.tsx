@@ -232,6 +232,11 @@ export function CellLinkWidget(props: WidgetProps) {
           fill="none"
           stroke={strokeColor()}
           strokeWidth={strokeWidth()}
+          vectorEffect={
+            !previewMode && strokeWidth() === LINK_WIDTH.DEFAULT
+              ? 'non-scaling-stroke'
+              : undefined
+          }
           strokeDasharray={strokeDash()}
           markerEnd={
             link.showArrowHead() && !hasObservabilityLayer

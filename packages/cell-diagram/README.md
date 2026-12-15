@@ -32,6 +32,24 @@ import { CellDiagram } from '@openchoreo/cell-diagram';
 <CellDiagram project={project} />;
 ```
 
+## Layout
+
+Project diagrams are laid out with the
+[Eclipse Layout Kernel](https://eclipse.dev/elk/) (`elkjs`). It places the
+components in columns, routes the lines between them around other components,
+and sizes the cell to its content. Lines to and from the cell gateways and
+boundary dots are drawn as curves. `elkjs` is loaded the first time a project
+diagram is laid out.
+
+| Prop        | Values                                  | Default      |
+| ----------- | --------------------------------------- | ------------ |
+| `layout`    | `'elk'`, `'classic'` (the dagre layout) | `'elk'`      |
+| `linkStyle` | `'separate'`, `'shared'`                | `'separate'` |
+
+With `linkStyle="separate"` every connection has its own line. With
+`'shared'`, the connections from one side of a component start from one point
+and share a line before they split. Organization diagrams are not affected.
+
 ## Theming (light / dark)
 
 `<CellDiagram>` accepts an optional `mode` prop and, for advanced cases, a

@@ -201,6 +201,20 @@ export interface MoreVertMenuItem {
   callback: (id: string, version?: string) => void;
 }
 
+/**
+ * How the project diagram places components and draws their connections.
+ * - `elk`: Eclipse Layout Kernel layout with routed lines (default).
+ * - `classic`: the earlier dagre layout with plain curves.
+ */
+export type DiagramLayout = 'elk' | 'classic';
+
+/**
+ * How connections leave and enter a component in the `elk` layout.
+ * - `separate`: every connection has its own line (default).
+ * - `shared`: connections from one side of a component share a line.
+ */
+export type LinkStyle = 'separate' | 'shared';
+
 export enum DiagramLayer {
   ARCHITECTURE = 'architecture',
   OBSERVABILITY = 'observability',
