@@ -34,6 +34,8 @@ export interface ElkLayoutOptions {
 export interface ElkLayoutResult {
   /** Width of the octagon cell that holds the content. */
   cellWidth: number;
+  /** Centre of that octagon cell, in model coordinates. */
+  cellCenter: { x: number; y: number };
   /** Routed points per link id, in model coordinates. */
   routes: Map<string, Point[]>;
 }
@@ -315,25 +317,30 @@ export async function elkLayoutProject(
   routes.forEach((points, id) => {
     if (data.links.componentLinks.has(id)) bends.push(...points.slice(1, -1));
   });
-  return {
-    cellWidth: octagonWidthForContent([...inside.values()], bends),
-    routes,
-  };
+  const fit = fitOctagonToContent([...inside.values()], bends);
+  return { cellWidth: fit.width, cellCenter: fit.center, routes };
+}
+
+export interface OctagonFit {
+  /** Width of the octagon cell (flat side to flat side). */
+  width: number;
+  /** Centre of the octagon, in model coordinates. */
+  center: { x: number; y: number };
 }
 
 /**
- * Width of the smallest flat-top octagon cell that holds the given nodes
- * (circle and label) and line bend points, centred where the cell is
- * centred: on the node boxes. The octagon only has to hold the content
- * itself, not the rectangle around it, so empty corners of that rectangle do
- * not make the cell bigger.
+ * Smallest flat-top octagon cell that holds the given nodes (circle and
+ * label) and line bend points. The octagon only has to hold the content
+ * itself, not the rectangle around it, and its centre is moved to where the
+ * octagon is smallest. A layout that is taller on one side then gets a
+ * smaller cell than one centred on the middle of the nodes.
  */
-export function octagonWidthForContent(
+export function fitOctagonToContent(
   nodes: NodeModel[],
   points: { x: number; y: number }[] = [],
   margin = CELL_MARGIN,
-): number {
-  if (nodes.length === 0) return 0;
+): OctagonFit {
+  if (nodes.length === 0) return { width: 0, center: { x: 0, y: 0 } };
   const boxes = nodes.map(n => {
     const { width, height } = nodeBox(n);
     return {
@@ -343,23 +350,62 @@ export function octagonWidthForContent(
       y2: n.getY() + height,
     };
   });
-  const cx =
-    (Math.min(...boxes.map(b => b.x1)) + Math.max(...boxes.map(b => b.x2))) / 2;
-  const cy =
-    (Math.min(...boxes.map(b => b.y1)) + Math.max(...boxes.map(b => b.y2))) / 2;
   const corners = boxes.flatMap(b => [
     { x: b.x1, y: b.y1 },
     { x: b.x2, y: b.y1 },
     { x: b.x1, y: b.y2 },
     { x: b.x2, y: b.y2 },
   ]);
+  const all = [...corners, ...points];
   // a point fits a flat-top octagon of apothem a when |dx|, |dy| and
   // (|dx| + |dy|) / sqrt(2) are all at most a
-  let apothem = 0;
-  [...corners, ...points].forEach(p => {
-    const dx = Math.abs(p.x - cx);
-    const dy = Math.abs(p.y - cy);
-    apothem = Math.max(apothem, dx, dy, (dx + dy) / Math.SQRT2);
-  });
-  return 2 * (apothem + margin);
+  const apothem = (cx: number, cy: number) =>
+    all.reduce((a, p) => {
+      const dx = Math.abs(p.x - cx);
+      const dy = Math.abs(p.y - cy);
+      return Math.max(a, dx, dy, (dx + dy) / Math.SQRT2);
+    }, 0);
+
+  // start in the middle of the nodes, then search for the centre with the
+  // smallest octagon; the apothem is convex in the centre, so a shrinking
+  // step search finds the minimum
+  let cx =
+    (Math.min(...boxes.map(b => b.x1)) + Math.max(...boxes.map(b => b.x2))) / 2;
+  let cy =
+    (Math.min(...boxes.map(b => b.y1)) + Math.max(...boxes.map(b => b.y2))) / 2;
+  let best = apothem(cx, cy);
+  for (let step = best / 4; step > 1; step /= 2) {
+    let moved = true;
+    while (moved) {
+      moved = false;
+      for (const [dx, dy] of [
+        [step, 0],
+        [-step, 0],
+        [0, step],
+        [0, -step],
+        [step, step],
+        [step, -step],
+        [-step, step],
+        [-step, -step],
+      ]) {
+        const a = apothem(cx + dx, cy + dy);
+        if (a < best - 0.01) {
+          best = a;
+          cx += dx;
+          cy += dy;
+          moved = true;
+        }
+      }
+    }
+  }
+  return { width: 2 * (best + margin), center: { x: cx, y: cy } };
+}
+
+/** Width of the smallest octagon cell around the content (see fitOctagonToContent). */
+export function octagonWidthForContent(
+  nodes: NodeModel[],
+  points: { x: number; y: number }[] = [],
+  margin = CELL_MARGIN,
+): number {
+  return fitOctagonToContent(nodes, points, margin).width;
 }

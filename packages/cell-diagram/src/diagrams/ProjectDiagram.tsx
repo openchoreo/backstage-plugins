@@ -51,7 +51,8 @@ import { DiagramLegend } from '../components/Controls/DiagramLegend';
 import CircularProgress from '@mui/material/CircularProgress';
 import {
   elkLayoutProject,
-  octagonWidthForContent,
+  fitOctagonToContent,
+  OctagonFit,
 } from '../resources/Elk/ElkLayout';
 import { SharedLinkModel } from '../components/SharedLink/SharedLink';
 
@@ -164,14 +165,15 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
     const diagramData = getDiagramDataFromProject(project);
     // place the nodes, route the links and size the cell
     let componentDiagramWidth: number;
+    let cellCenter: { x: number; y: number } | undefined;
     if (layout === 'elk') {
-      const { cellWidth, routes } = await elkLayoutProject(diagramData, {
-        linkStyle,
-      });
+      const elkLayout = await elkLayoutProject(diagramData, { linkStyle });
       if (run !== drawRun.current) {
         return;
       }
-      componentDiagramWidth = cellWidth;
+      componentDiagramWidth = elkLayout.cellWidth;
+      cellCenter = elkLayout.cellCenter;
+      const routes = elkLayout.routes;
       [
         ...diagramData.links.componentLinks.values(),
         ...diagramData.links.cellLinks.values(),
@@ -198,6 +200,7 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
         ).values(),
       ),
     );
+    cellNode.center = cellCenter;
     // create diagram model
     const model = new DiagramModel();
     // add preloader overlay layer
@@ -286,18 +289,17 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
   const refreshDiagram = () => {
     // calculate component diagram width
     const model = diagramEngine.getModel();
-    const cellWidth =
-      layout === 'elk'
-        ? calculateElkCellWidth(model)
-        : calculateCellWidth(model);
+    const elkFit = layout === 'elk' ? fitElkCell(model) : undefined;
+    const cellWidth = elkFit?.width ?? calculateCellWidth(model);
     // TODO: check if cell node width should change
-    const cellNode = model.getNode(MAIN_CELL);
+    const cellNode = model.getNode(MAIN_CELL) as CellModel | undefined;
     // change cell node width
     if (!cellNode) {
       setUserMessage(NO_CELL_NODE); // TODO: handle error properly
       return;
     }
     cellNode.width = cellWidth;
+    cellNode.center = elkFit?.center;
     cellNode.updateDimensions({ width: cellWidth, height: cellWidth });
 
     setTimeout(() => {
@@ -385,9 +387,9 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
   );
 }
 
-// Cell width for the ELK layout after a node moved: the octagon that holds
-// the nodes and the routes that are still in use.
-function calculateElkCellWidth(model: DiagramModel): number {
+// Cell size and centre for the ELK layout after a node moved: the octagon
+// that holds the nodes and the routes that are still in use.
+function fitElkCell(model: DiagramModel): OctagonFit {
   const nodes = model
     .getNodes()
     .filter(node => isRenderInsideCell(node)) as NodeModel[];
@@ -399,5 +401,5 @@ function calculateElkCellWidth(model: DiagramModel): number {
     .flatMap(
       link => (link as unknown as SharedLinkModel).route?.slice(1, -1) ?? [],
     );
-  return octagonWidthForContent(nodes, bends);
+  return fitOctagonToContent(nodes, bends);
 }

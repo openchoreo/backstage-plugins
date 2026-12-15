@@ -5,7 +5,11 @@ import {
   shop12,
   withTraffic,
 } from '../../stories/ProjectDiagram/Large/data/large-models';
-import { elkLayoutProject, octagonWidthForContent } from './ElkLayout';
+import {
+  elkLayoutProject,
+  fitOctagonToContent,
+  octagonWidthForContent,
+} from './ElkLayout';
 import { COMPONENT_BOX } from './nodeGeometry';
 
 function nodeAt(x: number, y: number) {
@@ -47,6 +51,57 @@ describe('octagonWidthForContent', () => {
 
   it('is zero without nodes', () => {
     expect(octagonWidthForContent([])).toBe(0);
+  });
+});
+
+describe('fitOctagonToContent', () => {
+  it('keeps the centre in the middle of a balanced layout', () => {
+    const nodes = [nodeAt(0, 0), nodeAt(400, 0)];
+    const { center } = fitOctagonToContent(nodes, [], 0);
+    expect(center.x).toBeCloseTo(200 + COMPONENT_BOX.width / 2, 0);
+    expect(center.y).toBeCloseTo(COMPONENT_BOX.height / 2, 0);
+  });
+
+  it('moves the centre towards the tall side of a lopsided layout', () => {
+    // one node on the left, a tall column of nodes on the right
+    const nodes = [
+      nodeAt(0, 400),
+      nodeAt(600, 0),
+      nodeAt(600, 200),
+      nodeAt(600, 400),
+      nodeAt(600, 600),
+      nodeAt(600, 800),
+    ];
+    const middle = (600 + COMPONENT_BOX.width) / 2;
+    const fit = fitOctagonToContent(nodes, [], 0);
+    expect(fit.center.x).toBeGreaterThan(middle);
+
+    // smaller than an octagon centred on the middle of the nodes
+    const top = 0;
+    const bottom = 800 + COMPONENT_BOX.height;
+    const cy = (top + bottom) / 2;
+    const centred = Math.max(
+      ...nodes
+        .flatMap(n => [
+          [n.getX(), n.getY()],
+          [n.getX() + COMPONENT_BOX.width, n.getY()],
+          [n.getX(), n.getY() + COMPONENT_BOX.height],
+          [n.getX() + COMPONENT_BOX.width, n.getY() + COMPONENT_BOX.height],
+        ])
+        .map(([x, y]) => {
+          const dx = Math.abs(x - middle);
+          const dy = Math.abs(y - cy);
+          return Math.max(dx, dy, (dx + dy) / Math.SQRT2);
+        }),
+    );
+    expect(fit.width).toBeLessThan(2 * centred);
+  });
+
+  it('returns an empty fit without nodes', () => {
+    expect(fitOctagonToContent([])).toEqual({
+      width: 0,
+      center: { x: 0, y: 0 },
+    });
   });
 });
 

@@ -31,7 +31,7 @@ import {
   ObservationSummary,
   ComponentType,
 } from '../types';
-import { CellBounds } from '../components/Cell/CellNode/CellModel';
+import { CellBounds, CellModel } from '../components/Cell/CellNode/CellModel';
 import {
   getNodePortId,
   getCellPortMetadata,
@@ -189,10 +189,11 @@ export function manualDistribute(model: DiagramModel): DiagramModel {
     return model;
   }
   const cellWidth = cellNode.width;
-  // center cell node
+  // center cell node, on its own centre when the layout chose one
+  const center = (cellNode as CellModel).center;
   const cellNodePosition = cellNode.getPosition().clone();
-  cellNodePosition.x = layoutCenterX - cellWidth / 2;
-  cellNodePosition.y = layoutCenterY - cellWidth / 2;
+  cellNodePosition.x = (center?.x ?? layoutCenterX) - cellWidth / 2;
+  cellNodePosition.y = (center?.y ?? layoutCenterY) - cellWidth / 2;
   cellNode.setPosition(cellNodePosition);
   // update empty node and connection node positions
   updateBoundNodePositions(cellNode, model);

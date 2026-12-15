@@ -15,6 +15,11 @@ export enum CellBounds {
 
 export class CellModel extends SharedNodeModel {
   width: number;
+  /**
+   * Where the cell is centred, in model coordinates. When unset, the cell is
+   * centred on the middle of the components inside it.
+   */
+  center?: { x: number; y: number };
   gateways?: Gateways;
   readonly connectorNodes?: ConnectionModel[];
   readonly connectionNodes?: ConnectionModel[];
