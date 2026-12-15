@@ -173,3 +173,20 @@ describe('elkLayoutProject', () => {
     paths.forEach(path => expect(path).toMatch(/^M [-\d.]+ [-\d.]+ C /));
   });
 });
+
+describe('getElk', () => {
+  it('tries again after a failed load', async () => {
+    // a fresh module, so no earlier test has loaded elkjs yet
+    let getFreshElk!: typeof import('./ElkLayout').getElk;
+    jest.isolateModules(() => {
+      getFreshElk = require('./ElkLayout').getElk;
+    });
+    const failing = () => Promise.reject(new Error('chunk failed'));
+    await expect(getFreshElk(failing)).rejects.toThrow('chunk failed');
+
+    class FakeElk {}
+    const working = () =>
+      Promise.resolve({ default: FakeElk as unknown as new () => any });
+    await expect(getFreshElk(working)).resolves.toBeInstanceOf(FakeElk);
+  });
+});

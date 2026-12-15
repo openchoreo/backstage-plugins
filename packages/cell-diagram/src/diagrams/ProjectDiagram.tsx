@@ -46,6 +46,7 @@ import {
   Project,
 } from '../types';
 import { CellModel } from '../components/Cell/CellNode/CellModel';
+import { minCellWidthForConnectors } from '../components/Cell/cell-util';
 import { DiagramLayers } from '../components/Controls/DiagramLayers';
 import { DiagramLegend } from '../components/Controls/DiagramLegend';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -100,6 +101,7 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
 
   const cellNodeWidth = useRef<number>(0); // INFO: use this reference to check if cell node width should change
   const drawRun = useRef<number>(0); // the ELK layout is async; drop stale runs
+  const elkActive = useRef<boolean>(false); // the current drawing uses ELK
   const observationSummary = useRef<ObservationSummary | null>(null);
 
   const styles = useStyles();
@@ -164,23 +166,42 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
     // get diagram data (nodes, links, gateways) from project
     const diagramData = getDiagramDataFromProject(project);
     // place the nodes, route the links and size the cell
-    let componentDiagramWidth: number;
+    let componentDiagramWidth: number | undefined;
     let cellCenter: { x: number; y: number } | undefined;
+    elkActive.current = false;
     if (layout === 'elk') {
-      const elkLayout = await elkLayoutProject(diagramData, { linkStyle });
-      if (run !== drawRun.current) {
-        return;
+      try {
+        const elkLayout = await elkLayoutProject(diagramData, { linkStyle });
+        if (run !== drawRun.current) {
+          return;
+        }
+        // the cell widget never draws narrower than its connector row
+        componentDiagramWidth = Math.max(
+          elkLayout.cellWidth,
+          minCellWidthForConnectors(diagramData.nodes.connectorNodes.size),
+        );
+        cellCenter = elkLayout.cellCenter;
+        const routes = elkLayout.routes;
+        [
+          ...diagramData.links.componentLinks.values(),
+          ...diagramData.links.cellLinks.values(),
+        ].forEach(link => {
+          (link as unknown as SharedLinkModel).route = routes.get(link.getID());
+        });
+        elkActive.current = true;
+      } catch (error) {
+        if (run !== drawRun.current) {
+          return;
+        }
+        // e.g. the elkjs chunk could not be loaded: draw the classic layout
+        // eslint-disable-next-line no-console
+        console.warn(
+          'Cell diagram: ELK layout failed, using the classic layout',
+          error,
+        );
       }
-      componentDiagramWidth = elkLayout.cellWidth;
-      cellCenter = elkLayout.cellCenter;
-      const routes = elkLayout.routes;
-      [
-        ...diagramData.links.componentLinks.values(),
-        ...diagramData.links.cellLinks.values(),
-      ].forEach(link => {
-        (link as unknown as SharedLinkModel).route = routes.get(link.getID());
-      });
-    } else {
+    }
+    if (componentDiagramWidth === undefined) {
       componentDiagramWidth = getComponentDiagramWidth(diagramData);
     }
     cellNodeWidth.current = componentDiagramWidth;
@@ -289,8 +310,6 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
   const refreshDiagram = () => {
     // calculate component diagram width
     const model = diagramEngine.getModel();
-    const elkFit = layout === 'elk' ? fitElkCell(model) : undefined;
-    const cellWidth = elkFit?.width ?? calculateCellWidth(model);
     // TODO: check if cell node width should change
     const cellNode = model.getNode(MAIN_CELL) as CellModel | undefined;
     // change cell node width
@@ -298,6 +317,13 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
       setUserMessage(NO_CELL_NODE); // TODO: handle error properly
       return;
     }
+    const elkFit = elkActive.current ? fitElkCell(model) : undefined;
+    const cellWidth = elkFit
+      ? Math.max(
+          elkFit.width,
+          minCellWidthForConnectors(cellNode.connectorNodes?.length ?? 0),
+        )
+      : calculateCellWidth(model);
     cellNode.width = cellWidth;
     cellNode.center = elkFit?.center;
     cellNode.updateDimensions({ width: cellWidth, height: cellWidth });

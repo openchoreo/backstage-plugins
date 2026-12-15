@@ -54,12 +54,19 @@ const CELL_MARGIN = 70;
 
 let elkInstance: Promise<ELK> | undefined;
 
-// elkjs is large, so it is loaded on first use instead of with the package
-function getElk(): Promise<ELK> {
+// elkjs is large, so it is loaded on first use instead of with the package.
+// A failed load is not kept, so the next draw tries again.
+export function getElk(
+  load: () => Promise<{ default: new () => ELK }> = () =>
+    import('elkjs/lib/elk.bundled.js'),
+): Promise<ELK> {
   if (!elkInstance) {
-    elkInstance = import('elkjs/lib/elk.bundled.js').then(
-      ({ default: ElkConstructor }) => new ElkConstructor(),
-    );
+    elkInstance = load()
+      .then(({ default: ElkConstructor }) => new ElkConstructor())
+      .catch(error => {
+        elkInstance = undefined;
+        throw error;
+      });
   }
   return elkInstance;
 }

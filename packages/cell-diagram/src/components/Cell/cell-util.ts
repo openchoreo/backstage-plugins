@@ -103,6 +103,14 @@ export function getRoundedOctagonSVG(
   };
 }
 
+/**
+ * Smallest cell width that leaves room for the row of connector dots at the
+ * bottom of the cell.
+ */
+export function minCellWidthForConnectors(connectorCount: number): number {
+  return ((connectorCount * 100 + 40) * 100) / 40;
+}
+
 // Cell port utils
 
 export function getCellPortId(

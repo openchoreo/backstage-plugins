@@ -7,7 +7,14 @@ import { COMPONENT_NODE, MAIN_CELL, PROJECT_NODE } from '../resources';
 import { shop12 } from '../stories/ProjectDiagram/Large/data/large-models';
 import { RevealClass } from '../utils/animations';
 import { ProjectDiagram } from './ProjectDiagram';
+import { elkLayoutProject } from '../resources/Elk/ElkLayout';
 import { OrgDiagram } from './OrgDiagram';
+
+// the real ELK layout, wrapped so a test can make it fail
+jest.mock('../resources/Elk/ElkLayout', () => {
+  const actual = jest.requireActual('../resources/Elk/ElkLayout');
+  return { ...actual, elkLayoutProject: jest.fn(actual.elkLayoutProject) };
+});
 
 // react-diagrams observes node size on mount; jsdom has no ResizeObserver and
 // the polyfill's CommonJS build has no `default` export for the bundle to use
@@ -108,6 +115,36 @@ describe('ProjectDiagram with the ELK layout', () => {
     expect(
       container.querySelectorAll(`.node[data-nodeid^="${COMPONENT_NODE}|"]`),
     ).toHaveLength(shop12.components.length);
+  }, 15000);
+});
+
+describe('ProjectDiagram when the ELK layout fails', () => {
+  beforeEach(() => {
+    jest.useRealTimers();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('draws the classic layout instead', async () => {
+    jest
+      .mocked(elkLayoutProject)
+      .mockRejectedValueOnce(new Error('chunk failed'));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const { container } = render(
+      <ProjectDiagram project={shop12} animation={false} />,
+      { wrapper: Wrapper },
+    );
+
+    await waitFor(
+      () =>
+        expect(
+          container.querySelector(`div[data-nodeid="${MAIN_CELL}"]`),
+        ).toBeInTheDocument(),
+      { timeout: 10000 },
+    );
+    expect(warn).toHaveBeenCalled();
   }, 15000);
 });
 
