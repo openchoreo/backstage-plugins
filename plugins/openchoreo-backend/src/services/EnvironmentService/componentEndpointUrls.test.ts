@@ -348,4 +348,36 @@ describe('applyComponentEndpointReleases', () => {
     const environments = [env('development', [])];
     expect(applyComponentEndpointReleases(environments, [])).toBe(environments);
   });
+
+  it('lists the Endpoints marked deleted in every environment', () => {
+    const deleted = endpoint('greeter-admin', ['admin']);
+    deleted.metadata = {
+      ...deleted.metadata,
+      annotations: { 'openchoreo.dev/deleted': 'true' },
+    } as any;
+    const [dev, staging] = applyComponentEndpointReleases(
+      [env('development', []), env('staging', [])],
+      [
+        {
+          endpoint: endpoint('greeter-http', ['http']),
+          bindings: [pinned('development', 'greeter-http-1')],
+        },
+        { endpoint: deleted, bindings: [pinned('staging', 'greeter-admin-1')] },
+      ],
+    );
+
+    expect(dev.deletedEndpoints).toEqual(['greeter-admin']);
+    expect(staging.deletedEndpoints).toEqual(['greeter-admin']);
+    expect(staging.endpointReleases).toEqual({
+      'greeter-admin': 'greeter-admin-1',
+    });
+  });
+
+  it('lists no deleted Endpoints when there are none', () => {
+    const [dev] = applyComponentEndpointReleases(
+      [env('development', [])],
+      [{ endpoint: endpoint('greeter-http', ['http']), bindings: [] }],
+    );
+    expect(dev.deletedEndpoints).toBeUndefined();
+  });
 });

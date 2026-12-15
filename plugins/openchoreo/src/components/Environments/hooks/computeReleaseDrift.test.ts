@@ -12,6 +12,9 @@ function makeEnv(
     ...(overrides.endpointReleases && {
       endpointReleases: overrides.endpointReleases,
     }),
+    ...(overrides.deletedEndpoints && {
+      deletedEndpoints: overrides.deletedEndpoints,
+    }),
   };
 }
 
@@ -178,6 +181,44 @@ describe('computeReleaseDrift', () => {
       name: 'staging',
       deployment: { releaseName: 'rel-7' },
       endpointReleases: { 'tp-a-api': 'tp-a-api-1' },
+    });
+    expect(computeReleaseDrift(staging, [dev, staging]).isBehind).toBe(false);
+  });
+
+  it('marks env as behind while it still has a deleted Endpoint bound that the upstream does not', () => {
+    const dev = makeEnv({
+      name: 'dev',
+      deployment: { releaseName: 'rel-8' },
+      promotionTargets: [{ name: 'staging' }],
+      endpointReleases: {},
+      deletedEndpoints: ['tp-a-ws'],
+    });
+    const staging = makeEnv({
+      name: 'staging',
+      deployment: { releaseName: 'rel-8' },
+      endpointReleases: { 'tp-a-ws': 'tp-a-ws-1' },
+      deletedEndpoints: ['tp-a-ws'],
+    });
+    expect(computeReleaseDrift(staging, [dev, staging])).toEqual({
+      isBehind: true,
+      aheadUpstreams: [
+        { envName: 'dev', endpoints: [{ name: 'tp-a-ws', removed: true }] },
+      ],
+    });
+  });
+
+  it('does not mark env as behind for a deleted Endpoint only the upstream still has bound', () => {
+    const dev = makeEnv({
+      name: 'dev',
+      deployment: { releaseName: 'rel-8' },
+      promotionTargets: [{ name: 'staging' }],
+      endpointReleases: { 'tp-a-ws': 'tp-a-ws-1' },
+      deletedEndpoints: ['tp-a-ws'],
+    });
+    const staging = makeEnv({
+      name: 'staging',
+      deployment: { releaseName: 'rel-8' },
+      endpointReleases: {},
     });
     expect(computeReleaseDrift(staging, [dev, staging]).isBehind).toBe(false);
   });

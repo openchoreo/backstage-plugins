@@ -43,6 +43,25 @@ describe('isAlreadyPromoted', () => {
     expect(isAlreadyPromoted(dev, 'Staging', [dev, staging])).toBe(true);
   });
 
+  it('is not promoted while the target still has a deleted Endpoint bound', () => {
+    // Promoting the release without its workload endpoint failed to unbind it.
+    const dev = {
+      ...env('Development', 'r2', {}),
+      deletedEndpoints: ['tp-a-ws'],
+    };
+    const staging = env('Staging', 'r2', { 'tp-a-ws': 'w1' });
+    expect(isAlreadyPromoted(dev, 'Staging', [dev, staging])).toBe(false);
+  });
+
+  it('is promoted once a deleted Endpoint is gone from the target, though the source still has it', () => {
+    const dev = {
+      ...env('Development', 'r2', { 'tp-a-ws': 'w1' }),
+      deletedEndpoints: ['tp-a-ws'],
+    };
+    const staging = env('Staging', 'r2', {});
+    expect(isAlreadyPromoted(dev, 'Staging', [dev, staging])).toBe(true);
+  });
+
   it('is not promoted when the target has no release yet', () => {
     const dev = env('Development', 'r2');
     const staging = env('Staging');

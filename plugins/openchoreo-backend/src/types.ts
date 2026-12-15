@@ -156,6 +156,13 @@ export interface Environment {
    * this environment, by Endpoint name. Absent when the component has none.
    */
   endpointReleases?: Record<string, string>;
+  /**
+   * The component line's own Endpoints marked deleted with their workload
+   * endpoint: they only leave environments, so a promotion removes them
+   * from the target rather than carrying them along. The same in every
+   * environment; absent when there are none.
+   */
+  deletedEndpoints?: string[];
   promotionTargets?: {
     name: string;
     resourceName?: string;

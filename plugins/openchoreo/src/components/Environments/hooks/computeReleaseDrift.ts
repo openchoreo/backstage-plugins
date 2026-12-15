@@ -1,11 +1,20 @@
+import {
+  deletedEndpointsOf,
+  endpointReleaseChanges,
+} from './endpointReleaseDiff';
 import { Environment } from './useEnvironmentData';
 
-/** One of the component's own Endpoints that an upstream runs another release of. */
+/**
+ * One of the component's own Endpoints that an upstream runs another release
+ * of, or that this env still has bound although it's marked deleted.
+ */
 export interface EndpointDrift {
   /** The Endpoint's name. */
   name: string;
-  /** The release the upstream runs. */
-  releaseName: string;
+  /** The release the upstream runs; unset when `removed`. */
+  releaseName?: string;
+  /** Marked deleted and still bound here: promoting removes it. */
+  removed?: boolean;
 }
 
 export interface UpstreamDrift {
@@ -36,17 +45,25 @@ export const NO_DRIFT: ReleaseDriftInfo = {
 };
 
 /**
- * The component's own Endpoints that `upstream` has bound to a release this
- * env doesn't run. Endpoints not deployed upstream don't count.
+ * The component's own Endpoints a promotion from `upstream` would change
+ * here: those it has bound to a release this env doesn't run, and those
+ * marked deleted that this env still has bound (see
+ * `endpointReleaseChanges`). Other Endpoints not deployed upstream don't
+ * count.
  */
 function endpointDrift(
   upstream: Environment,
   env: Environment,
 ): EndpointDrift[] {
-  const here = env.endpointReleases ?? {};
-  return Object.entries(upstream.endpointReleases ?? {})
-    .filter(([name, releaseName]) => here[name] !== releaseName)
-    .map(([name, releaseName]) => ({ name, releaseName }));
+  return endpointReleaseChanges(
+    upstream.endpointReleases,
+    env.endpointReleases,
+    deletedEndpointsOf(upstream, env),
+  ).map(change => ({
+    name: change.name,
+    ...(change.toRelease && { releaseName: change.toRelease }),
+    ...(change.removed && { removed: true }),
+  }));
 }
 
 /**

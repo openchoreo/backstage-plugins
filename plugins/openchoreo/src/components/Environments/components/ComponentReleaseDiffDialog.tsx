@@ -155,6 +155,16 @@ const EndpointDiffSection = ({
           The Endpoint's own fields are the same in both releases.
         </Typography>
       )}
+      {change.removed && from.yaml && (
+        <>
+          <Typography variant="body2" color="textSecondary" gutterBottom>
+            Deleted with its workload endpoint, but still deployed in{' '}
+            <strong>{environmentName}</strong>; the promotion removes it from
+            there. This is the release it runs now.
+          </Typography>
+          <YamlViewer value={from.yaml} maxHeight={height} showLineNumbers />
+        </>
+      )}
       {!change.fromRelease && to.yaml && (
         <>
           <Typography variant="body2" color="textSecondary" gutterBottom>

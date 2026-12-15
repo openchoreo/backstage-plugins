@@ -1098,6 +1098,7 @@ export const EnvironmentOverridesPage = ({
               ? endpointReleaseChanges(
                   sourceEndpointReleases,
                   environment.endpointReleases,
+                  environment.deletedEndpoints,
                 )
               : []
           }

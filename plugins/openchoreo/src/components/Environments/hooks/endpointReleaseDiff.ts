@@ -1,33 +1,65 @@
 /**
- * One of the component's own Endpoints whose release differs between two
- * environments: the one a promotion or a drift check compares.
+ * One of the component's own Endpoints that a promotion from the
+ * environment ahead changes in the environment behind: the one a promotion
+ * or a drift check compares.
  */
 export interface EndpointReleaseChange {
   /** The Endpoint's name. */
   name: string;
   /** The release the environment behind runs; unset when it has none. */
   fromRelease?: string;
-  /** The release the environment ahead runs. */
-  toRelease: string;
+  /** The release the environment ahead runs; unset when `removed`. */
+  toRelease?: string;
+  /**
+   * The Endpoint is marked deleted and still bound in the environment
+   * behind: the promotion removes it from there.
+   */
+  removed?: boolean;
 }
 
 /**
- * The Endpoints the environment ahead (`source`) runs another release of
- * than the environment behind (`target`), by Endpoint name. Endpoints not
- * deployed in the source don't count, as for the promotion they're shown for.
+ * What promoting from the environment ahead (`source`) changes about the
+ * component's own Endpoints in the environment behind (`target`), by
+ * Endpoint name:
+ * - an Endpoint the source runs another release of moves to that release;
+ * - an Endpoint marked deleted (`deleted`) that the target still has bound
+ *   and the source doesn't is removed, as a promotion unbinds it. Its
+ *   removal may have failed on an earlier promotion; until it's gone, the
+ *   target isn't caught up.
+ * An Endpoint marked deleted is never carried along, even while the source
+ * still has it bound, and other Endpoints not deployed in the source don't
+ * count, as a promotion leaves them be.
  */
 export function endpointReleaseChanges(
   source: Record<string, string> | undefined,
   target: Record<string, string> | undefined,
+  deleted: readonly string[] = [],
 ): EndpointReleaseChange[] {
+  const there = source ?? {};
   const here = target ?? {};
-  return Object.entries(source ?? {})
-    .filter(([name, release]) => here[name] !== release)
+  const gone = new Set(deleted);
+  const moved = Object.entries(there)
+    .filter(([name, release]) => !gone.has(name) && here[name] !== release)
     .map(([name, release]) => ({
       name,
       ...(here[name] && { fromRelease: here[name] }),
       toRelease: release,
     }));
+  const removed = Object.entries(here)
+    .filter(([name]) => gone.has(name) && !(name in there))
+    .map(([name, release]) => ({
+      name,
+      fromRelease: release,
+      removed: true,
+    }));
+  return [...moved, ...removed];
+}
+
+/** The Endpoints either environment lists as marked deleted. */
+export function deletedEndpointsOf(
+  ...environments: ({ deletedEndpoints?: string[] } | undefined)[]
+): string[] {
+  return [...new Set(environments.flatMap(env => env?.deletedEndpoints ?? []))];
 }
 
 type Spec = Record<string, unknown> & {

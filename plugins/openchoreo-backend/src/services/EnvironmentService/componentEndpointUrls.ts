@@ -1,3 +1,4 @@
+import { isDeletedEndpoint } from '@openchoreo/backstage-plugin-common';
 import type { OpenChoreoComponents } from '@openchoreo/openchoreo-client-node';
 import type { EndpointInfo, Environment } from '../../types';
 import { isLineBackend } from '../EndpointService/componentEndpoints';
@@ -51,6 +52,8 @@ function workloadEndpointsOf(
  * them between environments, so a change to an Endpoint alone still shows
  * an environment as behind its source and can be promoted with the
  * component. Endpoints not deployed in an environment are left out of it.
+ * The Endpoints marked deleted are listed too, as a promotion removes
+ * them instead.
  *
  * Returns new environment objects; the input isn't changed.
  */
@@ -59,6 +62,9 @@ export function applyComponentEndpointReleases(
   componentEndpoints: ComponentEndpointBindings[],
 ): Environment[] {
   if (componentEndpoints.length === 0) return environments;
+  const deleted = componentEndpoints
+    .filter(({ endpoint }) => isDeletedEndpoint(endpoint.metadata?.annotations))
+    .map(({ endpoint }) => endpoint.metadata.name);
   return environments.map(env => {
     const envName = (env.resourceName ?? env.name).toLowerCase();
     const releases: Record<string, string> = {};
@@ -68,7 +74,11 @@ export function applyComponentEndpointReleases(
       )?.spec?.endpointRelease;
       if (release) releases[endpoint.metadata.name] = release;
     }
-    return { ...env, endpointReleases: releases };
+    return {
+      ...env,
+      endpointReleases: releases,
+      ...(deleted.length > 0 && { deletedEndpoints: deleted }),
+    };
   });
 }
 

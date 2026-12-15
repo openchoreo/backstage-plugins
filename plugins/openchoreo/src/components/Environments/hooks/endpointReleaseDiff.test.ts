@@ -1,4 +1,5 @@
 import {
+  deletedEndpointsOf,
   endpointOwnFields,
   endpointReleaseChanges,
   endpointTypeLabel,
@@ -35,6 +36,44 @@ describe('endpointReleaseChanges', () => {
   it('ignores Endpoints the source has not deployed', () => {
     expect(endpointReleaseChanges({}, { 'tp-grpc-grpc': 'g1' })).toEqual([]);
     expect(endpointReleaseChanges(undefined, undefined)).toEqual([]);
+  });
+
+  it('lists a deleted Endpoint the target still has bound as removed', () => {
+    expect(
+      endpointReleaseChanges(
+        { 'tp-grpc-grpc': 'g2' },
+        { 'tp-grpc-grpc': 'g2', 'tp-grpc-admin': 'a1' },
+        ['tp-grpc-admin'],
+      ),
+    ).toEqual([{ name: 'tp-grpc-admin', fromRelease: 'a1', removed: true }]);
+  });
+
+  it('never carries a deleted Endpoint along from the source', () => {
+    expect(
+      endpointReleaseChanges({ 'tp-grpc-admin': 'a1' }, {}, ['tp-grpc-admin']),
+    ).toEqual([]);
+  });
+
+  it('leaves a deleted Endpoint both environments still have bound to the promotion that removes it from the source', () => {
+    expect(
+      endpointReleaseChanges(
+        { 'tp-grpc-admin': 'a1' },
+        { 'tp-grpc-admin': 'a1' },
+        ['tp-grpc-admin'],
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('deletedEndpointsOf', () => {
+  it('lists the deleted Endpoints of either environment once', () => {
+    expect(
+      deletedEndpointsOf(
+        { deletedEndpoints: ['a', 'b'] },
+        { deletedEndpoints: ['b'] },
+        undefined,
+      ),
+    ).toEqual(['a', 'b']);
   });
 });
 

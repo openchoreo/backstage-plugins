@@ -481,7 +481,9 @@ export const EnvironmentDetailPanel = ({
                               </div>
                               {u.endpoints?.map(ep => (
                                 <div key={ep.name}>
-                                  Endpoint {ep.name} on {ep.releaseName}
+                                  {ep.removed
+                                    ? `Endpoint ${ep.name} deleted, still deployed here`
+                                    : `Endpoint ${ep.name} on ${ep.releaseName}`}
                                 </div>
                               ))}
                             </div>
@@ -783,7 +785,8 @@ export const EnvironmentDetailPanel = ({
             ...(environment.endpointReleases?.[ep.name] && {
               fromRelease: environment.endpointReleases[ep.name],
             }),
-            toRelease: ep.releaseName,
+            ...(ep.releaseName && { toRelease: ep.releaseName }),
+            ...(ep.removed && { removed: true }),
           }),
         )}
       />
