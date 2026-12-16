@@ -447,6 +447,20 @@ describe('EnvironmentInfoService endpoint bindings', () => {
       });
     });
 
+    it('fails when the bindings cannot be listed, rather than showing none', async () => {
+      routeGets(baseRoutes);
+      const routed = mockGET.getMockImplementation()!;
+      mockGET.mockImplementation((path: string, ...rest: unknown[]) =>
+        path === BINDINGS
+          ? Promise.resolve(createErrorResponse(500, 'bindings unavailable'))
+          : routed(path, ...rest),
+      );
+
+      await expect(
+        createService().fetchEndpointEnvironmentInfo(target, 'token'),
+      ).rejects.toThrow('bindings unavailable');
+    });
+
     it('fails when the project has no deployment pipeline', async () => {
       routeGets({
         ...baseRoutes,

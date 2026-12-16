@@ -82,6 +82,8 @@ export const EndpointEnvironmentsList = () => {
   // responses that would drop every one while polling goes on.
   const fetchSeqRef = useRef(0);
   const appliedSeqRef = useRef(0);
+  // Whether a fetch has put environments on screen.
+  const shownEnvsRef = useRef(false);
 
   // The right pane shows at most one of the Set up pane and an environment.
   const setSelectedEnvName = useCallback((name: string | null) => {
@@ -118,8 +120,13 @@ export const EndpointEnvironmentsList = () => {
         if (superseded()) return;
         setEnvs(res ?? []);
         setError(null);
+        shownEnvsRef.current = true;
       } catch (err: unknown) {
         if (superseded()) return;
+        // A quiet refetch (a poll, a refreshed entity, or after an action)
+        // keeps the environments on screen: one OpenChoreo error shouldn't
+        // replace the page or close the open pane, and polling carries on.
+        if (!opts.showProgress && shownEnvsRef.current) return;
         setError(err instanceof Error ? err : new Error(String(err)));
       } finally {
         if (!cancelledRef.current && opts.showProgress) setLoading(false);
