@@ -14,7 +14,7 @@ import { ReleaseStatusBar } from './ReleaseStatusBar';
 import { useTreeStyles } from './treeStyles';
 import { buildTreeNodes, computeTreeLayout } from './treeLayoutUtils';
 import { treeHasPodNode } from './podUtils';
-import type { ExecContext, LayoutNode } from './treeTypes';
+import type { ExecContext, LayoutNode, TreeBindingKind } from './treeTypes';
 import type { ResourceTreeData } from '../types';
 
 interface ResourceTreeViewProps {
@@ -26,6 +26,8 @@ interface ResourceTreeViewProps {
   isRefreshing?: boolean;
   /** Component/environment context for opening an exec terminal from a node. */
   execContext?: ExecContext;
+  /** The kind of binding the tree belongs to. Defaults to a ReleaseBinding. */
+  bindingKind?: TreeBindingKind;
 }
 
 export const ResourceTreeView: FC<ResourceTreeViewProps> = ({
@@ -36,6 +38,7 @@ export const ResourceTreeView: FC<ResourceTreeViewProps> = ({
   onRefresh,
   isRefreshing = false,
   execContext,
+  bindingKind = 'ReleaseBinding',
 }) => {
   const classes = useTreeStyles();
   const [selectedNode, setSelectedNode] = useState<LayoutNode | null>(null);
@@ -49,9 +52,13 @@ export const ResourceTreeView: FC<ResourceTreeViewProps> = ({
   );
 
   const layout = useMemo(() => {
-    const nodes = buildTreeNodes(resourceTreeData, releaseBindingData);
+    const nodes = buildTreeNodes(
+      resourceTreeData,
+      releaseBindingData,
+      bindingKind,
+    );
     return computeTreeLayout(nodes);
-  }, [resourceTreeData, releaseBindingData]);
+  }, [resourceTreeData, releaseBindingData, bindingKind]);
 
   useEffect(() => {
     if (selectedNode && !layout.nodes.some(n => n.id === selectedNode.id)) {
@@ -135,6 +142,7 @@ export const ResourceTreeView: FC<ResourceTreeViewProps> = ({
         releaseBindingName={releaseBindingName}
         execContext={execContext}
         hasPodNode={hasPodNode}
+        bindingKind={bindingKind}
       />
     </Box>
   );

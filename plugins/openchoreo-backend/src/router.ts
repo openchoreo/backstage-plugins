@@ -2164,6 +2164,69 @@ export async function createRouter({
     );
   });
 
+  router.get('/endpoint-resourcetree', async (req, res) => {
+    const { namespaceName, endpointReleaseBindingName } = req.query;
+
+    if (!namespaceName || !endpointReleaseBindingName) {
+      throw new InputError(
+        'namespaceName and endpointReleaseBindingName are required query parameters',
+      );
+    }
+
+    const userToken = getUserTokenFromRequest(req);
+
+    res.json(
+      await environmentInfoService.fetchEndpointResourceTree(
+        {
+          namespaceName: namespaceName as string,
+          endpointReleaseBindingName: endpointReleaseBindingName as string,
+        },
+        userToken,
+      ),
+    );
+  });
+
+  router.get('/endpoint-resource-events', requireAuth, async (req, res) => {
+    const {
+      namespaceName,
+      endpointReleaseBindingName,
+      group,
+      version,
+      kind,
+      name,
+    } = req.query;
+
+    if (
+      !namespaceName ||
+      !endpointReleaseBindingName ||
+      group === undefined ||
+      group === null ||
+      !version ||
+      !kind ||
+      !name
+    ) {
+      throw new InputError(
+        'namespaceName, endpointReleaseBindingName, group, version, kind and name are required query parameters',
+      );
+    }
+
+    const userToken = getUserTokenFromRequest(req);
+
+    res.json(
+      await environmentInfoService.fetchEndpointResourceEvents(
+        {
+          namespaceName: namespaceName as string,
+          endpointReleaseBindingName: endpointReleaseBindingName as string,
+          group: group as string,
+          version: version as string,
+          kind: kind as string,
+          name: name as string,
+        },
+        userToken,
+      ),
+    );
+  });
+
   router.get('/pod-logs', requireAuth, async (req, res) => {
     const { namespaceName, releaseBindingName, podName, sinceSeconds } =
       req.query;

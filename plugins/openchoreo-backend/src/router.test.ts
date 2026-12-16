@@ -36,6 +36,8 @@ function createMockServices() {
       fetchEndpointEnvironmentInfo: jest.fn(),
       updateEndpointReleaseBinding: jest.fn(),
       deleteEndpointReleaseBinding: jest.fn(),
+      fetchEndpointResourceTree: jest.fn(),
+      fetchEndpointResourceEvents: jest.fn(),
       fetchProjectEnvironmentInfo: jest.fn(),
       fetchProjectReleaseBindings: jest.fn(),
       updateProjectReleaseBinding: jest.fn(),
@@ -195,6 +197,79 @@ describe('createRouter', () => {
     app = express();
     app.use(router);
     app.use(mockErrorHandler());
+  });
+
+  describe('GET /endpoint-resourcetree', () => {
+    it("returns an endpoint release binding's resource tree", async () => {
+      const tree = { renderedReleases: [{ name: 'rr-1', nodes: [] }] };
+      services.environmentInfoService.fetchEndpointResourceTree.mockResolvedValue(
+        tree,
+      );
+
+      const response = await request(app)
+        .get('/endpoint-resourcetree')
+        .query({ namespaceName: 'ns', endpointReleaseBindingName: 'erb-1' });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual(tree);
+      expect(
+        services.environmentInfoService.fetchEndpointResourceTree,
+      ).toHaveBeenCalledWith(
+        { namespaceName: 'ns', endpointReleaseBindingName: 'erb-1' },
+        'mock-user-token',
+      );
+    });
+
+    it('returns 400 without the binding name', async () => {
+      const response = await request(app)
+        .get('/endpoint-resourcetree')
+        .query({ namespaceName: 'ns' });
+
+      expect(response.status).toBe(400);
+      expect(
+        services.environmentInfoService.fetchEndpointResourceTree,
+      ).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('GET /endpoint-resource-events', () => {
+    const query = {
+      namespaceName: 'ns',
+      endpointReleaseBindingName: 'erb-1',
+      group: 'gateway.networking.k8s.io',
+      version: 'v1',
+      kind: 'HTTPRoute',
+      name: 'orders-route',
+    };
+
+    it("returns the events of a resource in an endpoint release binding's tree", async () => {
+      const events = { events: [{ reason: 'Accepted' }] };
+      services.environmentInfoService.fetchEndpointResourceEvents.mockResolvedValue(
+        events,
+      );
+
+      const response = await request(app)
+        .get('/endpoint-resource-events')
+        .query(query);
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual(events);
+      expect(
+        services.environmentInfoService.fetchEndpointResourceEvents,
+      ).toHaveBeenCalledWith(query, 'mock-user-token');
+    });
+
+    it('returns 400 when a resource coordinate is missing', async () => {
+      const { kind: _kind, ...withoutKind } = query;
+      const response = await request(app)
+        .get('/endpoint-resource-events')
+        .query(withoutKind);
+
+      expect(response.status).toBe(400);
+      expect(
+        services.environmentInfoService.fetchEndpointResourceEvents,
+      ).not.toHaveBeenCalled();
+    });
   });
 
   describe('GET /platform-version', () => {

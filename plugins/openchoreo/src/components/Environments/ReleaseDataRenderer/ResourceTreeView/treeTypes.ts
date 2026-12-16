@@ -1,5 +1,12 @@
 import { HealthStatus } from '../types';
 
+/**
+ * The kind of binding a resource tree belongs to. It names the tree's root
+ * node and decides which API serves the tree's events, and whether pods in
+ * it offer logs (only a component's ReleaseBinding serves pod logs).
+ */
+export type TreeBindingKind = 'ReleaseBinding' | 'EndpointReleaseBinding';
+
 /** A node in the resource tree graph */
 export interface TreeNode {
   /** Unique identifier for the node */

@@ -94,6 +94,8 @@ const API_ENDPOINTS = {
   PATCH_RELEASE_BINDING: '/patch-release-binding',
   RESOURCE_TREE: '/resourcetree',
   RESOURCE_EVENTS: '/resource-events',
+  ENDPOINT_RESOURCE_TREE: '/endpoint-resourcetree',
+  ENDPOINT_RESOURCE_EVENTS: '/endpoint-resource-events',
   POD_LOGS: '/pod-logs',
   WORKFLOW_SCHEMA: '/workflow-schema',
   COMPONENT_WORKFLOW_PARAMETERS: '/workflow-parameters',
@@ -1057,6 +1059,43 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
         params: {
           namespaceName,
           releaseBindingName,
+          group: resourceParams.group,
+          version: resourceParams.version,
+          kind: resourceParams.kind,
+          name: resourceParams.name,
+        },
+      },
+    );
+  }
+
+  async fetchEndpointResourceTree(
+    namespaceName: string,
+    endpointReleaseBindingName: string,
+  ): Promise<any> {
+    return this.apiFetch(API_ENDPOINTS.ENDPOINT_RESOURCE_TREE, {
+      params: {
+        namespaceName,
+        endpointReleaseBindingName,
+      },
+    });
+  }
+
+  async fetchEndpointResourceEvents(
+    namespaceName: string,
+    endpointReleaseBindingName: string,
+    resourceParams: {
+      group: string;
+      version: string;
+      kind: string;
+      name: string;
+    },
+  ): Promise<ResourceEventsResponse> {
+    return this.apiFetch<ResourceEventsResponse>(
+      API_ENDPOINTS.ENDPOINT_RESOURCE_EVENTS,
+      {
+        params: {
+          namespaceName,
+          endpointReleaseBindingName,
           group: resourceParams.group,
           version: resourceParams.version,
           kind: resourceParams.kind,
