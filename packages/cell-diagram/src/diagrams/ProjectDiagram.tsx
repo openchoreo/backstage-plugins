@@ -382,7 +382,13 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
           className={`${styles.canvas} cell-diagram-canvas`}
         />
         {showControls && !previewMode && (
-          <DiagramControls engine={diagramEngine} animation={animation} />
+          <DiagramControls
+            engine={diagramEngine}
+            animation={animation}
+            // lay the diagram out again, e.g. after nodes were dragged
+            refreshDiagram={() => drawDiagram()}
+            refreshTooltip="Reset layout"
+          />
         )}
         {showDiagramLayers && (
           <DiagramLayers

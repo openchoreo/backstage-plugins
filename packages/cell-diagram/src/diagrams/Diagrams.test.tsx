@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { act, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { ReactNode } from 'react';
 import { CellDiagramThemeProvider } from '../theme';
 import { ComponentType, Organization, Project } from '../types';
@@ -116,6 +116,32 @@ describe('ProjectDiagram with the ELK layout', () => {
       container.querySelectorAll(`.node[data-nodeid^="${COMPONENT_NODE}|"]`),
     ).toHaveLength(shop12.components.length);
   }, 15000);
+
+  it('lays the diagram out again from the reset button', async () => {
+    const { container, getByLabelText } = render(
+      <ProjectDiagram project={shop12} animation={false} />,
+      { wrapper: Wrapper },
+    );
+    await waitFor(() => getByLabelText('Reset layout'), { timeout: 10000 });
+    const calls = jest.mocked(elkLayoutProject).mock.calls.length;
+
+    fireEvent.click(getByLabelText('Reset layout'));
+
+    await waitFor(
+      () =>
+        expect(jest.mocked(elkLayoutProject).mock.calls.length).toBe(calls + 1),
+      { timeout: 10000 },
+    );
+    await waitFor(
+      () =>
+        expect(
+          container.querySelectorAll(
+            `.node[data-nodeid^="${COMPONENT_NODE}|"]`,
+          ),
+        ).toHaveLength(shop12.components.length),
+      { timeout: 10000 },
+    );
+  }, 30000);
 });
 
 describe('ProjectDiagram when the ELK layout fails', () => {
