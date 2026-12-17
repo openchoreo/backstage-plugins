@@ -853,6 +853,7 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
     revision: number,
     dryRun: boolean,
     message?: string,
+    expectedBindingGeneration?: number,
   ): Promise<RollbackResponse> {
     const metadata = extractEntityMetadata(entity);
 
@@ -866,6 +867,7 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
           revision,
           dryRun,
           ...(message ? { message } : {}),
+          ...(expectedBindingGeneration ? { expectedBindingGeneration } : {}),
         },
       },
     );
@@ -920,6 +922,7 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
     revision: number,
     dryRun: boolean,
     message?: string,
+    expectedBindingGeneration?: number,
   ): Promise<RollbackResponse> {
     const { namespaceName } = extractResourceEntityMetadata(entity);
 
@@ -933,6 +936,7 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
           revision,
           dryRun,
           ...(message ? { message } : {}),
+          ...(expectedBindingGeneration ? { expectedBindingGeneration } : {}),
         },
       },
     );

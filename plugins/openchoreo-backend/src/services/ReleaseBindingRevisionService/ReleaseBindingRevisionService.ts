@@ -178,9 +178,9 @@ export class ReleaseBindingRevisionService {
 
   /**
    * Rolls a binding back to an earlier revision, or previews it when dryRun
-   * is set. A 409 keeps the API's error code (RELEASE_DELETED or
-   * CONCURRENT_MODIFICATION) on the thrown ConflictError, so the frontend
-   * can tell the two apart.
+   * is set. A 409 keeps the API's error code (RELEASE_DELETED,
+   * CONCURRENT_MODIFICATION, BINDING_CHANGED, ...) on the thrown
+   * ConflictError, so the frontend can tell them apart.
    */
   async rollback(
     request: {
@@ -190,6 +190,12 @@ export class ReleaseBindingRevisionService {
       dryRun: boolean;
       /** Optional reason for the rollback; only sent when given. */
       message?: string;
+      /**
+       * The binding generation the confirmed preview returned: the API then
+       * refuses the rollback (409 BINDING_CHANGED) if the binding changed
+       * since. Only sent when given.
+       */
+      expectedBindingGeneration?: number;
     },
     token?: string,
   ): Promise<RollbackResponse> {
@@ -220,6 +226,9 @@ export class ReleaseBindingRevisionService {
           revision: request.revision,
           dryRun: request.dryRun,
           ...(request.message ? { message: request.message } : {}),
+          ...(request.expectedBindingGeneration
+            ? { expectedBindingGeneration: request.expectedBindingGeneration }
+            : {}),
         },
       },
     );
@@ -249,6 +258,12 @@ export class ReleaseBindingRevisionService {
       dryRun: boolean;
       /** Optional reason for the rollback; only sent when given. */
       message?: string;
+      /**
+       * The binding generation the confirmed preview returned: the API then
+       * refuses the rollback (409 BINDING_CHANGED) if the binding changed
+       * since. Only sent when given.
+       */
+      expectedBindingGeneration?: number;
     },
     token?: string,
   ): Promise<RollbackResponse> {
@@ -279,6 +294,9 @@ export class ReleaseBindingRevisionService {
           revision: request.revision,
           dryRun: request.dryRun,
           ...(request.message ? { message: request.message } : {}),
+          ...(request.expectedBindingGeneration
+            ? { expectedBindingGeneration: request.expectedBindingGeneration }
+            : {}),
         },
       },
     );
@@ -437,6 +455,7 @@ export class ReleaseBindingRevisionService {
         request.namespaceName,
         binding.spec?.environment,
         token,
+        'component',
       )),
     };
   }
@@ -513,6 +532,7 @@ export class ReleaseBindingRevisionService {
         request.namespaceName,
         binding.spec.environment,
         token,
+        'component',
       )),
     };
   }
@@ -553,6 +573,7 @@ export class ReleaseBindingRevisionService {
         request.namespaceName,
         binding.spec?.environment,
         token,
+        'resource',
       )),
     };
   }
@@ -631,12 +652,15 @@ export class ReleaseBindingRevisionService {
         request.namespaceName,
         binding.spec.environment,
         token,
+        'resource',
       )),
     };
   }
 
   /**
-   * The Environment's spec.componentRevisionHistoryLimit, null when it sets none. It is
+   * The Environment's limit for the binding's kind, null when it sets none:
+   * spec.componentRevisionHistoryLimit for a Component's binding,
+   * spec.resourceRevisionHistoryLimit for a Resource's. It is
    * only shown as the value a binding inherits, so an Environment that cannot
    * be read does not fail the request: it is reported as unreadable instead,
    * so the portal does not mistake it for one that sets no limit.
@@ -644,7 +668,8 @@ export class ReleaseBindingRevisionService {
   private async environmentHistoryLimit(
     namespaceName: string,
     environment: string | undefined,
-    token?: string,
+    token: string | undefined,
+    kind: 'component' | 'resource',
   ): Promise<
     Pick<
       BindingRevisionHistoryLimit,
@@ -668,7 +693,10 @@ export class ReleaseBindingRevisionService {
       );
       if (!response.ok) return unreadable;
       return {
-        environmentLimit: data?.spec?.componentRevisionHistoryLimit ?? null,
+        environmentLimit:
+          (kind === 'resource'
+            ? data?.spec?.resourceRevisionHistoryLimit
+            : data?.spec?.componentRevisionHistoryLimit) ?? null,
       };
     } catch (err) {
       this.logger.debug(

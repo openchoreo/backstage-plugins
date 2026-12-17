@@ -411,9 +411,14 @@ describe('ReleaseBindingRevisionService', () => {
         ...(limit === undefined ? {} : { revisionHistoryLimit: limit }),
       },
     });
-    const environment = (limit?: number) => ({
+    const environment = (
+      limit?: number,
+      field:
+        | 'componentRevisionHistoryLimit'
+        | 'resourceRevisionHistoryLimit' = 'componentRevisionHistoryLimit',
+    ) => ({
       metadata: { name: 'development' },
-      spec: limit === undefined ? {} : { componentRevisionHistoryLimit: limit },
+      spec: limit === undefined ? {} : { [field]: limit },
     });
     const kinds = [
       [
@@ -421,21 +426,23 @@ describe('ReleaseBindingRevisionService', () => {
         'setHistoryLimit',
         '/api/v1/namespaces/{namespaceName}/releasebindings/{releaseBindingName}',
         'releaseBindingName',
+        'componentRevisionHistoryLimit',
       ],
       [
         'getResourceHistoryLimit',
         'setResourceHistoryLimit',
         '/api/v1/namespaces/{namespaceName}/resourcereleasebindings/{resourceReleaseBindingName}',
         'resourceReleaseBindingName',
+        'resourceRevisionHistoryLimit',
       ],
     ] as const;
 
     it.each(kinds)(
       '%s reads the binding limit and the environment limit',
-      async (get, _set, path, param) => {
+      async (get, _set, path, param, field) => {
         mockGET
           .mockResolvedValueOnce(createOkResponse(binding(3)))
-          .mockResolvedValueOnce(createOkResponse(environment(10)));
+          .mockResolvedValueOnce(createOkResponse(environment(10, field)));
 
         await expect(createService()[get](request, 'tok')).resolves.toEqual({
           bindingLimit: 3,
@@ -455,6 +462,27 @@ describe('ReleaseBindingRevisionService', () => {
         );
       },
     );
+
+    it('takes the environment limit for the binding kind only', async () => {
+      const both = {
+        metadata: { name: 'development' },
+        spec: {
+          componentRevisionHistoryLimit: 2,
+          resourceRevisionHistoryLimit: 7,
+        },
+      };
+      mockGET
+        .mockResolvedValueOnce(createOkResponse(binding()))
+        .mockResolvedValueOnce(createOkResponse(both))
+        .mockResolvedValueOnce(createOkResponse(binding()))
+        .mockResolvedValueOnce(createOkResponse(both));
+      await expect(
+        createService().getHistoryLimit(request, 'tok'),
+      ).resolves.toEqual({ bindingLimit: null, environmentLimit: 2 });
+      await expect(
+        createService().getResourceHistoryLimit(request, 'tok'),
+      ).resolves.toEqual({ bindingLimit: null, environmentLimit: 7 });
+    });
 
     it('reports unset limits as null, keeping an explicit 0', async () => {
       mockGET

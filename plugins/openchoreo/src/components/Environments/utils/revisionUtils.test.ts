@@ -203,6 +203,18 @@ describe('describeRollbackError', () => {
     expect(isConcurrentModification(err)).toBe(true);
   });
 
+  it('treats a binding changed since the preview as a concurrent change', async () => {
+    const err = await apiError(409, {
+      name: 'ConflictError',
+      message: 'release binding "api-development" is at generation 13, not 12',
+      code: 'BINDING_CHANGED',
+    });
+    expect(describeRollbackError(err)).toMatch(
+      /^The deployment changed while you were reviewing the rollback/,
+    );
+    expect(isConcurrentModification(err)).toBe(true);
+  });
+
   it('shows the server message of a GitOps refusal without a prefix', async () => {
     const message =
       'Rollback blocked: the binding is managed by GitOps: release binding "api-development" is applied from Git by Argo CD application "apps".';

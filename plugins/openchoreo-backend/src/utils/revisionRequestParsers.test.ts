@@ -2,6 +2,7 @@ import { InputError } from '@backstage/errors';
 import {
   parseBindingKind,
   parseHistoryLimit,
+  parseExpectedBindingGeneration,
   parseRollbackMessage,
 } from './revisionRequestParsers';
 
@@ -50,4 +51,23 @@ describe('parseRollbackMessage', () => {
     expect(parseRollbackMessage('😀'.repeat(1024))).toBe('😀'.repeat(1024));
     expect(() => parseRollbackMessage('a'.repeat(1025))).toThrow(InputError);
   });
+});
+
+describe('parseExpectedBindingGeneration', () => {
+  it.each([undefined, null])('treats %p as none', generation => {
+    expect(parseExpectedBindingGeneration(generation)).toBeUndefined();
+  });
+
+  it('accepts a positive integer', () => {
+    expect(parseExpectedBindingGeneration(12)).toBe(12);
+  });
+
+  it.each([0, -1, 1.5, '12', Number.MAX_SAFE_INTEGER + 1])(
+    'rejects %p',
+    generation => {
+      expect(() => parseExpectedBindingGeneration(generation)).toThrow(
+        InputError,
+      );
+    },
+  );
 });

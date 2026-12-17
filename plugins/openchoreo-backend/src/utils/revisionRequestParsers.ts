@@ -51,3 +51,24 @@ export function parseRollbackMessage(message: unknown): string | undefined {
   }
   return trimmed || undefined;
 }
+
+/**
+ * Validates a rollback request's optional expectedBindingGeneration: the
+ * binding generation the confirmed preview returned. Returns undefined when
+ * none was given.
+ */
+export function parseExpectedBindingGeneration(
+  generation: unknown,
+): number | undefined {
+  if (generation === undefined || generation === null) return undefined;
+  if (
+    typeof generation !== 'number' ||
+    !Number.isSafeInteger(generation) ||
+    generation < 1
+  ) {
+    throw new InputError(
+      'expectedBindingGeneration must be a positive integer',
+    );
+  }
+  return generation;
+}

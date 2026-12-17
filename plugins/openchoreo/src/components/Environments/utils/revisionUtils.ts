@@ -189,9 +189,14 @@ const conflictCode = (error: unknown): string | undefined => {
   return typeof code === 'string' ? code : undefined;
 };
 
-/** True when a rollback failed because the binding changed meanwhile. */
-export const isConcurrentModification = (error: unknown): boolean =>
-  conflictCode(error) === 'CONCURRENT_MODIFICATION';
+/**
+ * True when a rollback failed because the binding changed meanwhile: while
+ * it was being written, or since the preview it was confirmed against.
+ */
+export const isConcurrentModification = (error: unknown): boolean => {
+  const code = conflictCode(error);
+  return code === 'CONCURRENT_MODIFICATION' || code === 'BINDING_CHANGED';
+};
 
 /**
  * True when a rollback was refused because auto deploy would undo it: the
@@ -210,6 +215,7 @@ const describeRollbackConflict = (error: ResponseError): string => {
         detail ? ` ${detail}` : ''
       }`;
     case 'CONCURRENT_MODIFICATION':
+    case 'BINDING_CHANGED':
       return 'The deployment changed while you were reviewing the rollback. Review the updated preview and confirm again.';
     case 'AUTO_DEPLOY_ENABLED':
       return 'Rollback blocked: auto deploy is enabled for this component, and this is the first environment of its deployment pipeline, so auto deploy would move it straight back to the latest release. Turn off auto deploy for the component in the Set Up tab, then roll back again.';

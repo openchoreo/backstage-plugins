@@ -108,13 +108,21 @@ export interface RollbackConfirmDialogProps {
 
 /**
  * How a preview taken at Confirm differs from the one the user confirmed, in
- * a way that needs a new confirmation, or null when it does not: another
- * revision is active now, or a warning appeared that was not shown.
+ * a way that needs a new confirmation, or null when it does not: the binding
+ * changed (a deploy, even one no revision records yet), another revision is
+ * active now, or a warning appeared that was not shown.
  */
 export const changedSincePreview = (
   previewed: RollbackResponse,
   now: RollbackResponse,
 ): string | null => {
+  if (
+    previewed.bindingGeneration !== undefined &&
+    now.bindingGeneration !== undefined &&
+    previewed.bindingGeneration !== now.bindingGeneration
+  ) {
+    return 'The deployment changed';
+  }
   if ((previewed.revertedFrom ?? null) !== (now.revertedFrom ?? null)) {
     return `Another revision became active (${
       now.revertedFrom ?? 'none'
@@ -135,9 +143,10 @@ type Preview =
  * the spec changes and every warning; only Confirm applies it. Confirm first
  * previews the rollback again: when the active revision or the warnings
  * changed since the preview (a new deploy, say), it shows the new preview and
- * asks for a fresh confirmation instead of applying. The server repeats every
- * check on apply and refuses a binding that changes while the rollback is
- * being written, after which the preview is refreshed too.
+ * asks for a fresh confirmation instead of applying. The rollback is then
+ * applied with the binding generation the user confirmed, so the server
+ * refuses it if the binding changes even after that second preview, and it
+ * repeats every check; the preview is then refreshed too.
  */
 export const RollbackConfirmDialog = ({
   open,
@@ -164,24 +173,26 @@ export const RollbackConfirmDialog = ({
   const targetNumber = target ? revisionNumber(target) : 0;
 
   const rollback = useCallback(
-    (dryRun: boolean, reason?: string) => {
-      // The reason is only sent when there is one.
-      const extra: [string] | [] = reason ? [reason] : [];
-      return kind === 'resource'
-        ? client.rollbackResourceReleaseBinding(
-            entity,
-            bindingName,
-            targetNumber,
-            dryRun,
-            ...extra,
-          )
-        : client.rollbackReleaseBinding(
-            entity,
-            bindingName,
-            targetNumber,
-            dryRun,
-            ...extra,
-          );
+    (dryRun: boolean, reason?: string, expectedGeneration?: number) => {
+      const call =
+        kind === 'resource'
+          ? client.rollbackResourceReleaseBinding.bind(client)
+          : client.rollbackReleaseBinding.bind(client);
+      // The reason and the expected generation are only sent when given.
+      if (expectedGeneration) {
+        return call(
+          entity,
+          bindingName,
+          targetNumber,
+          dryRun,
+          reason,
+          expectedGeneration,
+        );
+      }
+      if (reason) {
+        return call(entity, bindingName, targetNumber, dryRun, reason);
+      }
+      return call(entity, bindingName, targetNumber, dryRun);
     },
     [client, entity, kind, bindingName, targetNumber],
   );
@@ -250,7 +261,12 @@ export const RollbackConfirmDialog = ({
           return;
         }
       }
-      const applied = await rollback(false, message.trim() || undefined);
+      // Applied only to the binding state the user confirmed.
+      const applied = await rollback(
+        false,
+        message.trim() || undefined,
+        confirmed?.bindingGeneration,
+      );
       onRolledBack(applied);
       onClose();
     } catch (e) {

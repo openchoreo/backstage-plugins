@@ -38,6 +38,7 @@ const previewOf = (n: number): RollbackResponse => ({
   revision: n,
   targetRevision: n,
   revertedFrom: 4,
+  bindingGeneration: 12,
   dryRun: true,
   changes: [],
   warnings: [],
@@ -184,6 +185,80 @@ describe('RollbackConfirmDialog', () => {
       true,
       true,
       false,
+    ]);
+  });
+
+  it('applies the rollback only to the binding generation the user confirmed', async () => {
+    const client = {
+      rollbackReleaseBinding: jest.fn(
+        (
+          _e: unknown,
+          _b: string,
+          target: number,
+          dryRun: boolean,
+          _message?: string,
+          _expectedGeneration?: number,
+        ) => Promise.resolve({ ...previewOf(target), dryRun }),
+      ),
+    };
+    render(
+      <TestApiProvider apis={[[openChoreoClientApiRef, client]]}>
+        <RollbackConfirmDialog
+          open
+          onClose={jest.fn()}
+          bindingName="frontend-development"
+          environmentName="Development"
+          target={makeRevision(1)}
+          onRolledBack={jest.fn()}
+        />
+      </TestApiProvider>,
+    );
+    await screen.findByText(/frontend-r1 becomes active again/);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Roll back' }));
+    });
+    const previews = client.rollbackReleaseBinding.mock.calls.filter(c => c[3]);
+    expect(previews.every(c => c[5] === undefined)).toBe(true);
+    const apply = client.rollbackReleaseBinding.mock.calls.find(c => !c[3]);
+    expect(apply?.[5]).toBe(12);
+  });
+
+  it('asks again instead of applying when the binding changed since the preview, even with the same active revision', async () => {
+    let generation = 12;
+    const client = {
+      rollbackReleaseBinding: jest.fn(
+        (_e: unknown, _b: string, target: number, dryRun: boolean) =>
+          Promise.resolve({
+            ...previewOf(target),
+            bindingGeneration: generation,
+            dryRun,
+          }),
+      ),
+    };
+    render(
+      <TestApiProvider apis={[[openChoreoClientApiRef, client]]}>
+        <RollbackConfirmDialog
+          open
+          onClose={jest.fn()}
+          bindingName="frontend-development"
+          environmentName="Development"
+          target={makeRevision(1)}
+          onRolledBack={jest.fn()}
+        />
+      </TestApiProvider>,
+    );
+    await screen.findByText(/frontend-r1 becomes active again/);
+
+    generation = 13; // a deploy no revision records yet
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Roll back' }));
+    });
+    expect(
+      await screen.findByText(/The deployment changed since the preview/),
+    ).toBeInTheDocument();
+    expect(client.rollbackReleaseBinding.mock.calls.map(c => c[3])).toEqual([
+      true,
+      true,
     ]);
   });
 });

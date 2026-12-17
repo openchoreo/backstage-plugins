@@ -3142,7 +3142,8 @@ export interface components {
         | 'REVISION_PROTECTED'
         | 'NO_PREVIOUS_REVISION'
         | 'AUTO_DEPLOY_ENABLED'
-        | 'GITOPS_MANAGED';
+        | 'GITOPS_MANAGED'
+        | 'BINDING_CHANGED';
       /** @description Additional error details (e.g., validation errors) */
       details?: {
         /**
@@ -3758,10 +3759,16 @@ export interface components {
       gateway?: components['schemas']['GatewaySpec'];
       /**
        * Format: int32
-       * @description Number of old revisions kept, to allow rollback, for each ReleaseBinding in this environment, and for each ResourceReleaseBinding too. The active revision is always kept and does not count. 0 keeps no old revisions. A binding's own revisionHistoryLimit overrides it. When unset, the controller's --component-revision-history-limit applies.
+       * @description Number of old revisions kept, to allow rollback, for each ReleaseBinding in this environment. The active revision is always kept and does not count. 0 keeps no old revisions. A binding's own revisionHistoryLimit overrides it. When unset, the controller's --component-revision-history-limit applies.
        * @example 10
        */
       componentRevisionHistoryLimit?: number;
+      /**
+       * Format: int32
+       * @description Number of old revisions kept, to allow rollback, for each ResourceReleaseBinding in this environment. The active revision is always kept and does not count. 0 keeps no old revisions. A binding's own revisionHistoryLimit overrides it. When unset, the controller's --resource-revision-history-limit applies.
+       * @example 10
+       */
+      resourceRevisionHistoryLimit?: number;
     };
     /** @description Observed state of an Environment */
     EnvironmentStatus: {
@@ -6160,7 +6167,7 @@ export interface components {
       };
       /**
        * Format: int32
-       * @description Number of old revisions kept for this binding to allow rollback. The active revision is always kept and does not count. 0 keeps no old revisions, so the binding cannot be rolled back. When unset, the Environment's componentRevisionHistoryLimit applies, then the controller's --component-revision-history-limit. Changing it creates no revision, and a rollback leaves it as it is.
+       * @description Number of old revisions kept for this binding to allow rollback. The active revision is always kept and does not count. 0 keeps no old revisions, so the binding cannot be rolled back. When unset, the Environment's resourceRevisionHistoryLimit applies, then the controller's --resource-revision-history-limit. Changing it creates no revision, and a rollback leaves it as it is.
        * @example 10
        */
       revisionHistoryLimit?: number;
@@ -6980,7 +6987,34 @@ export interface components {
        * @description When the revision last became Healthy; unset while it is not Healthy
        */
       healthySince?: string;
+      /** @description The times this revision became the binding's active revision, newest first: when it was created, and each time the binding's spec returned to it later, as a rollback does. The last 10 are kept. Recorded by the controller, so a revision made active again by editing the binding directly is listed too. */
+      activations?: components['schemas']['RevisionActivation'][];
       conditions?: components['schemas']['Condition'][];
+    };
+    /** @description One time a revision became its binding's active revision */
+    RevisionActivation: {
+      /**
+       * Format: date-time
+       * @description When the controller made the revision active
+       */
+      activatedAt: string;
+      /**
+       * Format: int64
+       * @description The binding's metadata.generation the revision became active at
+       * @example 7
+       */
+      bindingGeneration: number;
+      /**
+       * Format: int64
+       * @description Number of the revision active before this one; omitted when none was
+       * @example 4
+       */
+      replacedRevision?: number;
+      /**
+       * @description The reason given for the change that made the revision active, such as a rollback's message
+       * @example Payments failing since r4
+       */
+      message?: string;
     };
     /** @description Request to restore the binding spec recorded by an earlier revision */
     RollbackRequest: {
@@ -7000,6 +7034,12 @@ export interface components {
        * @example Payments failing since r4
        */
       message?: string;
+      /**
+       * Format: int64
+       * @description Apply the rollback only to this state of the binding: its metadata.generation, which every spec change raises, as a dry run returned it in bindingGeneration. When the binding has changed since, such as by a deploy after the preview, the rollback is refused with 409 BINDING_CHANGED and nothing is changed. Checked in the same read the write is conditioned on, so no change can come in between. Omit it to roll back whatever the binding's current state.
+       * @example 12
+       */
+      expectedBindingGeneration?: number;
     };
     /** @description A revision deletion, applied or dry-run */
     DeleteBindingRevisionResponse: {
@@ -7059,6 +7099,12 @@ export interface components {
        * @example 5
        */
       revertedFrom?: number;
+      /**
+       * Format: int64
+       * @description The binding's metadata.generation the rollback was checked against. Send it back as expectedBindingGeneration to apply a previewed rollback only if the binding has not changed since.
+       * @example 12
+       */
+      bindingGeneration?: number;
       /** @description True when nothing was written */
       dryRun: boolean;
       /** @description The binding spec fields the rollback changes, with their current and restored values. Empty when the target spec equals the current one. */

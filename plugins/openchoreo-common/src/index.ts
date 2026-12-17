@@ -390,8 +390,10 @@ export interface BindingRevisionHistoryLimit {
   /** The binding's spec.revisionHistoryLimit; null when unset. */
   bindingLimit: number | null;
   /**
-   * The Environment's spec.componentRevisionHistoryLimit; null when unset or when the
-   * Environment could not be read (see environmentLimitUnreadable).
+   * The Environment's limit for the binding's kind (spec.componentRevisionHistoryLimit
+   * for a Component's binding, spec.resourceRevisionHistoryLimit for a Resource's);
+   * null when unset or when the Environment could not be read (see
+   * environmentLimitUnreadable).
    */
   environmentLimit: number | null;
   /**

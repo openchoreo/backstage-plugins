@@ -967,6 +967,11 @@ export interface OpenChoreoClientApi {
     dryRun: boolean,
     /** Optional reason for the rollback; only sent with an applied rollback. */
     message?: string,
+    /**
+     * The bindingGeneration the confirmed preview returned: the rollback is
+     * then refused (409 BINDING_CHANGED) if the binding changed since.
+     */
+    expectedBindingGeneration?: number,
   ): Promise<RollbackResponse>;
 
   /**
@@ -1004,6 +1009,11 @@ export interface OpenChoreoClientApi {
     dryRun: boolean,
     /** Optional reason for the rollback; only sent with an applied rollback. */
     message?: string,
+    /**
+     * The bindingGeneration the confirmed preview returned: the rollback is
+     * then refused (409 BINDING_CHANGED) if the binding changed since.
+     */
+    expectedBindingGeneration?: number,
   ): Promise<RollbackResponse>;
 
   /**

@@ -35,6 +35,7 @@ import {
 import { ReleaseBindingRevisionService } from './services/ReleaseBindingRevisionService/ReleaseBindingRevisionService';
 import {
   parseBindingKind,
+  parseExpectedBindingGeneration,
   parseHistoryLimit,
   parseRollbackMessage,
 } from './utils/revisionRequestParsers';
@@ -1771,7 +1772,14 @@ export async function createRouter({
   });
 
   router.post('/rollback-release-binding', requireAuth, async (req, res) => {
-    const { namespaceName, bindingName, revision, dryRun, message } = req.body;
+    const {
+      namespaceName,
+      bindingName,
+      revision,
+      dryRun,
+      message,
+      expectedBindingGeneration,
+    } = req.body;
 
     if (!namespaceName || !bindingName) {
       throw new InputError(
@@ -1785,6 +1793,9 @@ export async function createRouter({
       throw new InputError('dryRun must be a boolean');
     }
     const rollbackMessage = parseRollbackMessage(message);
+    const expectedGeneration = parseExpectedBindingGeneration(
+      expectedBindingGeneration,
+    );
 
     const userToken = getUserTokenFromRequest(req);
 
@@ -1796,6 +1807,7 @@ export async function createRouter({
           revision,
           dryRun: dryRun ?? false,
           message: rollbackMessage,
+          expectedBindingGeneration: expectedGeneration,
         },
         userToken,
       ),
@@ -1863,8 +1875,14 @@ export async function createRouter({
     '/rollback-resource-release-binding',
     requireAuth,
     async (req, res) => {
-      const { namespaceName, bindingName, revision, dryRun, message } =
-        req.body;
+      const {
+        namespaceName,
+        bindingName,
+        revision,
+        dryRun,
+        message,
+        expectedBindingGeneration,
+      } = req.body;
 
       if (!namespaceName || !bindingName) {
         throw new InputError(
@@ -1878,6 +1896,9 @@ export async function createRouter({
         throw new InputError('dryRun must be a boolean');
       }
       const rollbackMessage = parseRollbackMessage(message);
+      const expectedGeneration = parseExpectedBindingGeneration(
+        expectedBindingGeneration,
+      );
 
       const userToken = getUserTokenFromRequest(req);
 
@@ -1889,6 +1910,7 @@ export async function createRouter({
             revision,
             dryRun: dryRun ?? false,
             message: rollbackMessage,
+            expectedBindingGeneration: expectedGeneration,
           },
           userToken,
         ),
