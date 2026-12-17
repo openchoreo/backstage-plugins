@@ -261,4 +261,30 @@ describe('RollbackConfirmDialog', () => {
       true,
     ]);
   });
+  it('names the revision the server says the rollback replaces, not a stale active one', async () => {
+    // The panel loaded its history while r4 was active; a deploy since made
+    // r3 active, so the server's preview replaces r3.
+    const client = {
+      rollbackReleaseBinding: jest.fn(() =>
+        Promise.resolve({ ...previewOf(1), revertedFrom: 3 }),
+      ),
+    };
+    render(
+      <TestApiProvider apis={[[openChoreoClientApiRef, client]]}>
+        <RollbackConfirmDialog
+          open
+          onClose={jest.fn()}
+          bindingName="frontend-development"
+          environmentName="Development"
+          target={makeRevision(1)}
+          activeRevisionName="frontend-r4"
+          onRolledBack={jest.fn()}
+        />
+      </TestApiProvider>,
+    );
+    expect(
+      await screen.findByText(/replacing the active frontend-r3\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/frontend-r4/)).not.toBeInTheDocument();
+  });
 });

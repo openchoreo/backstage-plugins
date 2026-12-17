@@ -27,6 +27,7 @@ import {
   isNotFound,
   revisionName,
   revisionNumber,
+  revisionOwnerName,
 } from '../utils/revisionUtils';
 import { RollbackAutoDeployToggle } from './RollbackAutoDeployToggle';
 
@@ -238,6 +239,12 @@ export const RollbackConfirmDialog = ({
     result?.revisionDisplayName ?? (target ? revisionName(target) : '');
   const noChange =
     result?.warnings.some(w => w.code === 'NoSpecChange') ?? false;
+  // The revision the rollback replaces, as the server sees it now: after a
+  // deploy since the history was loaded, the panel's active revision is stale.
+  const replacedName =
+    result?.revertedFrom !== undefined && target
+      ? `${revisionOwnerName(target)}-r${result.revertedFrom}`
+      : activeRevisionName;
 
   const handleConfirm = async () => {
     // The dialog stays on screen while it fades out after closing, with no
@@ -318,9 +325,9 @@ export const RollbackConfirmDialog = ({
               {target && (
                 <>
                   Restores <strong>{revisionName(target)}</strong>
-                  {activeRevisionName &&
-                    activeRevisionName !== revisionName(target) &&
-                    `, replacing the active ${activeRevisionName}`}
+                  {replacedName &&
+                    replacedName !== revisionName(target) &&
+                    `, replacing the active ${replacedName}`}
                   .{' '}
                 </>
               )}
