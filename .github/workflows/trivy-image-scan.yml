@@ -13,7 +13,9 @@ permissions: {}
 
 env:
   OCI_REGISTRY_HOST: ${{ vars.OCI_REGISTRY_HOST || 'ghcr.io' }}
-  IMAGE_NAME: ${{ vars.IMAGE_NAME || 'openchoreo/openchoreo-ui' }}
+  # Release tags (image_tag) were published to the openchoreo org; images
+  # built from a ref are published to openriti-platform.
+  IMAGE_NAME: ${{ vars.IMAGE_NAME || (inputs.image_tag != '' && 'openchoreo/openchoreo-ui' || 'openriti-platform/openchoreo-ui') }}
 
 jobs:
   scan:
