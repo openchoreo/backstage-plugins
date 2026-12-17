@@ -230,6 +230,43 @@ describe('RevisionBrowserDialog', () => {
     expect(parsed('yaml-viewer').metadata.name).toBe('frontend-development-r3');
   });
 
+  it('lists each time the shown revision became active, with its reason', async () => {
+    const user = userEvent.setup();
+    const base = makeRevision(2);
+    const rolledBackTo = {
+      ...base,
+      status: {
+        ...base.status,
+        activations: [
+          {
+            activatedAt: new Date().toISOString(),
+            bindingGeneration: 13,
+            replacedRevision: 4,
+            message: 'r4 broke checkout',
+          },
+          { activatedAt: new Date().toISOString(), bindingGeneration: 2 },
+        ],
+      },
+    } as ReleaseBindingRevision;
+    setup({
+      revisions: [revisions[0], revisions[1], rolledBackTo, revisions[3]],
+    });
+
+    const items = within(screen.getByTestId('revision-activations'))
+      .getAllByRole('listitem')
+      .map(li => li.textContent);
+    expect(items).toHaveLength(2);
+    expect(items[0]).toMatch(/, replacing frontend-r4: r4 broke checkout$/);
+    // The first activation replaced nothing and gave no reason.
+    expect(items[1]).not.toMatch(/replacing|:/);
+
+    // A revision with none recorded shows no row.
+    await user.click(screen.getByTestId('browser-revision-3'));
+    expect(
+      screen.queryByTestId('revision-activations'),
+    ).not.toBeInTheDocument();
+  });
+
   it('marks a revision whose release was deleted', () => {
     setup();
     const r1 = screen.getByTestId('browser-revision-1');

@@ -44,6 +44,7 @@ import {
   revisionNumber,
   revisionGaps,
   revisionMessage,
+  revisionOwnerName,
   revisionReleaseName,
 } from '../utils/revisionUtils';
 
@@ -229,6 +230,11 @@ const useStyles = makeStyles(theme => ({
   message: {
     whiteSpace: 'pre-wrap',
     overflowWrap: 'anywhere',
+  },
+  activations: {
+    margin: 0,
+    padding: 0,
+    listStyle: 'none',
   },
   yamlHeader: {
     display: 'flex',
@@ -686,6 +692,37 @@ export const RevisionBrowserDialog = ({
                       {healthPill(highlighted.status?.health).label}
                       {isKnownGood(highlighted) && ' · known good'}
                     </span>
+                    {(highlighted.status?.activations?.length ?? 0) > 0 && (
+                      <>
+                        <span className={classes.metaKey}>Activated</span>
+                        <Box
+                          component="ul"
+                          className={classes.activations}
+                          data-testid="revision-activations"
+                        >
+                          {highlighted.status!.activations!.map(a => (
+                            <li key={`${a.bindingGeneration}-${a.activatedAt}`}>
+                              <span title={formatAbsoluteTime(a.activatedAt)}>
+                                {formatRelativeTime(a.activatedAt)}
+                              </span>
+                              {a.replacedRevision
+                                ? `, replacing ${revisionOwnerName(
+                                    highlighted,
+                                  )}-r${a.replacedRevision}`
+                                : ''}
+                              {a.message && (
+                                <>
+                                  {': '}
+                                  <bdi className={classes.message}>
+                                    {a.message}
+                                  </bdi>
+                                </>
+                              )}
+                            </li>
+                          ))}
+                        </Box>
+                      </>
+                    )}
                   </Box>
 
                   {mode === 'view' ? (

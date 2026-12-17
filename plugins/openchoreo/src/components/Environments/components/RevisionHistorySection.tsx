@@ -115,8 +115,9 @@ export const RevisionHistoryProvider = (props: RevisionHistoryProviderProps) =>
   );
 
 /**
- * The revision to offer first when rolling back: the one active before the
- * current revision (the undo target), else the newest inactive one.
+ * A revision the binding can roll back to: the one active before the current
+ * revision (the undo target), else the newest inactive one. Roll back is
+ * disabled without one; the browser it opens starts from the active revision.
  */
 const rollbackCandidate = (
   revisions: BindingRevision[],
