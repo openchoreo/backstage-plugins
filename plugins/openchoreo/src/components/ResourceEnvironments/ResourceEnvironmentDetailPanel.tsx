@@ -35,7 +35,10 @@ import { useResourceEnvironmentDetailPanelStyles } from './styles';
 import { useResourceEnvironmentsContext } from './ResourceEnvironmentsContext';
 import { ResourceOutputsDialog } from './ResourceOutputsDialog';
 import { ResourceRetainPolicySwitchDialog } from './ResourceRetainPolicySwitchDialog';
-import { deriveResourceEnvBadgeStatus } from './badgeStatus';
+import {
+  deriveResourceEnvBadgeLabel,
+  deriveResourceEnvBadgeStatus,
+} from './badgeStatus';
 
 interface ResourceEnvironmentDetailPanelProps {
   env: ResourceEnvironment | null;
@@ -82,6 +85,7 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
     onUndeployRequest,
     onRetainPolicyChange,
     onViewReleaseManifest,
+    resourceDeleting,
   } = useResourceEnvironmentsContext();
 
   const [outputsDialogOpen, setOutputsDialogOpen] = useState(false);
@@ -96,7 +100,8 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
     env.retainPolicy ?? 'Delete';
   const outputCount = env.outputs?.length ?? 0;
   const hasOutputs = outputCount > 0;
-  const badgeStatus = deriveResourceEnvBadgeStatus(env);
+  const badgeStatus = deriveResourceEnvBadgeStatus(env, resourceDeleting);
+  const badgeLabel = deriveResourceEnvBadgeLabel(env, resourceDeleting);
 
   // Promote eligibility: shows when this env has a binding + release + at
   // least one promotion target that doesn't already have this release. Promote
@@ -191,7 +196,7 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
           </Box>
         </Box>
         <Box className={classes.headerStatusRow}>
-          <StatusBadge status={badgeStatus} />
+          <StatusBadge status={badgeStatus} label={badgeLabel} />
         </Box>
       </Box>
 

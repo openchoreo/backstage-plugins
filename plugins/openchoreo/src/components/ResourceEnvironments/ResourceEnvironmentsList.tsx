@@ -15,6 +15,7 @@ import { isForbiddenError, getErrorMessage } from '../../utils/errorUtils';
 import { useNotification } from '../../hooks';
 import { NotificationBanner } from '../Environments/components';
 import { NoEnvironmentsEmptyState } from '../Environments/components/NoEnvironmentsEmptyState';
+import { isMarkedForDeletion } from '../DeleteEntity';
 import { useEnvironmentPolling } from '../Environments/hooks';
 import { ResourceDeployFlowCanvas } from './ResourceDeployFlowCanvas';
 import { ResourceEnvironmentDetailPanel } from './ResourceEnvironmentDetailPanel';
@@ -128,8 +129,11 @@ export const ResourceEnvironmentsList = () => {
   // Background poll while any binding is mid-rollout. Pin advances kick
   // the controller into a Progressing state that flips back to Ready
   // once the underlying RenderedRelease is reconciled.
+  // Also poll while the Resource is being deleted, until its bindings are gone.
+  const resourceDeleting = isMarkedForDeletion(entity);
   const isAnyPending = envs.some(e => e.status === 'NotReady');
-  useEnvironmentPolling(isAnyPending, fetchEnvs);
+  const isTearingDown = resourceDeleting && envs.some(e => e.bindingName);
+  useEnvironmentPolling(isAnyPending || isTearingDown, fetchEnvs);
 
   const handlePromote = useCallback(
     async (environment: string, releaseName: string) => {
@@ -276,6 +280,7 @@ export const ResourceEnvironmentsList = () => {
       selectedEnvName,
       setSelectedEnvName,
       pendingAction,
+      resourceDeleting,
       driftByEnv,
       onPromote: handlePromote,
       onUndeployRequest: handleUndeployRequest,
@@ -289,6 +294,7 @@ export const ResourceEnvironmentsList = () => {
       selectedEnvName,
       setSelectedEnvName,
       pendingAction,
+      resourceDeleting,
       driftByEnv,
       handlePromote,
       handleUndeployRequest,
