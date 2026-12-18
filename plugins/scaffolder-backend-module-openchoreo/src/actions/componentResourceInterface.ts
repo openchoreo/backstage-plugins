@@ -75,8 +75,8 @@ export interface ComponentMetadata {
   namespace: string;
   /** Annotations for display name and description */
   annotations?: {
-    'openchoreo.dev/display-name'?: string;
-    'openchoreo.dev/description'?: string;
+    'openriti.dev/display-name'?: string;
+    'openriti.dev/description'?: string;
     [key: string]: string | undefined;
   };
 }

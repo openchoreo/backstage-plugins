@@ -101,11 +101,11 @@ type AllowedTraitRef = { kind?: string; name: string };
 type AllowedWorkflowRef = { kind?: string; name: string };
 
 const COMPONENT_REPOSITORY_EXTENSIONS: Record<string, string> = {
-  'x-openchoreo-component-parameter-repository-url': 'repoUrl',
-  'x-openchoreo-component-parameter-repository-branch': 'branch',
-  'x-openchoreo-component-parameter-repository-commit': 'commit',
-  'x-openchoreo-component-parameter-repository-app-path': 'appPath',
-  'x-openchoreo-component-parameter-repository-secret-ref': 'secretRef',
+  'x-openriti-component-parameter-repository-url': 'repoUrl',
+  'x-openriti-component-parameter-repository-branch': 'branch',
+  'x-openriti-component-parameter-repository-commit': 'commit',
+  'x-openriti-component-parameter-repository-app-path': 'appPath',
+  'x-openriti-component-parameter-repository-secret-ref': 'secretRef',
 };
 
 function walkSchemaForExtensions(
@@ -129,8 +129,8 @@ function walkSchemaForExtensions(
 
 /**
  * Extracts workflow parameter path mappings from a workflow spec's schema extensions.
- * The new API uses x-openchoreo-component-parameter-repository-* extensions on schema
- * properties instead of the openchoreo.dev/component-workflow-parameters annotation.
+ * The new API uses x-openriti-component-parameter-repository-* extensions on schema
+ * properties instead of the openriti.dev/component-workflow-parameters annotation.
  *
  * Returns the annotation-compatible string format (e.g., "repoUrl: parameters.repository.url")
  * so existing consumers continue to work without changes.
@@ -249,7 +249,7 @@ function repositoryAnnotations(
 
 /**
  * Translates an OpenRiti ModelsComponent to a Backstage Component entity.
- * This is a shared utility used by both the scheduled sync (OpenChoreoEntityProvider)
+ * This is a shared utility used by both the scheduled sync (OpenRitiEntityProvider)
  * and immediate insertion (scaffolder action) to ensure consistency.
  *
  * @param component - Component from OpenRiti API
@@ -1033,7 +1033,7 @@ export function translateNamespaceToDomainEntity(
 
 /**
  * Translates an OpenRiti ClusterComponentType to a Backstage ClusterComponentType entity.
- * Cluster-scoped: no namespace param, entity namespace is 'openchoreo-cluster', no domain.
+ * Cluster-scoped: no namespace param, entity namespace is 'openriti-cluster', no domain.
  */
 export function translateClusterComponentTypeToEntity(
   ct: {
@@ -1053,7 +1053,7 @@ export function translateClusterComponentTypeToEntity(
     kind: 'ClusterComponentType',
     metadata: {
       name: ct.name,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: ct.displayName || ct.name,
       description: ct.description || `${ct.name} cluster component type`,
       tags: [
@@ -1087,7 +1087,7 @@ export function translateClusterComponentTypeToEntity(
 
 /**
  * Translates an OpenRiti ClusterResourceType to a Backstage ClusterResourceType entity.
- * Cluster-scoped: no namespace param, entity namespace is 'openchoreo-cluster', no domain.
+ * Cluster-scoped: no namespace param, entity namespace is 'openriti-cluster', no domain.
  */
 export function translateClusterResourceTypeToEntity(
   crt: {
@@ -1105,7 +1105,7 @@ export function translateClusterResourceTypeToEntity(
     kind: 'ClusterResourceType',
     metadata: {
       name: crt.name,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: crt.displayName || crt.name,
       description: crt.description || `${crt.name} cluster resource type`,
       tags: ['openchoreo', 'cluster-resource-type', 'platform-engineering'],
@@ -1175,7 +1175,7 @@ export function translateProjectTypeToEntity(
 /**
  * Translates an OpenRiti ClusterProjectType to a Backstage ClusterProjectType
  * entity. Cluster-scoped: no namespace param, entity namespace is
- * 'openchoreo-cluster', no domain.
+ * 'openriti-cluster', no domain.
  */
 export function translateClusterProjectTypeToEntity(
   cpt: {
@@ -1192,7 +1192,7 @@ export function translateClusterProjectTypeToEntity(
     kind: 'ClusterProjectType',
     metadata: {
       name: cpt.name,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: cpt.displayName || cpt.name,
       description: cpt.description || `${cpt.name} cluster project type`,
       tags: ['openchoreo', 'cluster-project-type', 'platform-engineering'],
@@ -1214,7 +1214,7 @@ export function translateClusterProjectTypeToEntity(
 
 /**
  * Translates an OpenRiti ClusterTrait to a Backstage ClusterTraitType entity.
- * Cluster-scoped: no namespace param, entity namespace is 'openchoreo-cluster', no domain.
+ * Cluster-scoped: no namespace param, entity namespace is 'openriti-cluster', no domain.
  */
 export function translateClusterTraitToEntity(
   trait: {
@@ -1231,7 +1231,7 @@ export function translateClusterTraitToEntity(
     kind: 'ClusterTraitType',
     metadata: {
       name: trait.name,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: trait.displayName || trait.name,
       description: trait.description || `${trait.name} cluster trait`,
       tags: ['openchoreo', 'cluster-trait-type', 'platform-engineering'],
@@ -1334,7 +1334,7 @@ export function translateClusterWorkflowToEntity(
     kind: 'ClusterWorkflow',
     metadata: {
       name: wf.name,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: wf.displayName || wf.name,
       description: wf.description || `${wf.name} cluster workflow`,
       tags: ['openchoreo', 'cluster-workflow', 'platform-engineering'],
@@ -1390,7 +1390,7 @@ export function translateClusterWorkflowToEntity(
  * identity, default owner, or the runtime ComponentType utilities.
  */
 export interface NewApiTranslatorContext {
-  /** Output of `provider.getProviderName()` (e.g. `OpenChoreoEntityProvider`). */
+  /** Output of `provider.getProviderName()` (e.g. `OpenRitiEntityProvider`). */
   providerName: string;
   /** Default owner ref (`group:default/openchoreo-users` etc.) used when no annotation is present. */
   defaultOwner: string;
@@ -1991,7 +1991,7 @@ export function translateNewWorkflowToEntity(
   ctx: NewApiTranslatorContext,
 ): WorkflowEntityV1alpha1 {
   const isCI =
-    wf.metadata?.labels?.['openchoreo.dev/workflow-type'] === 'component';
+    wf.metadata?.labels?.['openriti.dev/workflow-type'] === 'component';
   const wpRef = (wf as any).spec?.workflowPlaneRef;
   const ttl = (wf as any).spec?.ttlAfterCompletion;
   return translateWorkflowToEntity(
@@ -2212,7 +2212,7 @@ export function translateNewClusterWorkflowToEntity(
   ctx: NewApiTranslatorContext,
 ): ClusterWorkflowEntityV1alpha1 {
   const isCI =
-    cwf.metadata?.labels?.['openchoreo.dev/workflow-type'] === 'component';
+    cwf.metadata?.labels?.['openriti.dev/workflow-type'] === 'component';
   const wpRef = (cwf as any).spec?.workflowPlaneRef;
   const ttl = (cwf as any).spec?.ttlAfterCompletion;
   return translateClusterWorkflowToEntity(
@@ -2250,7 +2250,7 @@ export function translateNewClusterDataplaneToEntity(
     kind: 'ClusterDataplane',
     metadata: {
       name: cdpName,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: getDisplayName(cdp) || cdpName,
       description: getDescription(cdp) || `${cdpName} cluster data plane`,
       tags: ['openchoreo', 'cluster-dataplane', 'infrastructure'],
@@ -2334,7 +2334,7 @@ export function translateNewClusterObservabilityPlaneToEntity(
     kind: 'ClusterObservabilityPlane',
     metadata: {
       name: copName,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: getDisplayName(cop) || copName,
       description:
         getDescription(cop) || `${copName} cluster observability plane`,
@@ -2379,7 +2379,7 @@ export function translateNewClusterWorkflowPlaneToEntity(
     kind: 'ClusterWorkflowPlane',
     metadata: {
       name: cbpName,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: getDisplayName(cbp) || cbpName,
       description: getDescription(cbp) || `${cbpName} cluster workflow plane`,
       tags: ['openchoreo', 'cluster-workflowplane', 'infrastructure'],
@@ -2459,7 +2459,7 @@ export function translateEndpointTypeToEntity(
 
 /**
  * Translates an OpenRiti ClusterEndpointType to a Backstage
- * ClusterEndpointType entity in the `openchoreo-cluster` pseudo-namespace.
+ * ClusterEndpointType entity in the `openriti-cluster` pseudo-namespace.
  */
 export function translateClusterEndpointTypeToEntity(
   cet: {
@@ -2477,7 +2477,7 @@ export function translateClusterEndpointTypeToEntity(
     kind: 'ClusterEndpointType',
     metadata: {
       name: cet.name,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: cet.displayName || cet.name,
       description: cet.description || `${cet.name} cluster endpoint type`,
       tags: ['openchoreo', 'cluster-endpoint-type', 'platform-engineering'],

@@ -64,13 +64,13 @@ my-portal/
 └── .openchoreo-portal.json  # which template release this repo started from
 ```
 
-The image is a drop-in replacement for the stock `openchoreo-ui` image: point
+The image is a drop-in replacement for the stock `openriti-ui` image: point
 the OpenRiti control-plane Helm chart's `backstage.image.repository` and
 `backstage.image.tag` at it.
 
 The generated portal's README covers local development, adding plugins,
 branding, image builds, and the upgrade flow against the per-release
-[`openchoreo/portal-template`](https://github.com/openchoreo/portal-template)
+[`openriti-platform/portal-template`](https://github.com/openriti-platform/portal-template)
 repo.
 
 ## How the template stays current

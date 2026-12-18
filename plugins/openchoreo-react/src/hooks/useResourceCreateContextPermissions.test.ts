@@ -267,7 +267,7 @@ describe('useResourceCreateContextPermissions', () => {
 
     const items: ResourceCreateContextItem[] = [
       {
-        key: 'template:openchoreo-cluster/cluster-postgres',
+        key: 'template:openriti-cluster/cluster-postgres',
         resourceType: { name: 'postgres', kind: 'ClusterResourceType' },
       },
     ];

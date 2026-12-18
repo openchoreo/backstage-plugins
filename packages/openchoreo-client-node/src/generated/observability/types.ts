@@ -374,27 +374,27 @@ export interface components {
       level?: string;
       /** @description The metadata of the log entry */
       metadata?: {
-        /** @description The OpenChoreo component name that generated the log */
+        /** @description The OpenRiti component name that generated the log */
         componentName?: string;
-        /** @description The OpenChoreo project name that generated the log */
+        /** @description The OpenRiti project name that generated the log */
         projectName?: string;
-        /** @description The OpenChoreo environment name that generated the log */
+        /** @description The OpenRiti environment name that generated the log */
         environmentName?: string;
-        /** @description The OpenChoreo namespace name that generated the log */
+        /** @description The OpenRiti namespace name that generated the log */
         namespaceName?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo component UID that generated the log
+         * @description The OpenRiti component UID that generated the log
          */
         componentUid?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo project UID that generated the log
+         * @description The OpenRiti project UID that generated the log
          */
         projectUid?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo environment UID that generated the log
+         * @description The OpenRiti environment UID that generated the log
          */
         environmentUid?: string;
         /** @description The component's release line that generated the log. Absent for its main line. */
@@ -404,9 +404,9 @@ export interface components {
          * @description The UID of the component's release line that generated the log. Absent for its main line.
          */
         releaseLineUid?: string;
-        /** @description The OpenChoreo Resource name that generated the log. Present for resource-scoped queries. */
+        /** @description The OpenRiti Resource name that generated the log. Present for resource-scoped queries. */
         resourceName?: string;
-        /** @description The OpenChoreo Resource UID that generated the log. Present for resource-scoped queries. */
+        /** @description The OpenRiti Resource UID that generated the log. Present for resource-scoped queries. */
         resourceUid?: string;
         /** @description The container name that generated the log */
         containerName?: string;
@@ -477,32 +477,32 @@ export interface components {
       reason?: string;
       /** @description The metadata of the event */
       metadata?: {
-        /** @description The OpenChoreo component name the event is associated with */
+        /** @description The OpenRiti component name the event is associated with */
         componentName?: string;
-        /** @description The OpenChoreo project name the event is associated with */
+        /** @description The OpenRiti project name the event is associated with */
         projectName?: string;
-        /** @description The OpenChoreo environment name the event is associated with */
+        /** @description The OpenRiti environment name the event is associated with */
         environmentName?: string;
-        /** @description The OpenChoreo namespace name the event is associated with */
+        /** @description The OpenRiti namespace name the event is associated with */
         namespaceName?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo component UID the event is associated with
+         * @description The OpenRiti component UID the event is associated with
          */
         componentUid?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo project UID the event is associated with
+         * @description The OpenRiti project UID the event is associated with
          */
         projectUid?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo environment UID the event is associated with
+         * @description The OpenRiti environment UID the event is associated with
          */
         environmentUid?: string;
-        /** @description The OpenChoreo Resource name the event is associated with. Present for resource-scoped queries. */
+        /** @description The OpenRiti Resource name the event is associated with. Present for resource-scoped queries. */
         resourceName?: string;
-        /** @description The OpenChoreo Resource UID the event is associated with. Present for resource-scoped queries. */
+        /** @description The OpenRiti Resource UID the event is associated with. Present for resource-scoped queries. */
         resourceUid?: string;
         /** @description The kind of the Kubernetes object the event involves (e.g. CronJob) */
         objectKind?: string;
@@ -662,7 +662,7 @@ export interface components {
       component?: string;
       /**
        * Format: uuid
-       * @description OpenChoreo component UID. Populated from the metrics backend; useful
+       * @description OpenRiti component UID. Populated from the metrics backend; useful
        *     for stable matching when the human-readable name is unavailable.
        */
       componentUid?: string;
@@ -676,7 +676,7 @@ export interface components {
       project?: string;
       /**
        * Format: uuid
-       * @description OpenChoreo project UID.
+       * @description OpenRiti project UID.
        */
       projectUid?: string;
       /** @description Namespace the node lives in. */
@@ -729,7 +729,7 @@ export interface components {
      * @description The runtime topology response. Nodes and edges contain only entities for
      *     which traffic was observed during the requested time window. Static topology
      *     (workload dependency graph) is NOT included in this response; it must be
-     *     fetched separately from the OpenChoreo API.
+     *     fetched separately from the OpenRiti API.
      */
     RuntimeTopologyResponse: {
       nodes?: components['schemas']['RuntimeTopologyNode'][];
@@ -891,17 +891,17 @@ export interface components {
         namespace: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo project UID to query
+         * @description The OpenRiti project UID to query
          */
         projectUid: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo environment UID to query
+         * @description The OpenRiti environment UID to query
          */
         environmentUid: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo component UID to query
+         * @description The OpenRiti component UID to query
          */
         componentUid: string;
       };
@@ -943,17 +943,17 @@ export interface components {
         namespace?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo project UID to query
+         * @description The OpenRiti project UID to query
          */
         projectUid?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo environment UID to query
+         * @description The OpenRiti environment UID to query
          */
         environmentUid?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo component UID to query
+         * @description The OpenRiti component UID to query
          */
         componentUid?: string;
       };

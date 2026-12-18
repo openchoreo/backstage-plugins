@@ -14,7 +14,7 @@ interface EntityNamespaceProviderProps {
  * (which read from NamespaceContext) to work within catalog entity pages.
  *
  * For cluster-scoped entity kinds (e.g. ClusterWorkflow), `entity.metadata.namespace`
- * is the Backstage catalog namespace (e.g. "openchoreo-cluster"), NOT the Kubernetes
+ * is the Backstage catalog namespace (e.g. "openriti-cluster"), NOT the Kubernetes
  * workload namespace where WorkflowRun CRs are created. For those entities we fall
  * back to "default" unless the `openchoreo.io/namespace` annotation explicitly
  * specifies the target namespace.

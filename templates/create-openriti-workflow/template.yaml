@@ -1,7 +1,7 @@
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
-  name: create-openchoreo-componentworkflow
+  name: create-openriti-componentworkflow
   title: Workflow
   description: Define a template for running standalone automation tasks in OpenRiti
 spec:
@@ -57,7 +57,7 @@ spec:
             review:
               mask: '(YAML definition provided)'
   steps:
-    - id: create-openchoreo-componentworkflow
+    - id: create-openriti-componentworkflow
       name: Create OpenRiti Workflow
       action: openchoreo:componentworkflow-definition:create
       input:
@@ -67,4 +67,4 @@ spec:
     links:
       - title: View Workflow
         icon: catalog
-        entityRef: ${{ steps['create-openchoreo-componentworkflow'].output.entityRef }}
+        entityRef: ${{ steps['create-openriti-componentworkflow'].output.entityRef }}

@@ -30,7 +30,7 @@ import { AgentUiDisabled } from './context';
  * the portal's Material UI components so they look like the rest of the
  * drawer.
  */
-export const AGENT_UI_CATALOG_ID = 'openchoreo.dev:portal-assistant/v1';
+export const AGENT_UI_CATALOG_ID = 'openriti.dev:portal-assistant/v1';
 
 export { AgentUiDisabled } from './context';
 

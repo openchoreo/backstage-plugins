@@ -121,7 +121,7 @@ describe('readHomeLayout', () => {
       new ConfigReader(
         defaultLayout === undefined
           ? {}
-          : { openchoreo: { home: { defaultLayout } } },
+          : { openriti: { home: { defaultLayout } } },
       ),
     );
 

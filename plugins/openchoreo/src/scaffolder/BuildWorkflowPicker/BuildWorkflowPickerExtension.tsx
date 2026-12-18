@@ -49,11 +49,11 @@ function workflowKey(workflow: WorkflowSelection): string {
 
 function normalizeWorkflowItem(item: any, kind: WorkflowKind): WorkflowOption {
   const displayName = (item.displayName ??
-    item.metadata?.annotations?.['openchoreo.dev/display-name'] ??
+    item.metadata?.annotations?.['openriti.dev/display-name'] ??
     item.name ??
     item.metadata?.name) as string | undefined;
   const description = (item.description ??
-    item.metadata?.annotations?.['openchoreo.dev/description']) as
+    item.metadata?.annotations?.['openriti.dev/description']) as
     | string
     | undefined;
   return {

@@ -37,9 +37,9 @@ export const portalFeatureLoaders = [
   // See https://backstage.io/docs/backend-system/building-backends/migrating#the-auth-plugin
   () => import('@backstage/plugin-auth-backend'),
   // Auth providers - both registered, but each checks config to determine if it should activate
-  // OpenRiti Auth provider - works with any OIDC-compliant IDP (active when openchoreo.features.auth.enabled = true)
+  // OpenRiti Auth provider - works with any OIDC-compliant IDP (active when openriti.features.auth.enabled = true)
   () => OpenChoreoAuthModule,
-  // Guest provider for development/demo mode (active when openchoreo.features.auth.enabled = false)
+  // Guest provider for development/demo mode (active when openriti.features.auth.enabled = false)
   () => import('@backstage/plugin-auth-backend-module-guest-provider'),
   // Github provider
   () => import('@backstage/plugin-auth-backend-module-github-provider'),

@@ -10,10 +10,10 @@ your platform already defines govern what the portal shows and allows.
 ![Role-based access control](https://openriti.dev/img/explore/backstage-powered-developer-portal/role-based-access-control.png)
 
 This module is part of the OpenRiti **Core** install. Its behavior is gated on the
-`openchoreo.features.authz.enabled` flag, which defaults to `true` and must match how
+`openriti.features.authz.enabled` flag, which defaults to `true` and must match how
 your OpenRiti cluster is deployed. A mismatch fails in both directions: enabled here
 but not in the cluster makes tabs render "No permissions", while
-`openchoreo.features.authz.enabled: false` — or an `app-config.yaml` with no
+`openriti.features.authz.enabled: false` — or an `app-config.yaml` with no
 `openchoreo` block at all — installs an **allow-all** policy that authorizes every
 request. Disabling authz therefore removes Backstage permission enforcement rather than
 falling back to Backstage's own defaults; do it only deliberately.

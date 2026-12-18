@@ -1,6 +1,6 @@
 import { ConfigReader } from '@backstage/config';
 import { Entity } from '@backstage/catalog-model';
-import { OpenChoreoEntityProvider } from './OpenChoreoEntityProvider';
+import { OpenRitiEntityProvider } from './OpenRitiEntityProvider';
 
 // ---------------------------------------------------------------------------
 // Mock the client-node module
@@ -38,8 +38,8 @@ function k8sMeta(name: string, extra?: Record<string, any>) {
     creationTimestamp: '2025-01-06T10:00:00Z',
     labels: {},
     annotations: {
-      'openchoreo.dev/display-name': name,
-      'openchoreo.dev/description': `${name} description`,
+      'openriti.dev/display-name': name,
+      'openriti.dev/description': `${name} description`,
     },
     ...extra,
   };
@@ -53,8 +53,8 @@ const k8sNamespace = {
     creationTimestamp: '2025-01-06T10:00:00Z',
     labels: {},
     annotations: {
-      'openchoreo.dev/display-name': 'Test Namespace',
-      'openchoreo.dev/description': 'A test namespace',
+      'openriti.dev/display-name': 'Test Namespace',
+      'openriti.dev/description': 'A test namespace',
     },
   },
   status: {
@@ -297,7 +297,7 @@ const k8sComponentWorkflow = {
 
 function createConfig() {
   return new ConfigReader({
-    openchoreo: {
+    openriti: {
       baseUrl: 'http://test:8080',
       defaultOwner: 'test-owner',
       componentTypes: {
@@ -385,7 +385,7 @@ function findEntities(entities: Entity[], kind: string): Entity[] {
 // Tests
 // ---------------------------------------------------------------------------
 
-describe('OpenChoreoEntityProvider', () => {
+describe('OpenRitiEntityProvider', () => {
   let taskRunner: PersistingTaskRunner;
   let mockConnection: { applyMutation: jest.Mock; refresh: jest.Mock };
 
@@ -404,7 +404,7 @@ describe('OpenChoreoEntityProvider', () => {
     const config = configOverride
       ? new ConfigReader(configOverride)
       : createConfig();
-    const provider = new OpenChoreoEntityProvider(
+    const provider = new OpenRitiEntityProvider(
       taskRunner as any,
       mkLogger(),
       config,
@@ -514,13 +514,13 @@ describe('OpenChoreoEntityProvider', () => {
       expect(findEntities(entities, 'Resource')).toHaveLength(1);
     });
 
-    it('creates ClusterResourceType entity in the openchoreo-cluster namespace', async () => {
+    it('creates ClusterResourceType entity in the openriti-cluster namespace', async () => {
       const entities = await runProvider();
       const crts = findEntities(entities, 'ClusterResourceType');
       expect(crts).toHaveLength(1);
       const crt = crts[0];
       expect(crt.metadata.name).toBe('mysql');
-      expect(crt.metadata.namespace).toBe('openchoreo-cluster');
+      expect(crt.metadata.namespace).toBe('openriti-cluster');
       expect(crt.metadata.title).toBe('mysql');
       expect((crt.spec as any).retainPolicy).toBe('Retain');
       expect(crt.metadata.tags).toEqual(
@@ -543,7 +543,7 @@ describe('OpenChoreoEntityProvider', () => {
       const cpts = findEntities(entities, 'ClusterProjectType');
       expect(cpts).toHaveLength(1);
       expect(cpts[0].metadata.name).toBe('web-application');
-      expect(cpts[0].metadata.namespace).toBe('openchoreo-cluster');
+      expect(cpts[0].metadata.namespace).toBe('openriti-cluster');
 
       // PtdToTemplateConverter emits one scaffolder Template per type.
       const templates = findEntities(entities, 'Template');
@@ -558,7 +558,7 @@ describe('OpenChoreoEntityProvider', () => {
         t => t.metadata.name === 'template-project-web-application',
       );
       expect(clusterTemplate).toBeDefined();
-      expect(clusterTemplate!.metadata.namespace).toBe('openchoreo-cluster');
+      expect(clusterTemplate!.metadata.namespace).toBe('openriti-cluster');
       // The type's parameter schema is carried into the wizard field options.
       expect(
         (clusterTemplate!.spec as any).parameters[1].properties.parameters[
@@ -735,7 +735,7 @@ describe('OpenChoreoEntityProvider', () => {
       const mutation = mockConnection.applyMutation.mock.calls[0][0];
       expect(mutation.type).toBe('full');
       expect(mutation.entities[0].locationKey).toBe(
-        'provider:OpenChoreoEntityProvider',
+        'provider:OpenRitiEntityProvider',
       );
     });
   });

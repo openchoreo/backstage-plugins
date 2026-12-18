@@ -1,7 +1,7 @@
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
-  name: create-openchoreo-clustercomponenttype
+  name: create-openriti-clustercomponenttype
   title: ClusterComponentType
   description: Define a cluster-wide reusable deployment pattern for how components are deployed across all namespaces.
 spec:
@@ -44,7 +44,7 @@ spec:
             review:
               mask: '(YAML definition provided)'
   steps:
-    - id: create-openchoreo-clustercomponenttype
+    - id: create-openriti-clustercomponenttype
       name: Create OpenRiti ClusterComponentType
       action: openchoreo:clustercomponenttype-definition:create
       input:
@@ -53,4 +53,4 @@ spec:
     links:
       - title: View ClusterComponentType
         icon: catalog
-        entityRef: ${{ steps['create-openchoreo-clustercomponenttype'].output.entityRef }}
+        entityRef: ${{ steps['create-openriti-clustercomponenttype'].output.entityRef }}

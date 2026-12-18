@@ -731,7 +731,7 @@ export interface OpenChoreoClientApi {
     releaseLine?: string,
   ): Promise<any>;
 
-  /** Trigger a rolling restart of the binding's workloads via the openchoreo.dev/restartedAt annotation */
+  /** Trigger a rolling restart of the binding's workloads via the openriti.dev/restartedAt annotation */
   rolloutRestartReleaseBinding(
     entity: Entity,
     bindingName: string,
@@ -914,7 +914,7 @@ export interface OpenChoreoClientApi {
    * Fetch the Endpoints a component owns for its own workload endpoints, on
    * its main line or on the given release line, with its ComponentType's
    * endpoint policy: the allowedEndpoints, and whether the type stays on
-   * legacy endpoints (`openchoreo.dev/legacy-endpoints: "true"`).
+   * legacy endpoints (`openriti.dev/legacy-endpoints: "true"`).
    */
   fetchComponentEndpoints(
     entity: Entity,
@@ -1225,7 +1225,7 @@ export interface OpenChoreoClientApi {
     entity: Entity,
     releaseLineName: string,
     overrides?: ReleaseLineOverrides,
-    /** Stored as the `openchoreo.dev/description` annotation, as for components */
+    /** Stored as the `openriti.dev/description` annotation, as for components */
     description?: string,
   ): Promise<ReleaseLineResource>;
 

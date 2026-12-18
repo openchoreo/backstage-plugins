@@ -31,7 +31,7 @@ function makeClusterProjectType(overrides: Partial<Entity> = {}): Entity {
     kind: 'ClusterProjectType',
     metadata: {
       name: 'standard',
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       annotations: {
         'openchoreo.io/created-at': '2026-05-01T00:00:00Z',
       },
@@ -126,7 +126,7 @@ describe('ProjectTypeOverviewCard', () => {
     it('hides the Created row when the annotation is absent', async () => {
       renderCard(
         makeClusterProjectType({
-          metadata: { name: 'standard', namespace: 'openchoreo-cluster' },
+          metadata: { name: 'standard', namespace: 'openriti-cluster' },
         }),
       );
       await screen.findByText('ClusterProjectType Details');

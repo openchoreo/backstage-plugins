@@ -1,7 +1,7 @@
 export interface Config {
   auth?: {
     providers?: {
-      'openchoreo-auth'?: {
+      'openriti-auth'?: {
         [environment: string]: {
           /**
            * OAuth2 scopes to request from the identity provider.

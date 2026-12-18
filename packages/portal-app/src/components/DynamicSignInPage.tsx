@@ -6,7 +6,7 @@ import { brandName, useBranding } from '@openchoreo/backstage-design-system';
 
 /**
  * Dynamic SignInPage that switches between OpenRiti OIDC and guest mode
- * based on `openchoreo.features.auth.enabled`.
+ * based on `openriti.features.auth.enabled`.
  *
  * - `auth.enabled = true`  (default): OpenRiti IDP OAuth via the
  *   `openChoreoAuthApiRef`. The SignInPage shows a login button.
@@ -21,7 +21,7 @@ export function DynamicSignInPage(props: SignInPageProps) {
   const configApi = useApi(configApiRef);
   const branding = useBranding();
   const authEnabled =
-    configApi.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+    configApi.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
   if (!authEnabled) {
     return <SignInPage {...props} auto providers={['guest']} />;
@@ -32,7 +32,7 @@ export function DynamicSignInPage(props: SignInPageProps) {
     <SignInPage
       {...props}
       provider={{
-        id: 'openchoreo-auth',
+        id: 'openriti-auth',
         title: name,
         message: `Sign in using ${name}`,
         apiRef: openChoreoAuthApiRef,

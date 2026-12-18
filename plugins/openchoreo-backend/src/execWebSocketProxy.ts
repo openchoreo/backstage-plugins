@@ -33,7 +33,7 @@ export function registerExecWebSocketProxy(
 ): void {
   const log = logger;
   const baseUrl = config
-    .getOptionalConfig('openchoreo')
+    .getOptionalConfig('openriti')
     ?.getOptionalString('baseUrl');
 
   if (!baseUrl) return;
@@ -60,7 +60,7 @@ export function registerExecWebSocketProxy(
     // server handler accepts the same shape it does for the CLI.
     //
     // The exec endpoint lives at the server root, not under /api/v1, so strip
-    // the /api/v1 suffix that openchoreo.baseUrl carries.
+    // the /api/v1 suffix that openriti.baseUrl carries.
     const wsBase = baseUrl.replace(/^http/, 'ws').replace(/\/api\/v1\/?$/, '');
     const upstreamUrl = new URL(
       `${wsBase}/exec/namespaces/${encodeURIComponent(

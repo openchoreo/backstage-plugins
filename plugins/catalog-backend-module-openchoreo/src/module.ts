@@ -7,7 +7,7 @@ import {
   catalogProcessingExtensionPoint,
   catalogServiceRef,
 } from '@backstage/plugin-catalog-node';
-import { OpenChoreoEntityProvider } from './provider/OpenChoreoEntityProvider';
+import { OpenRitiEntityProvider } from './provider/OpenRitiEntityProvider';
 import { ScaffolderEntityProvider } from './provider/ScaffolderEntityProvider';
 import {
   EnvironmentEntityProcessor,
@@ -99,7 +99,7 @@ export const catalogModuleOpenchoreo = createBackendModule({
         events,
         urlReader,
       }) {
-        const openchoreoConfig = config.getOptionalConfig('openchoreo');
+        const openchoreoConfig = config.getOptionalConfig('openriti');
         const frequency =
           openchoreoConfig?.getOptionalNumber('schedule.frequency') ?? 300;
         const timeout =
@@ -107,7 +107,7 @@ export const catalogModuleOpenchoreo = createBackendModule({
         // Whether to wire up the event-driven sync. Defaults to true so
         // local development still gets event-driven behaviour out of
         // the box. In production the Helm chart sets
-        // `openchoreo.events.enabled` to mirror `eventForwarder.enabled`
+        // `openriti.events.enabled` to mirror `eventForwarder.enabled`
         // so disabling the event-forwarder cleanly also disables the
         // Backstage event subscriptions (no router, no entity-provider
         // topic subscription, no HTTP topic in use).
@@ -215,7 +215,7 @@ export const catalogModuleOpenchoreo = createBackendModule({
           await eventRouter.subscribe();
         } else {
           logger.info(
-            'OpenChoreo event-driven sync disabled (openchoreo.events.enabled=false); running in poll-only mode',
+            'OpenChoreo event-driven sync disabled (openriti.events.enabled=false); running in poll-only mode',
           );
         }
 
@@ -223,7 +223,7 @@ export const catalogModuleOpenchoreo = createBackendModule({
         // events are disabled we pass `undefined` so the provider's
         // `connect()` skips its event subscriptions.
         catalog.addEntityProvider(
-          new OpenChoreoEntityProvider(
+          new OpenRitiEntityProvider(
             taskRunner,
             logger,
             config,
@@ -236,11 +236,11 @@ export const catalogModuleOpenchoreo = createBackendModule({
         );
 
         // Create and register the ScaffolderEntityProvider for immediate insertions
-        // Pass 'OpenChoreoEntityProvider' so it uses the same location key bucket
+        // Pass 'OpenRitiEntityProvider' so it uses the same location key bucket
         if (!scaffolderProviderInstance) {
           scaffolderProviderInstance = new ScaffolderEntityProvider(
             logger,
-            'OpenChoreoEntityProvider',
+            'OpenRitiEntityProvider',
           );
         }
         catalog.addEntityProvider(scaffolderProviderInstance);
@@ -272,7 +272,7 @@ export const immediateCatalogServiceFactory = createServiceFactory({
     if (!scaffolderProviderInstance) {
       scaffolderProviderInstance = new ScaffolderEntityProvider(
         logger,
-        'OpenChoreoEntityProvider',
+        'OpenRitiEntityProvider',
       );
     }
 

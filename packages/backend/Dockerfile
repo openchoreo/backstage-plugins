@@ -2,7 +2,7 @@ ARG BUILD_IMAGE=docker.io/node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20
 # Google distroless doesn't have tags for minor and patches which forces 
 # to float versions creating regression scenarios like the one introduced in 22.23.0 
 # as a result of a patch for CVE-2026-48931 which broke OpenChoreo
-# see https://github.com/openchoreo/backstage-plugins/pull/657
+# see https://github.com/openriti-platform/backstage-plugins/pull/657
 # This can be mitigated by looking at the image OCI annotations 
 # which can be used to pinpoint the exact version
 # e.g. docker inspect gcr.io/distroless/nodejs24-debian13:nonroot | jq '.[0].Annotations'
@@ -114,7 +114,7 @@ COPY --chown=1000:1000 templates/          ./templates
 COPY --chown=1000:1000 catalog-entities/   ./catalog-entities
 
 # workaround for Helm chart having ["node","packages/backend"] as args
-# see https://github.com/openchoreo/openchoreo/blob/main/install/helm/openchoreo-control-plane/templates/backstage/deployment.yaml#L56-L62
+# see https://github.com/openchoreo/openchoreo/blob/main/install/helm/openriti-control-plane/templates/backstage/deployment.yaml#L56-L62
 ENV PATH="/nodejs/bin:$PATH" \
     NODE_ENV="production" \
     NODE_OPTIONS="--no-node-snapshot"

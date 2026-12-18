@@ -2,7 +2,7 @@
  * Feature flags for OpenRiti functionality.
  * Each feature can be enabled/disabled via app-config.yaml.
  *
- * Configuration path: `openchoreo.features.*`
+ * Configuration path: `openriti.features.*`
  *
  * @example
  * ```yaml

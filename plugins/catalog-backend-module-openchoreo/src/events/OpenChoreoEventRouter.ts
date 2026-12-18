@@ -7,15 +7,15 @@ import {
 /**
  * Routes incoming OpenRiti events to sub-topics based on the resource kind.
  *
- * Subscribes to the generic `openchoreo` topic (fed by HTTP POST ingress)
- * and republishes to `openchoreo.<kind>` sub-topics so that the entity
+ * Subscribes to the generic `openriti` topic (fed by HTTP POST ingress)
+ * and republishes to `openriti.<kind>` sub-topics so that the entity
  * provider can subscribe to exactly the resource types it cares about.
  *
  * Payload shape: { kind: string, name: string, namespace: string, action: string }
  */
 export class OpenChoreoEventRouter extends SubTopicEventRouter {
   constructor(options: { events: EventsService }) {
-    super({ events: options.events, topic: 'openchoreo' });
+    super({ events: options.events, topic: 'openriti' });
   }
 
   protected getSubscriberId(): string {
@@ -29,8 +29,8 @@ export class OpenChoreoEventRouter extends SubTopicEventRouter {
     if (!kind) {
       return undefined;
     }
-    // SubTopicEventRouter already prepends the parent topic ("openchoreo"),
-    // so returning just the kind yields the final topic "openchoreo.<kind>".
+    // SubTopicEventRouter already prepends the parent topic ("openriti"),
+    // so returning just the kind yields the final topic "openriti.<kind>".
     return kind;
   }
 }

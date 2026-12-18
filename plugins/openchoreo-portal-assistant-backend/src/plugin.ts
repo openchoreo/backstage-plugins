@@ -34,17 +34,17 @@ export const openchoreoPortalAssistantBackendPlugin = createBackendPlugin({
       },
       async init({ httpRouter, logger, config, auth }) {
         const targetUrl = config.getOptionalString(
-          'openchoreo.portalAssistantUrl',
+          'openriti.portalAssistantUrl',
         );
 
         if (!targetUrl) {
           // Match the disabled-feature ergonomics of the other OpenRiti
           // backend plugins: log + skip route registration when the
           // upstream isn't configured. Frontend feature flag
-          // (OPENCHOREO_FEATURES_ASSISTANT_ENABLED) should already gate
+          // (OPENRITI_FEATURES_ASSISTANT_ENABLED) should already gate
           // the UI in that case, so this is a defence-in-depth log.
           logger.info(
-            'openchoreo-portal-assistant-backend disabled — openchoreo.portalAssistantUrl is not set in app-config.',
+            'openchoreo-portal-assistant-backend disabled — openriti.portalAssistantUrl is not set in app-config.',
           );
           return;
         }

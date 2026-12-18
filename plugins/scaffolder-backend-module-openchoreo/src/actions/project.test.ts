@@ -30,11 +30,11 @@ const buildConfig = (overrides: any = {}) => {
     defaultOwner = 'owners',
   } = overrides;
   return {
-    getString: (k: string) => (k === 'openchoreo.baseUrl' ? baseUrl : ''),
+    getString: (k: string) => (k === 'openriti.baseUrl' ? baseUrl : ''),
     getOptionalBoolean: (k: string) =>
-      k === 'openchoreo.features.auth.enabled' ? authzEnabled : undefined,
+      k === 'openriti.features.auth.enabled' ? authzEnabled : undefined,
     getOptionalString: (k: string) =>
-      k === 'openchoreo.defaultOwner' ? defaultOwner : undefined,
+      k === 'openriti.defaultOwner' ? defaultOwner : undefined,
   } as any;
 };
 
@@ -62,7 +62,7 @@ const successResponse = (name = 'my-project') => ({
     metadata: {
       name,
       uid: 'uid-1',
-      annotations: { 'openchoreo.dev/display-name': 'My Project' },
+      annotations: { 'openriti.dev/display-name': 'My Project' },
     },
   },
   error: undefined,

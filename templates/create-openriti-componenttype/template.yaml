@@ -1,7 +1,7 @@
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
-  name: create-openchoreo-componenttype
+  name: create-openriti-componenttype
   title: ComponentType
   description: Define a reusable deployment pattern for how components are deployed.
 spec:
@@ -51,7 +51,7 @@ spec:
             review:
               mask: '(YAML definition provided)'
   steps:
-    - id: create-openchoreo-componenttype
+    - id: create-openriti-componenttype
       name: Create OpenRiti ComponentType
       action: openchoreo:componenttype-definition:create
       input:
@@ -61,4 +61,4 @@ spec:
     links:
       - title: View ComponentType
         icon: catalog
-        entityRef: ${{ steps['create-openchoreo-componenttype'].output.entityRef }}
+        entityRef: ${{ steps['create-openriti-componenttype'].output.entityRef }}

@@ -1,7 +1,7 @@
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
-  name: create-openchoreo-notification-channel
+  name: create-openriti-notification-channel
   title: Notification Channel
   description: Create a channel (email or webhook) that OpenRiti alert rules can send notifications to.
 spec:
@@ -20,7 +20,7 @@ spec:
           type: object
           ui:field: NotificationChannelFormWithYaml
   steps:
-    - id: create-openchoreo-notification-channel
+    - id: create-openriti-notification-channel
       name: Create OpenRiti Notification Channel
       action: openchoreo:notificationchannel:create
       input:
@@ -35,4 +35,4 @@ spec:
     links:
       - title: View Notification Channel
         icon: catalog
-        entityRef: ${{ steps['create-openchoreo-notification-channel'].output.entityRef }}
+        entityRef: ${{ steps['create-openriti-notification-channel'].output.entityRef }}

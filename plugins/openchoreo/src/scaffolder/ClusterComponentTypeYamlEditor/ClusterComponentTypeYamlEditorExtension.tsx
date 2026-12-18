@@ -6,13 +6,13 @@ import YAML from 'yaml';
 import { useStyles } from './styles';
 
 const DEFAULT_CLUSTER_COMPONENT_TYPE_TEMPLATE = {
-  apiVersion: 'openchoreo.dev/v1alpha1',
+  apiVersion: 'openriti.dev/v1alpha1',
   kind: 'ClusterComponentType',
   metadata: {
     name: '',
     annotations: {
-      'openchoreo.dev/display-name': '',
-      'openchoreo.dev/description': '',
+      'openriti.dev/display-name': '',
+      'openriti.dev/description': '',
     },
   },
   spec: {
@@ -74,8 +74,8 @@ function generateInitialYaml(formData: Record<string, unknown>): string {
 
   const template = structuredClone(DEFAULT_CLUSTER_COMPONENT_TYPE_TEMPLATE);
   template.metadata.name = name;
-  template.metadata.annotations['openchoreo.dev/display-name'] = displayName;
-  template.metadata.annotations['openchoreo.dev/description'] = description;
+  template.metadata.annotations['openriti.dev/display-name'] = displayName;
+  template.metadata.annotations['openriti.dev/description'] = description;
 
   return YAML.stringify(template, { indent: 2 });
 }
@@ -172,8 +172,8 @@ export const clusterComponentTypeYamlEditorValidation = (
     if (parsed.kind !== 'ClusterComponentType') {
       validation.addError('Kind must be ClusterComponentType');
     }
-    if (parsed.apiVersion !== 'openchoreo.dev/v1alpha1') {
-      validation.addError("apiVersion must be 'openchoreo.dev/v1alpha1'");
+    if (parsed.apiVersion !== 'openriti.dev/v1alpha1') {
+      validation.addError("apiVersion must be 'openriti.dev/v1alpha1'");
     }
     if (!parsed.metadata?.name) {
       validation.addError('metadata.name is required');

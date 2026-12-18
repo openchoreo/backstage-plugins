@@ -110,7 +110,7 @@ describe('openchoreoBuildFactRetriever', () => {
         path: { namespaceName: 'acme' },
         query: {
           labelSelector:
-            'openchoreo.dev/project=payments,openchoreo.dev/component=api,!openchoreo.dev/release-line',
+            'openriti.dev/project=payments,openriti.dev/component=api,!openriti.dev/release-line',
           limit: 100,
           cursor: undefined,
         },
@@ -141,7 +141,7 @@ describe('openchoreoBuildFactRetriever', () => {
       openchoreoBuildSuccessRate: 0,
     });
     expect(client.GET.mock.calls[0][1].params.query.labelSelector).toBe(
-      'openchoreo.dev/project=payments,openchoreo.dev/component=api,openchoreo.dev/release-line=experimental',
+      'openriti.dev/project=payments,openriti.dev/component=api,openriti.dev/release-line=experimental',
     );
   });
 

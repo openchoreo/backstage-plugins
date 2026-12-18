@@ -21,8 +21,8 @@ const baseMeta = {
   creationTimestamp: '2025-01-06T10:00:00Z',
   labels: {},
   annotations: {
-    'openchoreo.dev/display-name': 'Go Service',
-    'openchoreo.dev/description': 'A Go service component type',
+    'openriti.dev/display-name': 'Go Service',
+    'openriti.dev/description': 'A Go service component type',
   },
 };
 

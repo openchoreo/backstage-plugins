@@ -1117,7 +1117,7 @@ describe('NotificationChannelFormWithYamlExtension — YAML mode', () => {
     act(() => {
       yamlEditorProps.onChange(
         [
-          'apiVersion: openchoreo.dev/v1alpha1',
+          'apiVersion: openriti.dev/v1alpha1',
           'kind: ObservabilityAlertsNotificationChannel',
           'metadata:',
           '  name: from-yaml',

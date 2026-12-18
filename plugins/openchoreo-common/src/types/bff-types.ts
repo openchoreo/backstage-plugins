@@ -291,9 +291,9 @@ export interface ComponentWorkflowRunResponse {
   createdAt?: string;
   image?: string;
   workflow?: ComponentWorkflowConfigResponse;
-  /** Compact JSON string of the full Workload CR, from annotation openchoreo.dev/workload */
+  /** Compact JSON string of the full Workload CR, from annotation openriti.dev/workload */
   workloadCr?: string;
-  /** "true" or "false" string, from annotation openchoreo.dev/workload-from-source */
+  /** "true" or "false" string, from annotation openriti.dev/workload-from-source */
   workloadFromSource?: string;
   /** Format: date-time — when the workflow run started execution */
   startedAt?: string;
@@ -1121,7 +1121,7 @@ export interface ReleaseLineSummary {
   name: string;
   /** The component's implicit main line, which is not a ReleaseLine resource */
   isMain?: boolean;
-  /** From the `openchoreo.dev/description` annotation, as for components */
+  /** From the `openriti.dev/description` annotation, as for components */
   description?: string;
   latestRelease?: string;
   environments: ReleaseLineEnvironmentSummary[];

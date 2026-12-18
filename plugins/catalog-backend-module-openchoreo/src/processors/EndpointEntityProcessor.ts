@@ -101,7 +101,7 @@ export class EndpointEntityProcessor implements CatalogProcessor {
       emitPair(
         {
           kind: isClusterType ? 'clusterendpointtype' : 'endpointtype',
-          namespace: isClusterType ? 'openchoreo-cluster' : namespace,
+          namespace: isClusterType ? 'openriti-cluster' : namespace,
           name: typeName,
         },
         RELATION_INSTANCE_OF,

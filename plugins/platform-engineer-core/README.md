@@ -50,7 +50,7 @@ import { PlatformEngineerViewIcon } from '@openchoreo/backstage-plugin-platform-
 The plugin uses the same OpenRiti configuration as other plugins:
 
 ```yaml
-openchoreo:
+openriti:
   baseUrl: 'https://your-openchoreo-instance.com'
   token: 'your-api-token' # optional
 ```

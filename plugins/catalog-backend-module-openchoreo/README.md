@@ -15,7 +15,7 @@ yarn workspace backend add @openchoreo/backstage-plugin-catalog-backend-module
 Add the OpenRiti configuration to your `app-config.yaml`:
 
 ```yaml
-openchoreo:
+openriti:
   baseUrl: http://localhost:8080/api/v1
   token: ${OPENCHOREO_TOKEN} # optional: for authentication
 ```

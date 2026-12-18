@@ -49,8 +49,8 @@ function makeK8sEnvironment(
       creationTimestamp: '2025-01-06T10:00:00Z',
       labels: {},
       annotations: {
-        'openchoreo.dev/display-name': display,
-        'openchoreo.dev/description': `${name} environment`,
+        'openriti.dev/display-name': display,
+        'openriti.dev/description': `${name} environment`,
       },
     },
     spec: {
@@ -127,8 +127,8 @@ const k8sPipeline = {
     creationTimestamp: '2025-01-06T10:00:00Z',
     labels: {},
     annotations: {
-      'openchoreo.dev/display-name': 'Default Pipeline',
-      'openchoreo.dev/description': 'Default pipeline',
+      'openriti.dev/display-name': 'Default Pipeline',
+      'openriti.dev/description': 'Default pipeline',
     },
   },
   spec: {
@@ -1336,8 +1336,8 @@ describe('EnvironmentInfoService', () => {
         creationTimestamp: '2025-01-06T10:00:00Z',
         labels: {},
         annotations: {
-          'openchoreo.dev/display-name': 'Default Pipeline',
-          'openchoreo.dev/description': 'Default pipeline',
+          'openriti.dev/display-name': 'Default Pipeline',
+          'openriti.dev/description': 'Default pipeline',
         },
       },
       spec: {

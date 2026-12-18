@@ -167,7 +167,7 @@ describe('EndpointInfoService component Endpoints', () => {
             : createOkResponse({
                 metadata: {
                   name: 'service',
-                  annotations: { 'openchoreo.dev/legacy-endpoints': 'true' },
+                  annotations: { 'openriti.dev/legacy-endpoints': 'true' },
                 },
                 spec: {},
               }),

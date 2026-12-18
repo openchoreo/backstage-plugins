@@ -115,7 +115,7 @@ export function buildTreeNodes(
       // Real GVK of the RenderedRelease CR. The target plane has its own field:
       // it is not a version, and the detail panel renders group/version as the GVK.
       kind: 'RenderedRelease',
-      group: 'openchoreo.dev',
+      group: 'openriti.dev',
       version: 'v1alpha1',
       name: release.name,
       targetPlane: release.targetPlane,

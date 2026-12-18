@@ -34,7 +34,7 @@ describe('useCreateResourcePath', () => {
         expect.objectContaining({
           filter: {
             kind: 'Template',
-            'metadata.namespace': 'openchoreo-cluster',
+            'metadata.namespace': 'openriti-cluster',
             'spec.type': 'Resource',
           },
           facets: ['metadata.name'],
@@ -52,7 +52,7 @@ describe('useCreateResourcePath', () => {
 
     expect(namespaceFilters(result.current.path)).toEqual([
       'team-ns',
-      'openchoreo-cluster',
+      'openriti-cluster',
     ]);
     expect(result.current.loading).toBe(false);
   });

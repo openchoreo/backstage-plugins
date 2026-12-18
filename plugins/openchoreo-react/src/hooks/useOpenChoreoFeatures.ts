@@ -22,7 +22,7 @@ const defaultFeatures: OpenChoreoFeatures = {
 /**
  * Hook to read OpenRiti feature flags from app configuration.
  *
- * Features are read from `openchoreo.features.*` in app-config.yaml.
+ * Features are read from `openriti.features.*` in app-config.yaml.
  * All features default to enabled if not specified.
  *
  * @example
@@ -38,7 +38,7 @@ export function useOpenChoreoFeatures(): OpenChoreoFeatures {
 
   return useMemo(() => {
     try {
-      const featuresConfig = configApi.getOptionalConfig('openchoreo.features');
+      const featuresConfig = configApi.getOptionalConfig('openriti.features');
 
       if (!featuresConfig) {
         return defaultFeatures;

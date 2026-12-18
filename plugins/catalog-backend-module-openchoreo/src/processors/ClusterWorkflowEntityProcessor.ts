@@ -11,7 +11,7 @@ import {
 } from '@openchoreo/backstage-plugin-common';
 import { ClusterWorkflowEntityV1alpha1 } from '../kinds/ClusterWorkflowEntityV1alpha1';
 
-const CLUSTER_NAMESPACE = 'openchoreo-cluster';
+const CLUSTER_NAMESPACE = 'openriti-cluster';
 
 /**
  * Processor for ClusterWorkflow entities

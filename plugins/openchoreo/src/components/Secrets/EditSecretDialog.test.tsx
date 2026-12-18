@@ -138,7 +138,7 @@ describe('EditSecretDialog', () => {
 
   it('echoes existing labels back on save so categories are not stripped', async () => {
     const existingLabels = {
-      'openchoreo.dev/secret-type': 'git-credentials',
+      'openriti.dev/secret-type': 'git-credentials',
     };
     mockClient.getSecret.mockResolvedValueOnce({
       name: 'db-creds',

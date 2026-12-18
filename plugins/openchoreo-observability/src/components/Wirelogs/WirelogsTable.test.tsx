@@ -120,13 +120,13 @@ describe('WirelogsTable', () => {
             source: {
               pod_name: 'api-canary-pod',
               labels: [
-                'k8s:openchoreo.dev/component=api',
-                'k8s:openchoreo.dev/release-line=canary',
+                'k8s:openriti.dev/component=api',
+                'k8s:openriti.dev/release-line=canary',
               ],
             },
             destination: {
               pod_name: 'api-main-pod',
-              labels: ['k8s:openchoreo.dev/component=api'],
+              labels: ['k8s:openriti.dev/component=api'],
             },
           }),
           makeEvent({ uuid: 'peer' }),
@@ -148,8 +148,8 @@ describe('WirelogsTable', () => {
             source: {
               pod_name: 'api-canary-pod',
               labels: [
-                'k8s:openchoreo.dev/component=api',
-                'k8s:openchoreo.dev/release-line=canary',
+                'k8s:openriti.dev/component=api',
+                'k8s:openriti.dev/release-line=canary',
               ],
             },
           }),

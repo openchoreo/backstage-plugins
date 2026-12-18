@@ -31,15 +31,15 @@ const buildConfig = (
   } = overrides;
   return {
     getString: (k: string) => {
-      if (k === 'openchoreo.baseUrl') return baseUrl;
+      if (k === 'openriti.baseUrl') return baseUrl;
       throw new Error(`unexpected getString: ${k}`);
     },
     getOptionalBoolean: (k: string) => {
-      if (k === 'openchoreo.features.auth.enabled') return authzEnabled;
+      if (k === 'openriti.features.auth.enabled') return authzEnabled;
       return undefined;
     },
     getOptionalString: (k: string) => {
-      if (k === 'openchoreo.defaultOwner') return defaultOwner;
+      if (k === 'openriti.defaultOwner') return defaultOwner;
       return undefined;
     },
   } as any;
@@ -98,7 +98,7 @@ describe('openchoreo:endpoint:create', () => {
     expect(opts.body).toEqual({
       metadata: {
         name: 'orders-api',
-        annotations: { 'openchoreo.dev/display-name': 'Orders API' },
+        annotations: { 'openriti.dev/display-name': 'Orders API' },
       },
       spec: {
         owner: { projectName: 'store' },

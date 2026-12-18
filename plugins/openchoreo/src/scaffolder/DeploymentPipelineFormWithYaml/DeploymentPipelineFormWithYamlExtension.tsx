@@ -53,14 +53,14 @@ const DEFAULT_FORM_DATA: DeploymentPipelineFormData = {
 };
 
 const DEFAULT_PIPELINE_TEMPLATE = {
-  apiVersion: 'openchoreo.dev/v1alpha1',
+  apiVersion: 'openriti.dev/v1alpha1',
   kind: 'DeploymentPipeline',
   metadata: {
     name: '',
     namespace: '',
     annotations: {
-      'openchoreo.dev/display-name': '',
-      'openchoreo.dev/description': '',
+      'openriti.dev/display-name': '',
+      'openriti.dev/description': '',
     },
   },
   spec: {
@@ -87,9 +87,9 @@ function formToYaml(formData: DeploymentPipelineFormData): string {
   const template = structuredClone(DEFAULT_PIPELINE_TEMPLATE);
   template.metadata.name = formData.pipeline_name;
   template.metadata.namespace = extractName(formData.namespace_name);
-  template.metadata.annotations['openchoreo.dev/display-name'] =
+  template.metadata.annotations['openriti.dev/display-name'] =
     formData.displayName;
-  template.metadata.annotations['openchoreo.dev/description'] =
+  template.metadata.annotations['openriti.dev/description'] =
     formData.description;
   template.spec.promotionPaths = formData.promotionPaths.map(p => ({
     sourceEnvironmentRef: {
@@ -120,9 +120,9 @@ function yamlToForm(
     pipeline_name: parsed.metadata?.name || '',
     namespace_name: matchedNamespace?.entityRef || '',
     displayName:
-      parsed.metadata?.annotations?.['openchoreo.dev/display-name'] || '',
+      parsed.metadata?.annotations?.['openriti.dev/display-name'] || '',
     description:
-      parsed.metadata?.annotations?.['openchoreo.dev/description'] || '',
+      parsed.metadata?.annotations?.['openriti.dev/description'] || '',
     promotionPaths: (parsed.spec?.promotionPaths || []).map(
       (p: {
         sourceEnvironmentRef?: string | { name?: string };

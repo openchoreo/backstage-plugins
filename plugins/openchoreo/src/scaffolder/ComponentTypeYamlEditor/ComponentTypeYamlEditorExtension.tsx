@@ -6,14 +6,14 @@ import YAML from 'yaml';
 import { useStyles } from './styles';
 
 const DEFAULT_COMPONENT_TYPE_TEMPLATE = {
-  apiVersion: 'openchoreo.dev/v1alpha1',
+  apiVersion: 'openriti.dev/v1alpha1',
   kind: 'ComponentType',
   metadata: {
     name: '',
     namespace: '',
     annotations: {
-      'openchoreo.dev/display-name': '',
-      'openchoreo.dev/description': '',
+      'openriti.dev/display-name': '',
+      'openriti.dev/description': '',
     },
   },
   spec: {
@@ -83,8 +83,8 @@ function generateInitialYaml(formData: Record<string, unknown>): string {
   const template = structuredClone(DEFAULT_COMPONENT_TYPE_TEMPLATE);
   template.metadata.name = name;
   template.metadata.namespace = extractName(namespaceName);
-  template.metadata.annotations['openchoreo.dev/display-name'] = displayName;
-  template.metadata.annotations['openchoreo.dev/description'] = description;
+  template.metadata.annotations['openriti.dev/display-name'] = displayName;
+  template.metadata.annotations['openriti.dev/description'] = description;
 
   return YAML.stringify(template, { indent: 2 });
 }

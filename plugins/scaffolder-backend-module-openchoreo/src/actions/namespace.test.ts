@@ -40,15 +40,15 @@ const buildConfig = (
   } = overrides;
   return {
     getString: (k: string) => {
-      if (k === 'openchoreo.baseUrl') return baseUrl;
+      if (k === 'openriti.baseUrl') return baseUrl;
       throw new Error(`unexpected getString: ${k}`);
     },
     getOptionalBoolean: (k: string) => {
-      if (k === 'openchoreo.features.auth.enabled') return authzEnabled;
+      if (k === 'openriti.features.auth.enabled') return authzEnabled;
       return undefined;
     },
     getOptionalString: (k: string) => {
-      if (k === 'openchoreo.defaultOwner') return defaultOwner;
+      if (k === 'openriti.defaultOwner') return defaultOwner;
       return undefined;
     },
   } as any;
@@ -76,8 +76,8 @@ const successResponse = (name: string = 'my-ns') => ({
     metadata: {
       name,
       annotations: {
-        'openchoreo.dev/display-name': 'My Namespace',
-        'openchoreo.dev/description': 'A test namespace',
+        'openriti.dev/display-name': 'My Namespace',
+        'openriti.dev/description': 'A test namespace',
       },
       creationTimestamp: '2024-01-01T00:00:00Z',
     },
@@ -114,8 +114,8 @@ describe('createNamespaceAction', () => {
           metadata: expect.objectContaining({
             name: 'my-ns',
             annotations: expect.objectContaining({
-              'openchoreo.dev/display-name': 'My Namespace',
-              'openchoreo.dev/description': 'A test namespace',
+              'openriti.dev/display-name': 'My Namespace',
+              'openriti.dev/description': 'A test namespace',
             }),
           }),
         }),
@@ -224,10 +224,10 @@ describe('createNamespaceAction', () => {
 
     const body = mockPOST.mock.calls[0][1].body;
     expect(
-      body.metadata.annotations['openchoreo.dev/display-name'],
+      body.metadata.annotations['openriti.dev/display-name'],
     ).toBeUndefined();
     expect(
-      body.metadata.annotations['openchoreo.dev/description'],
+      body.metadata.annotations['openriti.dev/description'],
     ).toBeUndefined();
   });
 });

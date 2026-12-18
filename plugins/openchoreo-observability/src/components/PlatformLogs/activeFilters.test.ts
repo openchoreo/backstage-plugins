@@ -49,7 +49,7 @@ describe('activeFilters', () => {
         namespaces: ['thunder'],
         podNames: ['p1'],
         containerNames: ['c1'],
-        labels: 'openchoreo.dev/plane=controlplane',
+        labels: 'openriti.dev/plane=controlplane',
         logLevel: ['ERROR'],
       }),
     );
@@ -86,7 +86,7 @@ describe('activeFilters', () => {
 
   it('truncates a long single value so one chip cannot take the row', () => {
     const [chip] = activeFilters(
-      base({ labels: 'openchoreo.dev/plane=controlplane,tier=infrastructure' }),
+      base({ labels: 'openriti.dev/plane=controlplane,tier=infrastructure' }),
     );
 
     expect(chip.label.length).toBeLessThanOrEqual('Labels: '.length + 28);

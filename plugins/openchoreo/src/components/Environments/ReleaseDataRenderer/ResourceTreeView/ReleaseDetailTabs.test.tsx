@@ -15,12 +15,12 @@ function makeReleaseNode(overrides: Partial<LayoutNode> = {}): LayoutNode {
     id: '__release__my-release',
     kind: 'RenderedRelease',
     name: 'my-release',
-    group: 'openchoreo.dev',
+    group: 'openriti.dev',
     version: 'v1alpha1',
     targetPlane: 'dataplane',
     parentIds: ['__release_binding__'],
     specObject: {
-      apiVersion: 'openchoreo.dev/v1alpha1',
+      apiVersion: 'openriti.dev/v1alpha1',
       kind: 'RenderedRelease',
       spec: {
         environmentName: 'development',

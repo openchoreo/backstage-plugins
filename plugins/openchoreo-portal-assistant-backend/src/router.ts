@@ -47,7 +47,7 @@ export interface RouterOptions {
   auth?: AuthService;
   /**
    * Base URL of the upstream portal-assistant service, e.g.
-   * ``http://portal-assistant.openchoreo-control-plane.svc.cluster.local:8080``.
+   * ``http://portal-assistant.openriti-control-plane.svc.cluster.local:8080``.
    * The trailing ``/api/v1alpha1/portal-assistant/...`` path segments are
    * appended per-route.
    */

@@ -66,7 +66,7 @@ describe('endpointYamlTabs', () => {
 
     expect(tab.label).toBe('orders-api');
     expect(tab.resource).toEqual({
-      apiVersion: 'openchoreo.dev/v1alpha1',
+      apiVersion: 'openriti.dev/v1alpha1',
       kind: 'Endpoint',
       metadata: { name: 'orders-api', namespace: 'acme' },
       spec: {

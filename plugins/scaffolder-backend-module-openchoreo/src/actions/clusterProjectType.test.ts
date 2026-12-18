@@ -18,11 +18,11 @@ jest.mock('@openchoreo/backstage-plugin-catalog-backend-module', () => ({
     kind: 'ClusterProjectType',
     metadata: {
       name: data.name,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       annotations: {
         'backstage.io/managed-by-location': `${cfg.locationKey}:cpt`,
-        'openchoreo.dev/display-name': data.displayName ?? '',
-        'openchoreo.dev/description': data.description ?? '',
+        'openriti.dev/display-name': data.displayName ?? '',
+        'openriti.dev/description': data.description ?? '',
       },
     },
     spec: {},
@@ -35,11 +35,11 @@ const buildConfig = (
   const { baseUrl = 'http://test', authzEnabled = false } = overrides;
   return {
     getString: (k: string) => {
-      if (k === 'openchoreo.baseUrl') return baseUrl;
+      if (k === 'openriti.baseUrl') return baseUrl;
       throw new Error(`unexpected getString: ${k}`);
     },
     getOptionalBoolean: (k: string) => {
-      if (k === 'openchoreo.features.auth.enabled') return authzEnabled;
+      if (k === 'openriti.features.auth.enabled') return authzEnabled;
       return undefined;
     },
   } as any;
@@ -47,7 +47,7 @@ const buildConfig = (
 
 const buildYaml = (overrides: Record<string, string> = {}) => {
   const {
-    apiVersion = 'openchoreo.dev/v1alpha1',
+    apiVersion = 'openriti.dev/v1alpha1',
     kind = 'ClusterProjectType',
     name = 'standard',
     displayName = 'Standard',
@@ -58,8 +58,8 @@ kind: ${kind}
 metadata:
   name: ${name}
   annotations:
-    openchoreo.dev/display-name: ${displayName}
-    openchoreo.dev/description: ${description}
+    openriti.dev/display-name: ${displayName}
+    openriti.dev/description: ${description}
 spec:
   parameters:
     openAPIV3Schema:
@@ -137,7 +137,7 @@ describe('createClusterProjectTypeDefinitionAction', () => {
     );
     expect(ctx.output).toHaveBeenCalledWith(
       'entityRef',
-      'clusterprojecttype:openchoreo-cluster/standard',
+      'clusterprojecttype:openriti-cluster/standard',
     );
   });
 
@@ -153,7 +153,7 @@ describe('createClusterProjectTypeDefinitionAction', () => {
     const inserted = mockImmediateCatalog.insertEntity.mock.calls[0][0];
     expect(inserted.kind).toBe('ClusterProjectType');
     expect(inserted.metadata.name).toBe('standard');
-    expect(inserted.metadata.namespace).toBe('openchoreo-cluster');
+    expect(inserted.metadata.namespace).toBe('openriti-cluster');
   });
 
   it('throws on invalid YAML content', async () => {

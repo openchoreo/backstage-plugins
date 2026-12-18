@@ -6,7 +6,7 @@ import { parseAllDocuments } from 'yaml';
 /** The (Cluster)ComponentType a fetched Template is emitted for. */
 export interface RemoteTemplateContext {
   ctdName: string;
-  /** Namespace to emit into: the CT's namespace, or `openchoreo-cluster`. */
+  /** Namespace to emit into: the CT's namespace, or `openriti-cluster`. */
   namespace: string;
   workloadType?: string;
   displayName?: string;

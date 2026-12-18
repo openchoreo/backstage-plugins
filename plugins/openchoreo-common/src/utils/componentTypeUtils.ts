@@ -24,11 +24,11 @@ export class ComponentTypeUtils {
 
   /**
    * Creates ComponentTypeUtils from Backstage configuration.
-   * Reads optional custom mappings from openchoreo.componentTypes.mappings
+   * Reads optional custom mappings from openriti.componentTypes.mappings
    * and combines them with default mappings (custom mappings take precedence).
    */
   static fromConfig(config: Config): ComponentTypeUtils {
-    const ctConfig = config.getOptionalConfig('openchoreo.componentTypes');
+    const ctConfig = config.getOptionalConfig('openriti.componentTypes');
     const customMappings = ctConfig?.getOptionalConfigArray('mappings') || [];
 
     const mappings: ComponentTypeMapping[] = [

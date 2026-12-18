@@ -43,7 +43,7 @@ interface UseEnvScopedPermissionResult {
  * The combined `allowed` is the AND of both checks: visibility must pass
  * AND (no environment specified OR env-specific evaluation passed).
  *
- * **Disabled-authz path.** When `openchoreo.features.authz.enabled = false`,
+ * **Disabled-authz path.** When `openriti.features.authz.enabled = false`,
  * the policy module installs `AllowAllPolicy` and does NOT mount the
  * `/evaluate-with-context` route (see
  * `permission-backend-module-openchoreo-policy/src/module.ts`). Firing the

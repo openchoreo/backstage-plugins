@@ -1177,7 +1177,7 @@ export async function createRouter({
           {
             name: releaseLine.metadata.name,
             description:
-              releaseLine.metadata.annotations?.['openchoreo.dev/description'],
+              releaseLine.metadata.annotations?.['openriti.dev/description'],
             projectName:
               spec?.owner.projectName ??
               (component?.spec?.system as string | undefined) ??
@@ -1193,7 +1193,7 @@ export async function createRouter({
           },
           namespaceName,
           {
-            locationKey: 'OpenChoreoEntityProvider',
+            locationKey: 'OpenRitiEntityProvider',
             defaultOwner:
               (component?.spec?.owner as string | undefined) ?? defaultOwner,
           },
@@ -2884,7 +2884,7 @@ export async function createRouter({
   // Blocked annotation key prefixes (system-managed, not user-editable)
   const blockedAnnotationPrefixes = [
     'openchoreo.io/',
-    'openchoreo.dev/',
+    'openriti.dev/',
     'backstage.io/managed-by-',
     'kubernetes.io/',
     'kubectl.kubernetes.io/',

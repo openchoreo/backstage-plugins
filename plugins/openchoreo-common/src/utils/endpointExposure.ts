@@ -26,7 +26,7 @@ export type EndpointTypeKind = 'EndpointType' | 'ClusterEndpointType';
  * engineers add it to every ComponentType that predates Endpoints before
  * upgrading; types without it expose endpoints through Endpoints.
  */
-export const LEGACY_ENDPOINTS_ANNOTATION = 'openchoreo.dev/legacy-endpoints';
+export const LEGACY_ENDPOINTS_ANNOTATION = 'openriti.dev/legacy-endpoints';
 
 /** Whether a (Cluster)ComponentType's annotations keep it on legacy endpoints. */
 export function isLegacyEndpointsComponentType(

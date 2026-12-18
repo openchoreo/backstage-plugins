@@ -5,7 +5,7 @@
  *
  * Renders `templates/default-portal/` — the scaffold that `create-portal`
  * ships inside its npm tarball and that the release workflow pushes to the
- * `openchoreo/portal-template` repo — from the LIVE monorepo in three passes:
+ * `openriti-platform/portal-template` repo — from the LIVE monorepo in three passes:
  *
  *   1. Verbatim copies of monorepo files (configs, assets, scaffolder
  *      templates). Self-healing: monorepo edits flow into the template on the

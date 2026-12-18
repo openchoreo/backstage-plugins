@@ -58,7 +58,7 @@ export function useKindCreateConfig(): KindCreateConfig | null {
       return {
         createPath: templateRoute({
           namespace: 'default',
-          templateName: 'create-openchoreo-namespace',
+          templateName: 'create-openriti-namespace',
         }),
         buttonLabel: 'Create Namespace',
         canCreate: namespacePerm.canCreate,
@@ -85,7 +85,7 @@ export function useKindCreateConfig(): KindCreateConfig | null {
       return {
         createPath: templateRoute({
           namespace: 'default',
-          templateName: 'create-openchoreo-environment',
+          templateName: 'create-openriti-environment',
         }),
         buttonLabel: 'Create Environment',
         canCreate: environmentPerm.canCreate,
@@ -96,7 +96,7 @@ export function useKindCreateConfig(): KindCreateConfig | null {
       return {
         createPath: templateRoute({
           namespace: 'default',
-          templateName: 'create-openchoreo-deploymentpipeline',
+          templateName: 'create-openriti-deploymentpipeline',
         }),
         buttonLabel: 'Create Pipeline',
         canCreate: deploymentPipelinePerm.canCreate,
@@ -107,7 +107,7 @@ export function useKindCreateConfig(): KindCreateConfig | null {
       return {
         createPath: templateRoute({
           namespace: 'default',
-          templateName: 'create-openchoreo-componenttype',
+          templateName: 'create-openriti-componenttype',
         }),
         buttonLabel: 'Create Component Type',
         canCreate: componentTypePerm.canCreate,
@@ -118,7 +118,7 @@ export function useKindCreateConfig(): KindCreateConfig | null {
       return {
         createPath: templateRoute({
           namespace: 'default',
-          templateName: 'create-openchoreo-clustercomponenttype',
+          templateName: 'create-openriti-clustercomponenttype',
         }),
         buttonLabel: 'Create Cluster Component Type',
         canCreate: clusterComponentTypePerm.canCreate,
@@ -129,7 +129,7 @@ export function useKindCreateConfig(): KindCreateConfig | null {
       return {
         createPath: templateRoute({
           namespace: 'default',
-          templateName: 'create-openchoreo-clusterresourcetype',
+          templateName: 'create-openriti-clusterresourcetype',
         }),
         buttonLabel: 'Create Cluster Resource Type',
         canCreate: clusterResourceTypePerm.canCreate,
@@ -140,7 +140,7 @@ export function useKindCreateConfig(): KindCreateConfig | null {
       return {
         createPath: templateRoute({
           namespace: 'default',
-          templateName: 'create-openchoreo-resourcetype',
+          templateName: 'create-openriti-resourcetype',
         }),
         buttonLabel: 'Create Resource Type',
         canCreate: resourceTypePerm.canCreate,
@@ -151,7 +151,7 @@ export function useKindCreateConfig(): KindCreateConfig | null {
       return {
         createPath: templateRoute({
           namespace: 'default',
-          templateName: 'create-openchoreo-clusterprojecttype',
+          templateName: 'create-openriti-clusterprojecttype',
         }),
         buttonLabel: 'Create Cluster Project Type',
         canCreate: clusterProjectTypePerm.canCreate,
@@ -162,7 +162,7 @@ export function useKindCreateConfig(): KindCreateConfig | null {
       return {
         createPath: templateRoute({
           namespace: 'default',
-          templateName: 'create-openchoreo-projecttype',
+          templateName: 'create-openriti-projecttype',
         }),
         buttonLabel: 'Create Project Type',
         canCreate: projectTypePerm.canCreate,
@@ -181,7 +181,7 @@ export function useKindCreateConfig(): KindCreateConfig | null {
       return {
         createPath: templateRoute({
           namespace: 'default',
-          templateName: 'create-openchoreo-trait',
+          templateName: 'create-openriti-trait',
         }),
         buttonLabel: 'Create Trait',
         canCreate: traitPerm.canCreate,
@@ -192,7 +192,7 @@ export function useKindCreateConfig(): KindCreateConfig | null {
       return {
         createPath: templateRoute({
           namespace: 'default',
-          templateName: 'create-openchoreo-clustertrait',
+          templateName: 'create-openriti-clustertrait',
         }),
         buttonLabel: 'Create Cluster Trait',
         canCreate: clusterTraitPerm.canCreate,
@@ -203,7 +203,7 @@ export function useKindCreateConfig(): KindCreateConfig | null {
       return {
         createPath: templateRoute({
           namespace: 'default',
-          templateName: 'create-openchoreo-componentworkflow',
+          templateName: 'create-openriti-componentworkflow',
         }),
         buttonLabel: 'Create Workflow',
         canCreate: workflowPerm.canCreate,
@@ -214,7 +214,7 @@ export function useKindCreateConfig(): KindCreateConfig | null {
       return {
         createPath: templateRoute({
           namespace: 'default',
-          templateName: 'create-openchoreo-clusterworkflow',
+          templateName: 'create-openriti-clusterworkflow',
         }),
         buttonLabel: 'Create Cluster Workflow',
         canCreate: clusterWorkflowPerm.canCreate,

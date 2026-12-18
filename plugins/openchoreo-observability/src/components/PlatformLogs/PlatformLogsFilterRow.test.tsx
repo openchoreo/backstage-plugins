@@ -72,7 +72,7 @@ describe('PlatformLogsFilterRow label validation', () => {
   it('explains why the field is unhappy, in place of the hint', async () => {
     renderRow();
 
-    await userEvent.type(labelsField(), 'openchoreo.dev/plane');
+    await userEvent.type(labelsField(), 'openriti.dev/plane');
 
     expect(screen.getByText(/not a key=value pair/)).toBeInTheDocument();
     expect(screen.queryByText(/Comma means AND/)).not.toBeInTheDocument();
@@ -85,7 +85,7 @@ describe('PlatformLogsFilterRow label validation', () => {
     try {
       const { onFiltersChange } = renderRow();
 
-      await userEvent.type(labelsField(), 'openchoreo.dev/plane', {
+      await userEvent.type(labelsField(), 'openriti.dev/plane', {
         advanceTimers: jest.advanceTimersByTime,
       });
       jest.advanceTimersByTime(5000);

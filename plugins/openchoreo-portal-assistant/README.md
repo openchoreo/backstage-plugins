@@ -82,8 +82,8 @@ renders nothing when no implementation is registered.
 `BuildPagePromptLauncher` and `LogsPageDebugPrompt` are exported but currently
 have no consumers — mount them yourself if you want those launchers.
 
-The plugin is feature-gated by `openchoreo.features.assistant.enabled`
-(env var `OPENCHOREO_FEATURES_ASSISTANT_ENABLED`); when disabled the
+The plugin is feature-gated by `openriti.features.assistant.enabled`
+(env var `OPENRITI_FEATURES_ASSISTANT_ENABLED`); when disabled the
 launchers render `null`. #559 renamed this plugin _from_ Perch _to_ Portal
 Assistant; the config key, plugin id and apiRef id read `portal-assistant`,
 and the TypeScript symbols now match it too (`portalAssistantApiRef`,
@@ -107,8 +107,8 @@ that all pair a frontend with a `*-backend` plugin resolved via
 Configure the upstream in `app-config.yaml`:
 
 ```yaml
-openchoreo:
-  portalAssistantUrl: ${OPENCHOREO_PORTAL_ASSISTANT_URL}
+openriti:
+  portalAssistantUrl: ${OPENRITI_PORTAL_ASSISTANT_URL}
 ```
 
 The backend plugin self-disables when that key is unset.

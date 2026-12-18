@@ -1026,7 +1026,7 @@ export class EnvironmentInfoService implements EnvironmentService {
 
   /**
    * Triggers a rolling restart of the workloads owned by a ReleaseBinding
-   * by stamping `openchoreo.dev/restartedAt` on the binding's metadata.
+   * by stamping `openriti.dev/restartedAt` on the binding's metadata.
    * The controller (openchoreo#3301) propagates the annotation into the
    * dataplane Deployment's pod template, which rolls the pods the same
    * way `kubectl rollout restart deployment` would.
@@ -1093,7 +1093,7 @@ export class EnvironmentInfoService implements EnvironmentService {
           ...existing!.metadata,
           annotations: {
             ...(existing!.metadata.annotations ?? {}),
-            'openchoreo.dev/restartedAt': restartedAt,
+            'openriti.dev/restartedAt': restartedAt,
           },
         },
       };

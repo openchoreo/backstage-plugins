@@ -83,7 +83,7 @@ export function buildComponentResource(
 ): ComponentResource {
   // Build the component resource
   const resource: ComponentResource = {
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'Component',
     metadata: {
       name: input.componentName,
@@ -105,13 +105,13 @@ export function buildComponentResource(
 
   // Add display name annotation if provided
   if (input.displayName) {
-    resource.metadata.annotations!['openchoreo.dev/display-name'] =
+    resource.metadata.annotations!['openriti.dev/display-name'] =
       input.displayName;
   }
 
   // Add description annotation if provided
   if (input.description) {
-    resource.metadata.annotations!['openchoreo.dev/description'] =
+    resource.metadata.annotations!['openriti.dev/description'] =
       input.description;
   }
 
@@ -242,7 +242,7 @@ export function buildWorkloadResource(
   const hasImage = !!input.containerImage;
 
   const resource: WorkloadResource = {
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'Workload',
     metadata: {
       name: `${input.componentName}-workload`,

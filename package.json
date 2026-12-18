@@ -4,7 +4,7 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/openchoreo/backstage-plugins.git"
+    "url": "https://github.com/openriti-platform/backstage-plugins.git"
   },
   "engines": {
     "node": "^24.15.0 || ^26.13.0"

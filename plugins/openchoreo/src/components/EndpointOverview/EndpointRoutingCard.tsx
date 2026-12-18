@@ -59,7 +59,7 @@ export const EndpointRoutingCard = () => {
             <EntityRefLink
               entityRef={{
                 kind: isClusterType ? 'clusterendpointtype' : 'endpointtype',
-                namespace: isClusterType ? 'openchoreo-cluster' : namespace,
+                namespace: isClusterType ? 'openriti-cluster' : namespace,
                 name: typeName,
               }}
             />

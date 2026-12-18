@@ -44,7 +44,7 @@ describe('ObservabilityClient.getPlatformLogs', () => {
   it('sends multi-value filters comma-separated', async () => {
     await createClient().getPlatformLogs('http://observer.example', {
       clusterInstances: ['cluster1', 'cluster2'],
-      namespaces: ['openchoreo-control-plane'],
+      namespaces: ['openriti-control-plane'],
       podNames: ['pod-a', 'pod-b'],
       containerNames: ['manager'],
       logLevels: ['ERROR', 'WARN'],
@@ -52,7 +52,7 @@ describe('ObservabilityClient.getPlatformLogs', () => {
 
     const params = lastRequestUrl().searchParams;
     expect(params.get('clusterInstance')).toBe('cluster1,cluster2');
-    expect(params.get('namespace')).toBe('openchoreo-control-plane');
+    expect(params.get('namespace')).toBe('openriti-control-plane');
     expect(params.get('podName')).toBe('pod-a,pod-b');
     expect(params.get('containerName')).toBe('manager');
     expect(params.get('logLevels')).toBe('ERROR,WARN');
@@ -77,12 +77,11 @@ describe('ObservabilityClient.getPlatformLogs', () => {
 
   it('passes the label selector through as written', async () => {
     await createClient().getPlatformLogs('http://observer.example', {
-      labels:
-        'openchoreo.dev/plane=controlplane,app.kubernetes.io/name=openbao',
+      labels: 'openriti.dev/plane=controlplane,app.kubernetes.io/name=openbao',
     });
 
     expect(lastRequestUrl().searchParams.get('labels')).toBe(
-      'openchoreo.dev/plane=controlplane,app.kubernetes.io/name=openbao',
+      'openriti.dev/plane=controlplane,app.kubernetes.io/name=openbao',
     );
   });
 
@@ -170,24 +169,22 @@ describe('ObservabilityClient.getPlatformLogFilterValues', () => {
     await createClient().getPlatformLogFilterValues('http://observer.example', {
       filter: 'podName',
       clusterInstances: ['cluster1'],
-      namespaces: ['openchoreo-control-plane', 'cert-manager'],
+      namespaces: ['openriti-control-plane', 'cert-manager'],
       podNames: ['already-selected'],
       containerNames: ['manager'],
-      labels: 'openchoreo.dev/plane=controlplane',
+      labels: 'openriti.dev/plane=controlplane',
       logLevels: ['ERROR', 'WARN'],
       searchQuery: 'reconcile',
     });
 
     const params = lastRequestUrl().searchParams;
     expect(params.get('clusterInstance')).toBe('cluster1');
-    expect(params.get('namespace')).toBe(
-      'openchoreo-control-plane,cert-manager',
-    );
+    expect(params.get('namespace')).toBe('openriti-control-plane,cert-manager');
     // Sent, not stripped: the observer excludes it when counting, and a query with it
     // removed would be indistinguishable from nothing being selected.
     expect(params.get('podName')).toBe('already-selected');
     expect(params.get('containerName')).toBe('manager');
-    expect(params.get('labels')).toBe('openchoreo.dev/plane=controlplane');
+    expect(params.get('labels')).toBe('openriti.dev/plane=controlplane');
     expect(params.get('logLevels')).toBe('ERROR,WARN');
     expect(params.get('searchPhrase')).toBe('reconcile');
   });

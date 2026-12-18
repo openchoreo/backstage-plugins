@@ -1,7 +1,7 @@
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
-  name: create-openchoreo-resourcetype
+  name: create-openriti-resourcetype
   title: ResourceType
   description: Define a namespace-scoped template for managed-infrastructure dependencies (databases, queues, caches, object storage) that components can consume.
 spec:
@@ -51,7 +51,7 @@ spec:
             review:
               mask: '(YAML definition provided)'
   steps:
-    - id: create-openchoreo-resourcetype
+    - id: create-openriti-resourcetype
       name: Create OpenRiti ResourceType
       action: openchoreo:resourcetype-definition:create
       input:
@@ -61,4 +61,4 @@ spec:
     links:
       - title: View ResourceType
         icon: catalog
-        entityRef: ${{ steps['create-openchoreo-resourcetype'].output.entityRef }}
+        entityRef: ${{ steps['create-openriti-resourcetype'].output.entityRef }}

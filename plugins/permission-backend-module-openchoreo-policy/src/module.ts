@@ -43,7 +43,7 @@ class AllowAllPolicy implements PermissionPolicy {
  * ```yaml
  * # In app-config.yaml
  * openchoreo:
- *   baseUrl: http://api.openchoreo.localhost:8080/api/v1
+ *   baseUrl: http://api.openriti.localhost:8080/api/v1
  *   features:
  *     authz:
  *       enabled: true
@@ -76,7 +76,7 @@ export const permissionModuleOpenChoreoPolicy = createBackendModule({
         catalogService,
         tokenService,
       }) {
-        const openchoreoConfig = config.getOptionalConfig('openchoreo');
+        const openchoreoConfig = config.getOptionalConfig('openriti');
 
         if (!openchoreoConfig) {
           logger.info(
@@ -91,7 +91,7 @@ export const permissionModuleOpenChoreoPolicy = createBackendModule({
 
         if (!authzEnabled) {
           logger.info(
-            'OpenChoreo permission policy disabled via openchoreo.features.authz.enabled=false. Using allow-all policy.',
+            'OpenChoreo permission policy disabled via openriti.features.authz.enabled=false. Using allow-all policy.',
           );
           policy.setPolicy(new AllowAllPolicy());
           return;

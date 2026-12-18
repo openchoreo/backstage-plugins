@@ -85,7 +85,7 @@ describe('RolesTable', () => {
         {
           name: 'admin',
           actions: ['logs:view'],
-          labels: { 'openchoreo.io/system': 'true' },
+          labels: { 'openriti.io/system': 'true' },
         },
       ],
     });

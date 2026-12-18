@@ -32,7 +32,7 @@ const sampleLogs: PlatformLogEntry[] = [
     log: 'reconcile failed',
     level: 'ERROR',
     clusterInstance: 'cluster1',
-    namespaceName: 'openchoreo-control-plane',
+    namespaceName: 'openriti-control-plane',
     podName: 'controller-manager-7f58b689b5-pwsb5',
     containerName: 'manager',
   },
@@ -68,7 +68,7 @@ describe('PlatformLogsTable', () => {
 
     expect(screen.getByText('reconcile failed')).toBeInTheDocument();
     expect(screen.getByText('ERROR')).toBeInTheDocument();
-    expect(screen.getByText('openchoreo-control-plane')).toBeInTheDocument();
+    expect(screen.getByText('openriti-control-plane')).toBeInTheDocument();
     expect(
       screen.getByText('controller-manager-7f58b689b5-pwsb5'),
     ).toBeInTheDocument();
@@ -80,7 +80,7 @@ describe('PlatformLogsTable', () => {
     });
 
     expect(
-      screen.queryByText('openchoreo-control-plane'),
+      screen.queryByText('openriti-control-plane'),
     ).not.toBeInTheDocument();
     expect(screen.getByText('reconcile failed')).toBeInTheDocument();
   });

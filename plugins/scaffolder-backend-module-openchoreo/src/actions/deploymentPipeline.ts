@@ -93,11 +93,11 @@ export const createDeploymentPipelineAction = (
       );
 
       // Get the base URL from configuration
-      const baseUrl = config.getString('openchoreo.baseUrl');
+      const baseUrl = config.getString('openriti.baseUrl');
 
       // Check if authorization is enabled (defaults to true)
       const authzEnabled =
-        config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+        config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
       // Get user token from secrets (injected by form decorator) when authz is enabled
       const token = authzEnabled
@@ -129,12 +129,12 @@ export const createDeploymentPipelineAction = (
                 annotations: {
                   ...(ctx.input.displayName
                     ? {
-                        'openchoreo.dev/display-name': ctx.input.displayName,
+                        'openriti.dev/display-name': ctx.input.displayName,
                       }
                     : {}),
                   ...(ctx.input.description
                     ? {
-                        'openchoreo.dev/description': ctx.input.description,
+                        'openriti.dev/description': ctx.input.description,
                       }
                     : {}),
                 },
@@ -198,7 +198,7 @@ export const createDeploymentPipelineAction = (
             },
             namespaceName,
             {
-              locationKey: 'provider:OpenChoreoEntityProvider',
+              locationKey: 'provider:OpenRitiEntityProvider',
             },
           );
 

@@ -80,11 +80,11 @@ export const createResourceTypeDefinitionAction = (
       }
 
       // Get the base URL from configuration
-      const baseUrl = config.getString('openchoreo.baseUrl');
+      const baseUrl = config.getString('openriti.baseUrl');
 
       // Check if authorization is enabled (defaults to true)
       const authzEnabled =
-        config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+        config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
       // Get user token from secrets (injected by form decorator) when authz is enabled
       const token = authzEnabled
@@ -166,14 +166,14 @@ export const createResourceTypeDefinitionAction = (
           const entity = translateResourceTypeToEntity(
             {
               name: resultName || (yamlMetadata?.name as string),
-              displayName: annotations['openchoreo.dev/display-name'],
-              description: annotations['openchoreo.dev/description'],
+              displayName: annotations['openriti.dev/display-name'],
+              description: annotations['openriti.dev/description'],
               retainPolicy: spec.retainPolicy as string | undefined,
               createdAt: new Date().toISOString(),
             },
             namespaceName,
             {
-              locationKey: 'OpenChoreoEntityProvider',
+              locationKey: 'OpenRitiEntityProvider',
             },
           );
 

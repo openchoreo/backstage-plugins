@@ -50,11 +50,11 @@ export const createNamespaceAction = (
       const namespaceName = ctx.input.namespaceName;
 
       // Get the base URL from configuration
-      const baseUrl = config.getString('openchoreo.baseUrl');
+      const baseUrl = config.getString('openriti.baseUrl');
 
       // Check if authorization is enabled (defaults to true)
       const authzEnabled =
-        config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+        config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
       // Get user token from secrets (injected by form decorator) when authz is enabled
       const token = authzEnabled
@@ -90,10 +90,10 @@ export const createNamespaceAction = (
                 name: namespaceName,
                 annotations: {
                   ...(ctx.input.displayName && {
-                    'openchoreo.dev/display-name': ctx.input.displayName,
+                    'openriti.dev/display-name': ctx.input.displayName,
                   }),
                   ...(ctx.input.description && {
-                    'openchoreo.dev/description': ctx.input.description,
+                    'openriti.dev/description': ctx.input.description,
                   }),
                 },
               },
@@ -120,7 +120,7 @@ export const createNamespaceAction = (
           );
 
           const defaultOwner =
-            config.getOptionalString('openchoreo.defaultOwner') ||
+            config.getOptionalString('openriti.defaultOwner') ||
             'openchoreo-users';
 
           const entity = translateNamespaceToDomainEntity(
@@ -132,7 +132,7 @@ export const createNamespaceAction = (
               status: data.status?.phase,
             },
             {
-              locationKey: 'provider:OpenChoreoEntityProvider',
+              locationKey: 'provider:OpenRitiEntityProvider',
               defaultOwner: `group:default/${defaultOwner}`,
             },
           );

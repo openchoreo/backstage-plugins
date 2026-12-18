@@ -75,7 +75,7 @@ export const choreoPlugin = createBackendPlugin({
         annotationStore,
         immediateCatalog,
       }) {
-        const openchoreoConfig = config.getOptionalConfig('openchoreo');
+        const openchoreoConfig = config.getOptionalConfig('openriti');
 
         if (!openchoreoConfig) {
           logger.info('OpenChoreo plugin disabled - no configuration found');
@@ -87,7 +87,7 @@ export const choreoPlugin = createBackendPlugin({
         // Check if auth feature is enabled (defaults to true)
         // When auth is enabled, mutating operations require a valid user token
         const authEnabled =
-          config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+          config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
         // Hard cap on a single wirelogs SSE stream. Wirelogs have no upstream
         // timeout (the openchoreo-api disables the write deadline for SSE), so
@@ -96,7 +96,7 @@ export const choreoPlugin = createBackendPlugin({
         // and against overflowing setTimeout's max delay.
         const configuredWirelogsTimeoutSeconds =
           config.getOptionalNumber(
-            'openchoreo.observability.wirelogs.streamTimeoutSeconds',
+            'openriti.observability.wirelogs.streamTimeoutSeconds',
           ) ?? 900;
         const wirelogsStreamTimeoutMs =
           Number.isFinite(configuredWirelogsTimeoutSeconds) &&
@@ -270,7 +270,7 @@ export const choreoPlugin = createBackendPlugin({
             annotationStore,
             immediateCatalog,
             defaultOwner:
-              config.getOptionalString('openchoreo.defaultOwner') || 'guests',
+              config.getOptionalString('openriti.defaultOwner') || 'guests',
             catalogService: catalog,
             auth,
             tokenService,

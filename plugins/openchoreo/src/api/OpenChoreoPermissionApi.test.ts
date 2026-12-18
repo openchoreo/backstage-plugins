@@ -65,7 +65,7 @@ function createApi(
 ) {
   mockConfig.getOptionalBoolean.mockImplementation((key: string) => {
     if (key === 'permission.enabled') return opts.permissionEnabled ?? true;
-    if (key === 'openchoreo.features.auth.enabled')
+    if (key === 'openriti.features.auth.enabled')
       return opts.authEnabled ?? true;
     return undefined;
   });

@@ -47,7 +47,7 @@ const schema: FactRetriever['schema'] = {
   openchoreoTemplatesSetResourceLimits: {
     type: 'boolean',
     description:
-      'Whether every container written out in the templates sets CPU and memory limits that oc_omit() cannot drop. Pod specs, container lists and containers written as CEL expressions are not checked',
+      'Whether every container written out in the templates sets CPU and memory limits that riti_omit() cannot drop. Pod specs, container lists and containers written as CEL expressions are not checked',
   },
   openchoreoTemplatesRunAsNonRoot: {
     type: 'boolean',

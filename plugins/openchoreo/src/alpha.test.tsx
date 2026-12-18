@@ -4,7 +4,7 @@ const ALPHA_EXTENSION_NAMES = [
   // backend client
   ['api', 'open-choreo-client'],
   // OpenRiti IDP auth (the permission override lives in openChoreoAppModule)
-  ['api', 'openchoreo-auth'],
+  ['api', 'openriti-auth'],
   // user token capability + the OpenRiti-scoped fetch API built on it
   ['api', 'openchoreo-token'],
   ['api', 'openchoreo-fetch'],

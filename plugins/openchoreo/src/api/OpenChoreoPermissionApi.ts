@@ -41,7 +41,7 @@ export class OpenChoreoPermissionApi {
     this.enabled =
       options.config.getOptionalBoolean('permission.enabled') ?? false;
     this.authEnabled =
-      options.config.getOptionalBoolean('openchoreo.features.auth.enabled') ??
+      options.config.getOptionalBoolean('openriti.features.auth.enabled') ??
       true;
   }
 

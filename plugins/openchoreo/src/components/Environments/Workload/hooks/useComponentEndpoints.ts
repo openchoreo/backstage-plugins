@@ -41,7 +41,7 @@ export interface ComponentEndpointsState {
   renames: Record<string, string>;
   /**
    * The form the Endpoints tab shows, set by the ComponentType: legacy when
-   * it's annotated `openchoreo.dev/legacy-endpoints: "true"`, the Endpoints
+   * it's annotated `openriti.dev/legacy-endpoints: "true"`, the Endpoints
    * form when it has `allowedEndpoints`, and none otherwise. Legacy until the
    * ComponentType has been read, since the legacy form saves no Endpoint
    * changes.

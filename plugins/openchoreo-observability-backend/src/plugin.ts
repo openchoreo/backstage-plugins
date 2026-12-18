@@ -9,7 +9,7 @@ import { openChoreoTokenServiceRef } from '@openchoreo/openchoreo-auth';
 /**
  * openchoreoObservabilityBackendPlugin backend plugin
  *
- * This plugin checks the openchoreo.features.observability.enabled config flag.
+ * This plugin checks the openriti.features.observability.enabled config flag.
  * When disabled (false), the plugin skips initialization and no routes are registered.
  *
  * @public
@@ -37,12 +37,12 @@ export const openchoreoObservabilityBackendPlugin = createBackendPlugin({
         // Check if observability feature is enabled (defaults to true)
         const observabilityEnabled =
           config.getOptionalBoolean(
-            'openchoreo.features.observability.enabled',
+            'openriti.features.observability.enabled',
           ) ?? true;
 
         if (!observabilityEnabled) {
           logger.info(
-            'OpenChoreo observability backend disabled via openchoreo.features.observability.enabled=false',
+            'OpenChoreo observability backend disabled via openriti.features.observability.enabled=false',
           );
           return;
         }
@@ -50,7 +50,7 @@ export const openchoreoObservabilityBackendPlugin = createBackendPlugin({
         // Check if auth feature is enabled (defaults to true)
         // When auth is disabled, httpAuth checks are skipped to allow guest access
         const authEnabled =
-          config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+          config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
         httpRouter.use(
           await createRouter({

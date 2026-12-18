@@ -6,8 +6,8 @@
  * arriving as a 400 after the debounce.
  *
  * It matters most for the label selector, because every intermediate state of one is
- * invalid: typing `openchoreo.dev/plane=controlplane` passes through
- * `openchoreo.dev/plane`, and pausing there used to fire a query the observer rejected.
+ * invalid: typing `openriti.dev/plane=controlplane` passes through
+ * `openriti.dev/plane`, and pausing there used to fire a query the observer rejected.
  *
  * Kept deliberately in step with `ParseLabelSelector` and the caps in
  * `internal/observer/api/handlers/validations.go` in the openchoreo repo. Two

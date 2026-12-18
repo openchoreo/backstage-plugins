@@ -122,9 +122,9 @@ export const createEndpointAction = (
         parameters,
       } = ctx.input;
 
-      const baseUrl = config.getString('openchoreo.baseUrl');
+      const baseUrl = config.getString('openriti.baseUrl');
       const authzEnabled =
-        config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+        config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
       const token = authzEnabled
         ? ctx.secrets?.OPENCHOREO_USER_TOKEN
         : undefined;
@@ -142,10 +142,10 @@ export const createEndpointAction = (
 
       const annotations: Record<string, string> = {};
       if (displayName) {
-        annotations['openchoreo.dev/display-name'] = displayName;
+        annotations['openriti.dev/display-name'] = displayName;
       }
       if (description) {
-        annotations['openchoreo.dev/description'] = description;
+        annotations['openriti.dev/description'] = description;
       }
       const hasParameters = parameters && Object.keys(parameters).length > 0;
       // A schema with no content is no schema: the Endpoint then gets no
@@ -195,7 +195,7 @@ export const createEndpointAction = (
 
       try {
         const defaultOwner =
-          config.getOptionalString('openchoreo.defaultOwner') ||
+          config.getOptionalString('openriti.defaultOwner') ||
           'openchoreo-users';
         const entities = translateEndpointToEntities(
           {
@@ -219,7 +219,7 @@ export const createEndpointAction = (
           },
           namespaceName,
           {
-            locationKey: 'OpenChoreoEntityProvider',
+            locationKey: 'OpenRitiEntityProvider',
             defaultOwner: `group:default/${defaultOwner}`,
           },
         );

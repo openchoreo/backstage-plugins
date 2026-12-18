@@ -2,7 +2,7 @@
 #
 # This file contains pre-configured values for running Backstage locally
 # (at localhost:3000 and localhost:7007) while connecting to services
-# running in a k3d cluster (*.openchoreo.localhost).
+# running in a k3d cluster (*.openriti.localhost).
 #
 # Quick Start:
 #   1. Copy this file: cp app-config.local.yaml.example app-config.local.yaml
@@ -35,8 +35,8 @@ backend:
       directory: ./.backstage-db
 
 # OpenChoreo API configuration (k3d cluster)
-openchoreo:
-  baseUrl: http://api.openchoreo.localhost:8080/api/v1
+openriti:
+  baseUrl: http://api.openriti.localhost:8080/api/v1
   # token: ""  # Optional: uncomment if you need API authentication
 
   # portal-template:strip-start
@@ -44,15 +44,15 @@ openchoreo:
   # to (Portal Assistant). The k3d gateway routes
   # /api/v1alpha1/portal-assistant/* to the portal-assistant pod via
   # HTTPRoute. Only needed if you've enabled the assistant feature below.
-  # portalAssistantUrl: http://openchoreo.localhost:8080
+  # portalAssistantUrl: http://openriti.localhost:8080
   # portal-template:strip-end
 
   # OAuth2 Client Credentials for background tasks (Catalog Entity Provider)
   # Required for the Catalog Provider to fetch organizations, projects, and components
   auth:
-    clientId: openchoreo-backstage-client
+    clientId: openriti-backstage-client
     clientSecret: backstage-portal-secret
-    tokenUrl: http://thunder.openchoreo.localhost:8080/oauth2/token
+    tokenUrl: http://thunder.openriti.localhost:8080/oauth2/token
     # scope: 'openid'  # Optional: space-separated scopes for client credentials token (depends on your IDP)
 
   # Observability tuning (optional).
@@ -79,7 +79,7 @@ openchoreo:
       enabled: true    # Set to false to hide Secrets settings tab
     # portal-template:strip-start
     assistant:
-      enabled: true   # Opt-in. Set to true after deploying portal-assistant and OPENCHOREO_PORTAL_ASSISTANT_URL
+      enabled: true   # Opt-in. Set to true after deploying portal-assistant and OPENRITI_PORTAL_ASSISTANT_URL
     # portal-template:strip-end
     costInsights:  # Cost insights shown in catalog overviews and cost insight page's insight tab
       enabled: true
@@ -90,10 +90,10 @@ techInsights:
 
 # Thunder IDP configuration (k3d cluster)
 thunder:
-  baseUrl: http://thunder.openchoreo.localhost:8080
+  baseUrl: http://thunder.openriti.localhost:8080
 
 # OAuth authentication configuration (k3d cluster)
-# The openchoreo-auth provider works with any OAuth2/OIDC-compliant identity provider
+# The openriti-auth provider works with any OAuth2/OIDC-compliant identity provider
 #
 # Two configuration modes are supported:
 # 1. OIDC Discovery (preferred): Set metadataUrl to auto-discover endpoints
@@ -101,19 +101,19 @@ thunder:
 auth:
   environment: development
   providers:
-    openchoreo-auth:
+    openriti-auth:
       development:
         # OAuth credentials from k3d cluster helm values
         # (see openchoreo/install/dev/openchoreo-values.yaml)
-        clientId: openchoreo-backstage-client
+        clientId: openriti-backstage-client
         clientSecret: backstage-portal-secret
 
         # Option 1: OIDC Discovery (preferred) - uncomment to use
-        # metadataUrl: http://thunder.openchoreo.localhost:8080/.well-known/openid-configuration
+        # metadataUrl: http://thunder.openriti.localhost:8080/.well-known/openid-configuration
 
         # Option 2: Explicit URLs (for IDPs without discovery endpoint)
-        authorizationUrl: http://thunder.openchoreo.localhost:8080/oauth2/authorize
-        tokenUrl: http://thunder.openchoreo.localhost:8080/oauth2/token
+        authorizationUrl: http://thunder.openriti.localhost:8080/oauth2/authorize
+        tokenUrl: http://thunder.openriti.localhost:8080/oauth2/token
         scope: 'openid profile email'
 
 # =====================================================================
