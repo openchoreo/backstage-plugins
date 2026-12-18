@@ -6,7 +6,7 @@ import {
 
 describe('secret category constants', () => {
   it('exposes the label key used to mark a SecretReference category', () => {
-    expect(CHOREO_LABELS.SECRET_TYPE).toBe('openchoreo.dev/secret-type');
+    expect(CHOREO_LABELS.SECRET_TYPE).toBe('openriti.dev/secret-type');
   });
 
   it('marks git credentials with the git-credentials value', () => {

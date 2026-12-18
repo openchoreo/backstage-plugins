@@ -1,7 +1,7 @@
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
-  name: create-openchoreo-projecttype
+  name: create-openriti-projecttype
   title: ProjectType
   description: Define a namespace-scoped template for the shared infrastructure (cell namespace, network policies, quotas) provisioned for every project of this type.
 spec:
@@ -51,7 +51,7 @@ spec:
             review:
               mask: '(YAML definition provided)'
   steps:
-    - id: create-openchoreo-projecttype
+    - id: create-openriti-projecttype
       name: Create OpenChoreo ProjectType
       action: openchoreo:projecttype-definition:create
       input:
@@ -61,4 +61,4 @@ spec:
     links:
       - title: View ProjectType
         icon: catalog
-        entityRef: ${{ steps['create-openchoreo-projecttype'].output.entityRef }}
+        entityRef: ${{ steps['create-openriti-projecttype'].output.entityRef }}

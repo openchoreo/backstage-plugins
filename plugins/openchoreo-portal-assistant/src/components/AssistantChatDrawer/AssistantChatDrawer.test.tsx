@@ -948,7 +948,7 @@ describe('AssistantChatDrawer answer buttons', () => {
         version: '1.0',
         createSurface: {
           surfaceId: 'edit-question-1',
-          catalogId: 'openchoreo.dev:portal-assistant/v1',
+          catalogId: 'openriti.dev:portal-assistant/v1',
           components: [
             { id: 'root', component: 'Row', children: ['yes', 'no'] },
             {
@@ -1419,7 +1419,7 @@ describe('AssistantChatDrawer check authoring level and welcome', () => {
     version: '1.0',
     createSurface: {
       surfaceId: 'reply-welcome',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',

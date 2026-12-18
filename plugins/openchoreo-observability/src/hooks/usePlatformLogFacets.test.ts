@@ -11,7 +11,7 @@ const entry = (over: Partial<PlatformLogEntry> = {}): PlatformLogEntry => ({
   timestamp: '2026-08-14T16:31:00Z',
   log: 'x',
   clusterInstance: 'cluster1',
-  namespaceName: 'openchoreo-control-plane',
+  namespaceName: 'openriti-control-plane',
   podName: 'controller-manager-abc',
   containerName: 'manager',
   ...over,
@@ -150,7 +150,7 @@ describe('usePlatformLogFacets', () => {
           logs: [
             entry({
               clusterInstance: 'cluster1',
-              namespaceName: 'openchoreo-control-plane',
+              namespaceName: 'openriti-control-plane',
               podName: 'controller-manager-abc',
               containerName: 'manager',
             }),
@@ -163,7 +163,7 @@ describe('usePlatformLogFacets', () => {
       logs: [
         entry({
           clusterInstance: 'cluster2',
-          namespaceName: 'openchoreo-data-plane',
+          namespaceName: 'openriti-data-plane',
           podName: 'gateway-xyz',
           containerName: 'envoy',
         }),
@@ -172,7 +172,7 @@ describe('usePlatformLogFacets', () => {
 
     expect(result.current).toEqual({
       clusterInstances: ['cluster2'],
-      namespaces: ['openchoreo-data-plane'],
+      namespaces: ['openriti-data-plane'],
       podNames: ['gateway-xyz'],
       containerNames: ['envoy'],
     });

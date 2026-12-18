@@ -46,7 +46,7 @@ describe('useCreateComponentPath', () => {
         expect.objectContaining({
           filter: {
             kind: 'Template',
-            'metadata.namespace': 'openchoreo-cluster',
+            'metadata.namespace': 'openriti-cluster',
             'spec.type': 'Component',
           },
           facets: ['metadata.name'],
@@ -64,7 +64,7 @@ describe('useCreateComponentPath', () => {
 
     expect(namespaceFilters(result.current.path)).toEqual([
       'team-ns',
-      'openchoreo-cluster',
+      'openriti-cluster',
     ]);
     expect(result.current.isRefetching).toBe(false);
   });

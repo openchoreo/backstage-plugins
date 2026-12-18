@@ -1,7 +1,7 @@
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
-  name: create-openchoreo-clusterworkflow
+  name: create-openriti-clusterworkflow
   title: ClusterWorkflow
   description: Define a cluster-wide workflow template for building and automating tasks across all namespaces in OpenChoreo.
 spec:
@@ -50,7 +50,7 @@ spec:
             review:
               mask: '(YAML definition provided)'
   steps:
-    - id: create-openchoreo-clusterworkflow
+    - id: create-openriti-clusterworkflow
       name: Create OpenChoreo ClusterWorkflow
       action: openchoreo:clusterworkflow-definition:create
       input:
@@ -59,4 +59,4 @@ spec:
     links:
       - title: View ClusterWorkflow
         icon: catalog
-        entityRef: ${{ steps['create-openchoreo-clusterworkflow'].output.entityRef }}
+        entityRef: ${{ steps['create-openriti-clusterworkflow'].output.entityRef }}

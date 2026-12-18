@@ -29,7 +29,7 @@ export type GraphViewDefinition = {
 };
 
 /** Special Backstage catalog namespace used for cluster-scoped entities. */
-export const CLUSTER_NAMESPACE = 'openchoreo-cluster';
+export const CLUSTER_NAMESPACE = 'openriti-cluster';
 
 /** Entity kinds that are cluster-scoped (live in CLUSTER_NAMESPACE). */
 export const CLUSTER_SCOPED_KINDS = [

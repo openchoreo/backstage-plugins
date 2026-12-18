@@ -17,7 +17,7 @@ import { CHOREO_ANNOTATIONS, CHOREO_LABELS } from './constants';
  * - `catalog-backend-module-openchoreo` (`utils/entityTranslation.ts` +
  *   `utils/helpers.ts`) — the primary catalog sync path.
  * - Scaffolder actions do NOT emit Backstage entities directly; they
- *   produce OpenChoreo API resources (`apiVersion: openchoreo.dev/v1alpha1`)
+ *   produce OpenChoreo API resources (`apiVersion: openriti.dev/v1alpha1`)
  *   which flow back through the catalog provider — where the label is
  *   applied. So the label survives the round-trip.
  *

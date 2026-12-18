@@ -324,7 +324,7 @@ jobs:
           if-no-files-found: error
 
   publish-template:
-    name: Push template to openchoreo/portal-template
+    name: Push template to openriti-platform/portal-template
     needs: [build, verify-template]
     runs-on: ubuntu-24.04
     # Holds the push token, so it neither checks out the repository nor
@@ -354,21 +354,21 @@ jobs:
           repositories: portal-template
           permission-contents: write
 
-      - name: Push template to openchoreo/portal-template
+      - name: Push template to openriti-platform/portal-template
         env:
           TEMPLATE_PUSH_TOKEN: ${{ steps.app-token.outputs.token }}
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: |
           if [ -z "${TEMPLATE_PUSH_TOKEN}" ]; then
-            echo "::warning::No release bot token for openchoreo/portal-template — skipping the portal-template publish"
+            echo "::warning::No release bot token for openriti-platform/portal-template — skipping the portal-template publish"
             exit 0
           fi
           mkdir /tmp/portal-template-render
           tar -xzf portal-template.tgz -C /tmp/portal-template-render
           # A missing repo or a token without access must not fail the
           # release: npm packages are already published by this point.
-          if ! git clone "https://x-access-token:${TEMPLATE_PUSH_TOKEN}@github.com/openchoreo/portal-template.git" /tmp/portal-template-repo; then
-            echo "::warning::Could not clone openchoreo/portal-template — skipping the portal-template publish"
+          if ! git clone "https://x-access-token:${TEMPLATE_PUSH_TOKEN}@github.com/openriti-platform/portal-template.git" /tmp/portal-template-repo; then
+            echo "::warning::Could not clone openriti-platform/portal-template — skipping the portal-template publish"
             exit 0
           fi
           cd /tmp/portal-template-repo

@@ -28,8 +28,8 @@ const baseMeta = {
   creationTimestamp: '2025-01-06T10:00:00Z',
   labels: {},
   annotations: {
-    'openchoreo.dev/display-name': 'My Project',
-    'openchoreo.dev/description': 'A test project',
+    'openriti.dev/display-name': 'My Project',
+    'openriti.dev/description': 'A test project',
   },
 };
 

@@ -31,14 +31,14 @@ const baseMeta = {
   uid: 'run-uid-001',
   creationTimestamp: '2025-01-06T10:00:00Z',
   labels: {
-    'openchoreo.dev/component': 'api-service',
-    'openchoreo.dev/project': 'my-project',
+    'openriti.dev/component': 'api-service',
+    'openriti.dev/project': 'my-project',
   },
   annotations: {
-    'openchoreo.dev/display-name': 'Run 001',
-    'openchoreo.dev/description': 'Test run',
-    'openchoreo.dev/commit': 'abc1234',
-    'openchoreo.dev/image': 'registry.example.com/api-service:abc1234',
+    'openriti.dev/display-name': 'Run 001',
+    'openriti.dev/description': 'Test run',
+    'openriti.dev/commit': 'abc1234',
+    'openriti.dev/image': 'registry.example.com/api-service:abc1234',
   },
 };
 
@@ -131,7 +131,7 @@ describe('BuildInfoService', () => {
           name: 'line-run',
           labels: {
             ...k8sWorkflowRun.metadata.labels,
-            'openchoreo.dev/release-line': 'next',
+            'openriti.dev/release-line': 'next',
           },
         },
       };

@@ -85,13 +85,13 @@ describe('OpenChoreoPageLayout', () => {
   // parameter names — so a round trip between them must not discard them.
   it('carries the query string across a tab switch', async () => {
     await renderLayout(
-      '/platform-overview/overview?labels=openchoreo.dev%2Fplane%3Ddataplane',
+      '/platform-overview/overview?labels=openriti.dev%2Fplane%3Ddataplane',
     );
 
     await userEvent.click(screen.getByRole('tab', { name: 'Logs' }));
 
     expect(screen.getByTestId('location')).toHaveTextContent(
-      'labels=openchoreo.dev%2Fplane%3Ddataplane',
+      'labels=openriti.dev%2Fplane%3Ddataplane',
     );
   });
 

@@ -6,7 +6,7 @@ import { CHOREO_ANNOTATIONS } from '@openchoreo/backstage-plugin-common';
  * Namespace used for cluster-scoped resources such as ClusterWorkflows
  * and ClusterComponentType templates.
  */
-const CLUSTER_WORKFLOW_NAMESPACE = 'openchoreo-cluster';
+const CLUSTER_WORKFLOW_NAMESPACE = 'openriti-cluster';
 
 /**
  * ComponentType CRD structure as returned by the Kubernetes API.
@@ -387,7 +387,7 @@ export class CtdToTemplateConverter {
   /**
    * Convert a ClusterComponentType to a Backstage Template entity.
    * Unlike namespace-scoped templates, cluster templates:
-   * - Use 'openchoreo-cluster' namespace
+   * - Use 'openriti-cluster' namespace
    * - Add CTD_KIND annotation to identify the source as ClusterComponentType
    * - Pass component_type_kind: 'ClusterComponentType' to the scaffolder action
    * - Pass empty namespaceName (ProjectNamespaceField renders a namespace dropdown)

@@ -91,7 +91,7 @@ describe('useEnvScopedPermission', () => {
   });
 
   // Regression test for the bug fixed alongside this test file: when
-  // openchoreo.features.authz.enabled = false the policy backend installs
+  // openriti.features.authz.enabled = false the policy backend installs
   // AllowAllPolicy and does NOT mount /evaluate-with-context. Firing the
   // fetch would 404 and fail closed to "denied" on every env tile.
   it('does NOT fetch /evaluate-with-context and propagates baseCheck.allowed when authz disabled', async () => {

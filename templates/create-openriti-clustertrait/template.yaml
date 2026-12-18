@@ -1,7 +1,7 @@
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
-  name: create-openchoreo-clustertrait
+  name: create-openriti-clustertrait
   title: ClusterTrait
   description: Define a cluster-wide reusable trait template to add cross-cutting capabilities like storage or observability to components across all namespaces.
 spec:
@@ -44,7 +44,7 @@ spec:
             review:
               mask: '(YAML definition provided)'
   steps:
-    - id: create-openchoreo-clustertrait
+    - id: create-openriti-clustertrait
       name: Create OpenChoreo ClusterTrait
       action: openchoreo:clustertrait-definition:create
       input:
@@ -53,4 +53,4 @@ spec:
     links:
       - title: View ClusterTrait
         icon: catalog
-        entityRef: ${{ steps['create-openchoreo-clustertrait'].output.entityRef }}
+        entityRef: ${{ steps['create-openriti-clustertrait'].output.entityRef }}

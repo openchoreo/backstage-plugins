@@ -27,8 +27,8 @@ const fullResource = {
     creationTimestamp: '2025-01-06T10:00:00Z',
     labels: { app: 'backend', tier: 'api' },
     annotations: {
-      'openchoreo.dev/display-name': 'My Resource',
-      'openchoreo.dev/description': 'A test resource',
+      'openriti.dev/display-name': 'My Resource',
+      'openriti.dev/description': 'A test resource',
       'custom/note': 'extra',
     },
   },
@@ -116,8 +116,8 @@ describe('getLabels', () => {
 describe('getAnnotations', () => {
   it('returns the annotations map', () => {
     expect(getAnnotations(fullResource)).toEqual({
-      'openchoreo.dev/display-name': 'My Resource',
-      'openchoreo.dev/description': 'A test resource',
+      'openriti.dev/display-name': 'My Resource',
+      'openriti.dev/description': 'A test resource',
       'custom/note': 'extra',
     });
   });

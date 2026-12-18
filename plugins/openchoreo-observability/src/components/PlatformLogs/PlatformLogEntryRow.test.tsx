@@ -12,15 +12,15 @@ const fullLog: PlatformLogEntry = {
   log: 'reconcile failed',
   level: 'ERROR',
   clusterInstance: 'cluster1',
-  namespaceName: 'openchoreo-control-plane',
+  namespaceName: 'openriti-control-plane',
   podName: 'controller-manager-7f58b689b5-pwsb5',
   containerName: 'manager',
   podIp: '10.0.0.7',
   nodeName: 'k3d-openchoreo-server-0',
   containerImage: 'ghcr.io/openchoreo/controller:latest-dev',
   labels: {
-    'openchoreo.dev/plane': 'controlplane',
-    'app.kubernetes.io/name': 'openchoreo-control-plane',
+    'openriti.dev/plane': 'controlplane',
+    'app.kubernetes.io/name': 'openriti-control-plane',
   },
 };
 
@@ -63,7 +63,7 @@ describe('PlatformLogEntryRow', () => {
     renderRow(fullLog, true);
 
     expect(screen.getByText('Pod Labels')).toBeInTheDocument();
-    expect(screen.getByText('openchoreo.dev/plane:')).toBeInTheDocument();
+    expect(screen.getByText('openriti.dev/plane:')).toBeInTheDocument();
     expect(screen.getByText('controlplane')).toBeInTheDocument();
     expect(screen.getByText('app.kubernetes.io/name:')).toBeInTheDocument();
   });
@@ -72,9 +72,9 @@ describe('PlatformLogEntryRow', () => {
     renderRow(fullLog, true);
 
     const keys = screen
-      .getAllByText(/^(openchoreo\.dev|app\.kubernetes\.io)\//)
+      .getAllByText(/^(openriti\.dev|app\.kubernetes\.io)\//)
       .map(el => el.textContent);
-    expect(keys).toEqual(['app.kubernetes.io/name:', 'openchoreo.dev/plane:']);
+    expect(keys).toEqual(['app.kubernetes.io/name:', 'openriti.dev/plane:']);
   });
 
   // Records predating the collector change carry no cluster stamp, and not every
@@ -84,7 +84,7 @@ describe('PlatformLogEntryRow', () => {
       {
         timestamp: '2026-08-14T16:31:00.000Z',
         log: 'sparse record',
-        namespaceName: 'openchoreo-control-plane',
+        namespaceName: 'openriti-control-plane',
       },
       true,
     );
@@ -117,7 +117,7 @@ describe('PlatformLogEntryRow', () => {
       namespaces: [],
       podNames: ['other-pod'],
       containerNames: [],
-      labels: 'openchoreo.dev/plane=controlplane',
+      labels: 'openriti.dev/plane=controlplane',
     };
 
     const renderFilterable = (
@@ -160,13 +160,13 @@ describe('PlatformLogEntryRow', () => {
 
       await userEvent.click(
         screen.getByTitle(
-          'Filter by app.kubernetes.io/name=openchoreo-control-plane',
+          'Filter by app.kubernetes.io/name=openriti-control-plane',
         ),
       );
 
       expect(onFiltersChange).toHaveBeenCalledWith({
         labels:
-          'openchoreo.dev/plane=controlplane,app.kubernetes.io/name=openchoreo-control-plane',
+          'openriti.dev/plane=controlplane,app.kubernetes.io/name=openriti-control-plane',
       });
     });
 

@@ -18,7 +18,7 @@ enableExperimentalRedirectFlow: true
 app:
   title: OpenChoreo Portal
   # Environment variable is injected by Helm chart (see https://github.com/openchoreo/openchoreo install/helm/openchoreo/templates/backstage/deployment.yaml)
-  # For local k3d: http://openchoreo.localhost (set via https://github.com/openchoreo/openchoreo install/dev/openchoreo-values.yaml)
+  # For local k3d: http://openriti.localhost (set via https://github.com/openchoreo/openchoreo install/dev/openchoreo-values.yaml)
   # For production: external ingress URL (set via https://github.com/openchoreo/openchoreo install/helm/openchoreo/values.yaml backstage.baseUrl)
   baseUrl: ${BACKSTAGE_BASE_URL}
   # Support links behind the Support button in the Catalog, APIs and Create
@@ -180,12 +180,12 @@ backend:
   #   keys:
   #     - secret: ${BACKEND_SECRET}
   auth:
-    # Guest mode only: derived from OPENCHOREO_FEATURES_AUTH_ENABLED=false by
+    # Guest mode only: derived from OPENRITI_FEATURES_AUTH_ENABLED=false by
     # packages/backend/src/index.ts. Unset leaves the key out entirely, so the
     # default auth policy stays enforced whenever auth is enabled.
     dangerouslyDisableDefaultAuthPolicy: ${BACKSTAGE_DANGEROUSLY_DISABLE_DEFAULT_AUTH_POLICY}
   # Environment variable is injected by Helm chart (see https://github.com/openchoreo/openchoreo install/helm/openchoreo/templates/backstage/deployment.yaml)
-  # For local k3d: http://openchoreo.localhost (set via https://github.com/openchoreo/openchoreo install/dev/openchoreo-values.yaml)
+  # For local k3d: http://openriti.localhost (set via https://github.com/openchoreo/openchoreo install/dev/openchoreo-values.yaml)
   # For production: external ingress URL (set via https://github.com/openchoreo/openchoreo install/helm/openchoreo/values.yaml backstage.baseUrl)
   baseUrl: ${BACKSTAGE_BASE_URL}
   listen:
@@ -285,22 +285,22 @@ auth:
     # 1. OIDC Discovery (preferred): Set metadataUrl to auto-discover endpoints
     # 2. Explicit URLs: Set authorizationUrl and tokenUrl directly
     # If both are set, explicit URLs take precedence over discovered values
-    openchoreo-auth:
+    openriti-auth:
       development:
-        clientId: ${OPENCHOREO_AUTH_CLIENT_ID}
-        clientSecret: ${OPENCHOREO_AUTH_CLIENT_SECRET}
+        clientId: ${OPENRITI_AUTH_CLIENT_ID}
+        clientSecret: ${OPENRITI_AUTH_CLIENT_SECRET}
         # OIDC Discovery URL (optional) - auto-discovers authorization/token endpoints
-        metadataUrl: ${OPENCHOREO_AUTH_METADATA_URL}
+        metadataUrl: ${OPENRITI_AUTH_METADATA_URL}
         # Explicit OAuth2 endpoints (used if metadataUrl not set, or as override)
-        authorizationUrl: ${OPENCHOREO_AUTH_AUTHORIZATION_URL}
-        tokenUrl: ${OPENCHOREO_AUTH_TOKEN_URL}
-        scope: 'openid profile email' # Override via OPENCHOREO_AUTH_OIDC_SCOPE in production
+        authorizationUrl: ${OPENRITI_AUTH_AUTHORIZATION_URL}
+        tokenUrl: ${OPENRITI_AUTH_TOKEN_URL}
+        scope: 'openid profile email' # Override via OPENRITI_AUTH_OIDC_SCOPE in production
 
-    # Guest provider - used when openchoreo.features.auth.enabled is false
+    # Guest provider - used when openriti.features.auth.enabled is false
     # Allows users to access the portal without authentication (demo/development mode)
     # The guest key itself must stay present even when auth is enabled — the
     # guest module reads it at startup. The dangerous flag below is derived from
-    # OPENCHOREO_FEATURES_AUTH_ENABLED=false by packages/backend/src/index.ts;
+    # OPENRITI_FEATURES_AUTH_ENABLED=false by packages/backend/src/index.ts;
     # unset drops the key, so guest sign-in is refused outside development.
     # (In local dev, NODE_ENV=development allows guest sign-in regardless.)
     guest:
@@ -309,23 +309,23 @@ auth:
 scaffolder:
   # see https://backstage.io/docs/features/software-templates/configuration for software template options
 
-openchoreo:
+openriti:
   # Environment variables are injected by Helm chart (see https://github.com/openchoreo/openchoreo install/helm/openchoreo/templates/backstage/deployment.yaml)
-  # For local k3d: defaults to http://openchoreo-api.openchoreo.svc.cluster.local:8080/api/v1
+  # For local k3d: defaults to http://openriti-api.openriti.svc.cluster.local:8080/api/v1
   # For production: set via https://github.com/openchoreo/openchoreo install/helm/openchoreo/values.yaml backstage.openchoreoApi.url
-  baseUrl: ${OPENCHOREO_API_URL}
+  baseUrl: ${OPENRITI_API_URL}
 
   # Authentication configuration
   # User-initiated requests: Token forwarded from frontend (IDP access token via x-openchoreo-token header)
   # Background tasks (Catalog Provider): Uses a separate service client via client credentials below
   auth:
     # OAuth2 Client Credentials for background tasks (Catalog Entity Provider)
-    # Uses a dedicated service client — independent from the user-facing sign-in client (auth.providers.openchoreo-auth)
+    # Uses a dedicated service client — independent from the user-facing sign-in client (auth.providers.openriti-auth)
     # Required for the Catalog Provider to fetch organizations, projects, and components
-    clientId: ${OPENCHOREO_SERVICE_CLIENT_ID}
-    clientSecret: ${OPENCHOREO_SERVICE_CLIENT_SECRET}
-    tokenUrl: ${OPENCHOREO_AUTH_TOKEN_URL}
-    scope: ${OPENCHOREO_AUTH_SCOPE} # Optional: space-separated scopes (e.g. 'api://client-id/.default openid')
+    clientId: ${OPENRITI_SERVICE_CLIENT_ID}
+    clientSecret: ${OPENRITI_SERVICE_CLIENT_SECRET}
+    tokenUrl: ${OPENRITI_AUTH_TOKEN_URL}
+    scope: ${OPENRITI_AUTH_SCOPE} # Optional: space-separated scopes (e.g. 'api://client-id/.default openid')
 
   # Default owner for built-in Backstage entity kinds (Domain, System, Component, API)
   # Required by Backstage schema validation. Custom OpenChoreo kinds don't use owner.
@@ -333,17 +333,17 @@ openchoreo:
 
   # portal-template:strip-start
   # Upstream URL the openchoreo-portal-assistant-backend plugin forwards
-  # to (Portal Assistant). Env-var-gated: when OPENCHOREO_PORTAL_ASSISTANT_URL
+  # to (Portal Assistant). Env-var-gated: when OPENRITI_PORTAL_ASSISTANT_URL
   # is unset, Backstage substitutes the placeholder as undefined and the
   # backend plugin self-disables (see plugin.ts — "disabled — openchoreo
   # .portalAssistantUrl is not set"). Set the env var only when the
-  # assistant feature is enabled (openchoreo.features.assistant.enabled =
+  # assistant feature is enabled (openriti.features.assistant.enabled =
   # true) and the portal-assistant service is deployed.
   #
   # For local k3d via port-forward: http://localhost:8088
-  # For in-cluster Backstage: http://portal-assistant.openchoreo-control-plane.svc.cluster.local:8080
-  # For external access: configure via OPENCHOREO_PORTAL_ASSISTANT_URL env var.
-  portalAssistantUrl: ${OPENCHOREO_PORTAL_ASSISTANT_URL}
+  # For in-cluster Backstage: http://portal-assistant.openriti-control-plane.svc.cluster.local:8080
+  # For external access: configure via OPENRITI_PORTAL_ASSISTANT_URL env var.
+  portalAssistantUrl: ${OPENRITI_PORTAL_ASSISTANT_URL}
   # portal-template:strip-end
 
   schedule:
@@ -356,7 +356,7 @@ openchoreo:
   # when the server stops it. Defaults to 900 (15 minutes) when unset.
   observability:
     wirelogs:
-      streamTimeoutSeconds: ${OPENCHOREO_OBSERVABILITY_WIRELOGS_STREAM_TIMEOUT_SECONDS}
+      streamTimeoutSeconds: ${OPENRITI_OBSERVABILITY_WIRELOGS_STREAM_TIMEOUT_SECONDS}
 
   # Default home layout. Cards wrap like MUI Grid items; `width` is out of 12
   # columns, optional `height` is in 60px rows.
@@ -368,47 +368,47 @@ openchoreo:
 
   # Feature flags for enabling/disabling OpenChoreo functionality
   # These can be controlled via Helm values: backstage.features.*
-  # Environment variables: OPENCHOREO_FEATURES_WORKFLOWS_ENABLED, OPENCHOREO_FEATURES_OBSERVABILITY_ENABLED, OPENCHOREO_FEATURES_AUTH_ENABLED, OPENCHOREO_FEATURES_AUTHZ_ENABLED, OPENCHOREO_FEATURES_SECRET_MANAGEMENT_ENABLED, OPENCHOREO_FEATURES_DELIVERY_INSIGHTS_ENABLED, OPENCHOREO_FEATURES_COST_INSIGHTS_ENABLED
+  # Environment variables: OPENRITI_FEATURES_WORKFLOWS_ENABLED, OPENRITI_FEATURES_OBSERVABILITY_ENABLED, OPENRITI_FEATURES_AUTH_ENABLED, OPENRITI_FEATURES_AUTHZ_ENABLED, OPENRITI_FEATURES_SECRET_MANAGEMENT_ENABLED, OPENRITI_FEATURES_DELIVERY_INSIGHTS_ENABLED, OPENRITI_FEATURES_COST_INSIGHTS_ENABLED
   features:
     # Workflow plane / Workflows functionality
     # When disabled, hides Workflows tab and WorkflowsOverviewCard from entity pages
     workflows:
-      enabled: ${OPENCHOREO_FEATURES_WORKFLOWS_ENABLED}
+      enabled: ${OPENRITI_FEATURES_WORKFLOWS_ENABLED}
     # Observability plane features (Metrics, Traces, Runtime Logs)
     # When disabled, hides Metrics, Traces, Runtime Logs tabs and RuntimeHealthCard from entity pages
     observability:
-      enabled: ${OPENCHOREO_FEATURES_OBSERVABILITY_ENABLED}
+      enabled: ${OPENRITI_FEATURES_OBSERVABILITY_ENABLED}
     # Authentication configuration
     # When disabled (false), users are automatically logged in as guests (no OAuth required)
     auth:
-      enabled: ${OPENCHOREO_FEATURES_AUTH_ENABLED}
-      # Must match auth.providers.openchoreo-auth.development.scope
+      enabled: ${OPENRITI_FEATURES_AUTH_ENABLED}
+      # Must match auth.providers.openriti-auth.development.scope
       scope: 'openid profile email'
     # Authorization configuration (Access Control)
     # When disabled, hides Access Control sidebar item and pages
     authz:
-      enabled: ${OPENCHOREO_FEATURES_AUTHZ_ENABLED}
+      enabled: ${OPENRITI_FEATURES_AUTHZ_ENABLED}
     # Secret Management configuration
     # When disabled, hides the Secrets settings tab and disables secret APIs
     secretManagement:
-      enabled: ${OPENCHOREO_FEATURES_SECRET_MANAGEMENT_ENABLED}
+      enabled: ${OPENRITI_FEATURES_SECRET_MANAGEMENT_ENABLED}
     # OpenChoreo Assistant chat agent (FAB, drawer, contextual launchers)
     # Opt-in: defaults to false. Requires the portal-assistant service and an
     # LLM API key Secret to be deployed. When disabled, hides the chat tab,
     # FailedBuildSnackbar, and the build / logs / component-create launchers.
     assistant:
-      enabled: ${OPENCHOREO_FEATURES_ASSISTANT_ENABLED}
+      enabled: ${OPENRITI_FEATURES_ASSISTANT_ENABLED}
     # Delivery Insights (DORA metrics) page
     # Defaults to true. Feature preview, and separate from the Observer
     # flag that collects the data (observer.featurePreview.deliveryInsights.enabled on the
     # observability plane) -- both are needed for the page to show anything.
     # When disabled, hides the Delivery Insights sidebar item.
     deliveryInsights:
-      enabled: ${OPENCHOREO_FEATURES_DELIVERY_INSIGHTS_ENABLED}
+      enabled: ${OPENRITI_FEATURES_DELIVERY_INSIGHTS_ENABLED}
     # Cost insights shown in summary cards in catalog overview pages and the insights
     # tab in the cost insights page
     costInsights:
-      enabled: ${OPENCHOREO_FEATURES_COST_INSIGHTS_ENABLED}
+      enabled: ${OPENRITI_FEATURES_COST_INSIGHTS_ENABLED}
 
   # Component Type Mappings (optional - defaults provided)
   # Maps OpenChoreo component types to Backstage page variants
@@ -441,7 +441,7 @@ thunder:
   # Environment variables are injected by Helm chart (see https://github.com/openchoreo/openchoreo install/helm/openchoreo/templates/backstage/deployment.yaml)
   # For local k3d: set THUNDER_BASE_URL via https://github.com/openchoreo/openchoreo install/dev/openchoreo-values.yaml (defaults to internal service URL)
   # For production: set via https://github.com/openchoreo/openchoreo install/helm/openchoreo/values.yaml backstage.thunder.baseUrl
-  baseUrl: ${THUNDER_BASE_URL} # e.g., http://sts.openchoreo.localhost or https://idp.example.com
+  baseUrl: ${THUNDER_BASE_URL} # e.g., http://sts.openriti.localhost or https://idp.example.com
   # token: ${THUNDER_TOKEN} # Optional: uncomment if you need Thunder API authentication
   defaultNamespace: 'default' # Default namespace for User and Group entities
   schedule:
@@ -462,66 +462,66 @@ catalog:
       rules:
         - allow: [Group]
     # Per-ProjectType "Create Project" wizards are generated by the
-    # OpenChoreoEntityProvider (PtdToTemplateConverter), so no static
-    # create-openchoreo-project Location is registered here.
+    # OpenRitiEntityProvider (PtdToTemplateConverter), so no static
+    # create-openriti-project Location is registered here.
     - type: file
-      target: ../../templates/create-openchoreo-componenttype/template.yaml
+      target: ../../templates/create-openriti-componenttype/template.yaml
       rules:
         - allow: [Template]
     - type: file
-      target: ../../templates/create-openchoreo-resourcetype/template.yaml
+      target: ../../templates/create-openriti-resourcetype/template.yaml
       rules:
         - allow: [Template]
     - type: file
-      target: ../../templates/create-openchoreo-projecttype/template.yaml
+      target: ../../templates/create-openriti-projecttype/template.yaml
       rules:
         - allow: [Template]
     - type: file
-      target: ../../templates/create-openchoreo-trait/template.yaml
+      target: ../../templates/create-openriti-trait/template.yaml
       rules:
         - allow: [Template]
     - type: file
-      target: ../../templates/create-openchoreo-workflow/template.yaml
+      target: ../../templates/create-openriti-workflow/template.yaml
       rules:
         - allow: [Template]
     - type: file
-      target: ../../templates/create-openchoreo-environment/template.yaml
+      target: ../../templates/create-openriti-environment/template.yaml
       rules:
         - allow: [Template]
     - type: file
-      target: ../../templates/create-openchoreo-namespace/template.yaml
+      target: ../../templates/create-openriti-namespace/template.yaml
       rules:
         - allow: [Template]
     - type: file
-      target: ../../templates/create-openchoreo-deploymentpipeline/template.yaml
+      target: ../../templates/create-openriti-deploymentpipeline/template.yaml
       rules:
         - allow: [Template]
     - type: file
-      target: ../../templates/create-openchoreo-clustercomponenttype/template.yaml
+      target: ../../templates/create-openriti-clustercomponenttype/template.yaml
       rules:
         - allow: [Template]
     - type: file
-      target: ../../templates/create-openchoreo-clusterresourcetype/template.yaml
+      target: ../../templates/create-openriti-clusterresourcetype/template.yaml
       rules:
         - allow: [Template]
     - type: file
-      target: ../../templates/create-openchoreo-clusterprojecttype/template.yaml
+      target: ../../templates/create-openriti-clusterprojecttype/template.yaml
       rules:
         - allow: [Template]
     - type: file
-      target: ../../templates/create-openchoreo-clustertrait/template.yaml
+      target: ../../templates/create-openriti-clustertrait/template.yaml
       rules:
         - allow: [Template]
     - type: file
-      target: ../../templates/create-openchoreo-clusterworkflow/template.yaml
+      target: ../../templates/create-openriti-clusterworkflow/template.yaml
       rules:
         - allow: [Template]
     - type: file
-      target: ../../templates/create-openchoreo-notification-channel/template.yaml
+      target: ../../templates/create-openriti-notification-channel/template.yaml
       rules:
         - allow: [Template]
     # - type: file
-    #   target: ../../templates/create-openchoreo-component/template.yaml
+    #   target: ../../templates/create-openriti-component/template.yaml
     #   rules:
     #     - allow: [Template]
 
@@ -545,7 +545,7 @@ kubernetes:
 events:
   http:
     topics:
-      - openchoreo
+      - openriti
 
 # see https://backstage.io/docs/permissions/getting-started for more on the permission framework
 permission:
@@ -622,8 +622,8 @@ techInsights:
     # The Tech Insights backend, fact collectors and checks, and the
     # Scorecards page, sidebar item and entity tab. The plugin is on when this
     # is unset, so the default keeps OpenChoreo opt-in.
-    # Environment variable: OPENCHOREO_FEATURES_SCORECARDS_ENABLED
-    enabled: ${OPENCHOREO_FEATURES_SCORECARDS_ENABLED:-false}
+    # Environment variable: OPENRITI_FEATURES_SCORECARDS_ENABLED
+    enabled: ${OPENRITI_FEATURES_SCORECARDS_ENABLED:-false}
     kindLabels:
       System: Project
       Domain: Namespace

@@ -31,7 +31,7 @@ function makeClusterResourceType(overrides: Partial<Entity> = {}): Entity {
     kind: 'ClusterResourceType',
     metadata: {
       name: 'postgres',
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       annotations: {
         'openchoreo.io/created-at': '2026-05-01T00:00:00Z',
       },
@@ -137,7 +137,7 @@ describe('ResourceTypeOverviewCard', () => {
         makeClusterResourceType({
           metadata: {
             name: 'postgres',
-            namespace: 'openchoreo-cluster',
+            namespace: 'openriti-cluster',
           },
         }),
       );

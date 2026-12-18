@@ -26,7 +26,7 @@ backend.add(OpenChoreoAuthModule);
 up by Backstage's backend feature discovery (`backend.add(discoveryFeatureLoader)`)
 when you use that instead of explicit wiring.
 
-Provider credentials are configured under `auth.providers.openchoreo-auth` in
+Provider credentials are configured under `auth.providers.openriti-auth` in
 `app-config.yaml` — the key must match the registered provider ID.
 
 **Full setup instructions** — including the frontend sign-in page and the IDP token

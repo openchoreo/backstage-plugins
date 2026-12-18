@@ -29,10 +29,10 @@ yarn start   # frontend on :3000, backend on :7007
 ```
 
 Local settings live in `app-config.local.yaml` (gitignored; the scaffold
-seeded it from `app-config.local.yaml.example`). Point `openchoreo.baseUrl`,
-`thunder.baseUrl`, and the `auth.providers.openchoreo-auth` URLs at your
+seeded it from `app-config.local.yaml.example`). Point `openriti.baseUrl`,
+`thunder.baseUrl`, and the `auth.providers.openriti-auth` URLs at your
 OpenChoreo control plane — the defaults target a local k3d install on
-`*.openchoreo.localhost:8080`.
+`*.openriti.localhost:8080`.
 
 ## Adding plugins
 
@@ -104,7 +104,7 @@ The new extension replaces the original completely, so set any of its
 parameters you still want (such as `filter` or `group`).
 
 Optional OpenChoreo capabilities are switched with
-`openchoreo.features.*.enabled` in `app-config.yaml`; keep them in sync with
+`openriti.features.*.enabled` in `app-config.yaml`; keep them in sync with
 what your OpenChoreo control plane actually runs.
 
 ## Branding
@@ -142,7 +142,7 @@ docker build . -f packages/backend/Dockerfile \
 Deploy it by pointing the OpenChoreo Helm chart at your image:
 
 ```sh
-helm upgrade openchoreo-control-plane … \
+helm upgrade openriti-control-plane … \
   --set backstage.image.repository=registry.example.com/acme/portal \
   --set backstage.image.tag=0.1.0
 ```
@@ -150,7 +150,7 @@ helm upgrade openchoreo-control-plane … \
 ## Upgrading to a new portal release
 
 Every release is published as a tag of the
-[`openchoreo/portal-template`](https://github.com/openchoreo/portal-template)
+[`openriti-platform/portal-template`](https://github.com/openriti-platform/portal-template)
 repo. Merging that tag brings in everything the release changed — the
 `@openchoreo/*` versions, configs, the Dockerfile, scaffolder templates and
 `.openchoreo-portal.json` — while git keeps your own changes.
@@ -160,7 +160,7 @@ from (`.openchoreo-portal.json` names it) as the merge base. This merge
 changes no files — it only links the histories:
 
 ```sh
-git remote add portal-template https://github.com/openchoreo/portal-template
+git remote add portal-template https://github.com/openriti-platform/portal-template
 git fetch portal-template --tags
 git merge -s ours --allow-unrelated-histories v{{version}} \
   -m "chore: record portal-template v{{version}} as the upgrade base"

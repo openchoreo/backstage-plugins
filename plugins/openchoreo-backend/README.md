@@ -26,9 +26,9 @@ want `@openchoreo/openchoreo-auth` in your backend, because the IDP token middle
 provides has to be wired into the root router by hand.
 
 Configuration lives in two places, and they are not interchangeable. The control plane
-URL goes in `openchoreo.baseUrl`, and `openchoreo.auth` holds the **service** client
+URL goes in `openriti.baseUrl`, and `openriti.auth` holds the **service** client
 credentials used for background work such as the catalog entity provider. The
-**sign-in** client is separate, under `auth.providers.openchoreo-auth` — see
+**sign-in** client is separate, under `auth.providers.openriti-auth` — see
 [`@openchoreo/backstage-plugin-auth-backend-module-openchoreo-auth`](https://www.npmjs.com/package/@openchoreo/backstage-plugin-auth-backend-module-openchoreo-auth).
 
 **Full setup instructions** — including the IDP token middleware the plugin depends on:

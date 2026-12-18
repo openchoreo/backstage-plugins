@@ -158,7 +158,7 @@ function observerQueries(
         if (!warnedUnauthenticated) {
           warnedUnauthenticated = true;
           logger.warn(
-            `Leaving out alert and incident counts the observer rejects: observer ${observerUrl} didn't accept the portal's service token for an ${subject} (HTTP 401). Check that openchoreo.auth has service credentials and that the observer accepts their issuer and audience.`,
+            `Leaving out alert and incident counts the observer rejects: observer ${observerUrl} didn't accept the portal's service token for an ${subject} (HTTP 401). Check that openriti.auth has service credentials and that the observer accepts their issuer and audience.`,
           );
         }
         return undefined;

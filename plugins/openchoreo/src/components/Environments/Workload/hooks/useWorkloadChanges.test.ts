@@ -4,7 +4,7 @@ import { useWorkloadChanges } from './useWorkloadChanges';
 
 function buildWorkload(spec: Record<string, unknown>): WorkloadResource {
   return {
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'Workload',
     metadata: { name: 'orders-api', namespace: 'default' },
     spec,

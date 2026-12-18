@@ -59,8 +59,8 @@ export function transformComponentWorkflowRun(
     projectName: labels[CHOREO_LABELS.WORKFLOW_PROJECT] ?? '',
     namespaceName: run.metadata?.namespace ?? '',
     status,
-    commit: annotations['openchoreo.dev/commit'],
-    image: annotations['openchoreo.dev/image'],
+    commit: annotations['openriti.dev/commit'],
+    image: annotations['openriti.dev/image'],
     createdAt: run.metadata?.creationTimestamp,
     workflow: run.spec?.workflow
       ? {

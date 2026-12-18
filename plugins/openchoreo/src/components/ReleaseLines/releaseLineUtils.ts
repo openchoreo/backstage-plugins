@@ -143,7 +143,7 @@ export function toEditableReleaseLine(
     delete metadata[field];
   }
   return {
-    apiVersion: releaseLine.apiVersion ?? 'openchoreo.dev/v1alpha1',
+    apiVersion: releaseLine.apiVersion ?? 'openriti.dev/v1alpha1',
     kind: releaseLine.kind ?? 'ReleaseLine',
     metadata,
     spec: releaseLine.spec ?? {},
@@ -165,7 +165,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
  * Validates an edited release line against the one being edited: it must stay
  * the same ReleaseLine of the same component, and its spec may only hold the
  * properties a release line can override. Annotations (such as the
- * `openchoreo.dev/description`) and labels may change.
+ * `openriti.dev/description`) and labels may change.
  */
 export function parseReleaseLineYaml(
   value: unknown,
@@ -234,7 +234,7 @@ export function parseReleaseLineYaml(
   }
 
   return {
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'ReleaseLine',
     metadata: {
       name: current.metadata.name,

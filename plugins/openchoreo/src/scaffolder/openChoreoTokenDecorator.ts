@@ -10,7 +10,7 @@ export const openChoreoTokenDecorator = createScaffolderFormDecorator({
   deps: { oauthApi: openChoreoAuthApiRef, configApi: configApiRef },
   async decorator({ setSecrets }, { oauthApi, configApi }) {
     const authEnabled =
-      configApi.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+      configApi.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
     if (!authEnabled) return;
 
     const token = await oauthApi.getAccessToken();

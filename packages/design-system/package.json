@@ -12,7 +12,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/openchoreo/backstage-plugins.git",
+    "url": "https://github.com/openriti-platform/backstage-plugins.git",
     "directory": "packages/design-system"
   },
   "backstage": {

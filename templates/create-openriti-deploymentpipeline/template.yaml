@@ -1,7 +1,7 @@
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
-  name: create-openchoreo-deploymentpipeline
+  name: create-openriti-deploymentpipeline
   title: Deployment Pipeline
   description: Create a new deployment pipeline that defines promotion paths between environments for component deployments.
 spec:
@@ -20,7 +20,7 @@ spec:
           type: object
           ui:field: DeploymentPipelineFormWithYaml
   steps:
-    - id: create-openchoreo-deploymentpipeline
+    - id: create-openriti-deploymentpipeline
       name: Create OpenChoreo Deployment Pipeline
       action: openchoreo:deployment-pipeline:create
       input:
@@ -33,4 +33,4 @@ spec:
     links:
       - title: View Deployment Pipeline
         icon: catalog
-        entityRef: ${{ steps['create-openchoreo-deploymentpipeline'].output.entityRef }}
+        entityRef: ${{ steps['create-openriti-deploymentpipeline'].output.entityRef }}

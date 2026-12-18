@@ -1,5 +1,5 @@
 export interface Config {
-  openchoreo?: {
+  openriti?: {
     /**
      * Base URL for the OpenChoreo API
      */

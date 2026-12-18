@@ -19,7 +19,7 @@ export async function createServiceClient(
   context: FactRetrieverContext,
   tokenService: OpenChoreoTokenService,
 ): Promise<OpenChoreoApiClient> {
-  const baseUrl = context.config.getString('openchoreo.baseUrl');
+  const baseUrl = context.config.getString('openriti.baseUrl');
   const token = tokenService.hasServiceCredentials()
     ? await tokenService.getServiceToken()
     : undefined;

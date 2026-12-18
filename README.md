@@ -32,9 +32,9 @@ sudo nano /etc/hosts
 Add these lines:
 
 ```
-127.0.0.1       openchoreo.localhost
-127.0.0.1       api.openchoreo.localhost
-127.0.0.1       thunder.openchoreo.localhost
+127.0.0.1       openriti.localhost
+127.0.0.1       api.openriti.localhost
+127.0.0.1       thunder.openriti.localhost
 ```
 
 Save and exit. The changes take effect immediately.
@@ -75,11 +75,11 @@ If you're running OpenChoreo locally and want to connect Backstage (running at l
 **Note:** The following steps are for the [single cluster setup](https://openriti.dev/docs/getting-started/try-it-out/on-your-environment/).
 
 ```bash
-helm upgrade openchoreo-control-plane oci://cr.openchoreo.dev/openchoreo/helm-charts/openchoreo-control-plane \
+helm upgrade openriti-control-plane oci://cr.openriti.dev/openriti-platform/helm-charts/openriti-control-plane \
   --version 0.0.0-latest-dev \
-  --namespace openchoreo-control-plane \
+  --namespace openriti-control-plane \
   --reuse-values \
-  --set-json 'backstage.auth.redirectUrls=["http://localhost:3000/api/auth/openchoreo-auth/handler/frame","http://localhost:7007/api/auth/openchoreo-auth/handler/frame","http://openchoreo.localhost:8080/api/auth/openchoreo-auth/handler/frame"]'
+  --set-json 'backstage.auth.redirectUrls=["http://localhost:3000/api/auth/openriti-auth/handler/frame","http://localhost:7007/api/auth/openriti-auth/handler/frame","http://openriti.localhost:8080/api/auth/openriti-auth/handler/frame"]'
 ```
 
 To develop observability plane features, port-forward the observer API:
@@ -89,7 +89,7 @@ kubectl patch clusterobservabilityplane default --type='merge' -p '{"spec":{"obs
 ```
 
 ```bash
-kubectl port-forward -n openchoreo-observability-plane svc/observer 9097:8080
+kubectl port-forward -n openriti-observability-plane svc/observer 9097:8080
 ```
 
 #### Receiving live catalog-sync events locally
@@ -99,16 +99,16 @@ When running Backstage locally with `yarn start`, the OpenChoreo event-forwarder
 To point the event-forwarder at your local Backstage:
 
 ```bash
-helm upgrade openchoreo-control-plane oci://cr.openchoreo.dev/openchoreo/helm-charts/openchoreo-control-plane \
+helm upgrade openriti-control-plane oci://cr.openriti.dev/openriti-platform/helm-charts/openriti-control-plane \
   --version 0.0.0-latest-dev \
-  --namespace openchoreo-control-plane \
+  --namespace openriti-control-plane \
   --reuse-values \
-  --set-json 'eventForwarder.config.webhooks.endpoints=[{"url":"http://host.docker.internal:7007/api/events/http/openchoreo"}]'
+  --set-json 'eventForwarder.config.webhooks.endpoints=[{"url":"http://host.docker.internal:7007/api/events/http/openriti"}]'
 
-kubectl rollout restart deploy/event-forwarder -n openchoreo-control-plane
+kubectl rollout restart deploy/event-forwarder -n openriti-control-plane
 ```
 
-`host.docker.internal` resolves from inside the k3d node back to the host's loopback. To switch back to the in-cluster Backstage Service, repeat the command with `http://backstage:7007/api/events/http/openchoreo` as the URL.
+`host.docker.internal` resolves from inside the k3d node back to the host's loopback. To switch back to the in-cluster Backstage Service, repeat the command with `http://backstage:7007/api/events/http/openriti` as the URL.
 
 ```bash
 # Copy the pre-configured local development template
@@ -120,7 +120,7 @@ yarn start
 # Access at http://localhost:3000
 ```
 
-This is the **easiest way** to get started - all values are pre-configured to connect your local Backstage instance to the OpenChoreo services (\*.openchoreo.localhost).
+This is the **easiest way** to get started - all values are pre-configured to connect your local Backstage instance to the OpenChoreo services (\*.openriti.localhost).
 
 #### What's in app-config.local.yaml?
 
@@ -128,10 +128,10 @@ The `app-config.local.yaml.example` file contains hardcoded values for:
 
 - **Frontend URL:** `http://localhost:3000`
 - **Backend URL:** `http://localhost:7007`
-- **OpenChoreo API:** `http://api.openchoreo.localhost:8080/api/v1`
-- **Thunder IDP:** `http://thunder.openchoreo.localhost:8080`
+- **OpenChoreo API:** `http://api.openriti.localhost:8080/api/v1`
+- **Thunder IDP:** `http://thunder.openriti.localhost:8080`
 - **OAuth Credentials:** Pre-configured from helm values
-  - Client ID: `openchoreo-backstage-client`
+  - Client ID: `openriti-backstage-client`
   - Client Secret: `backstage-portal-secret`
 
 **Note:** `app-config.local.yaml` is gitignored and won't affect Docker builds or production deployments. The Docker build only uses `app-config.production.yaml`.
@@ -171,17 +171,17 @@ If you prefer to use environment variables instead of `app-config.local.yaml`, y
 ```bash
 export BACKSTAGE_BASE_URL=http://localhost:3000
 export BACKEND_SECRET=your-secret-key-here
-export OPENCHOREO_API_URL=http://api.openchoreo.localhost:8080/api/v1
-export THUNDER_BASE_URL=http://thunder.openchoreo.localhost:8080
-# User sign-in client (OIDC — used by auth.providers.openchoreo-auth)
-export OPENCHOREO_AUTH_CLIENT_ID=openchoreo-backstage-client
-export OPENCHOREO_AUTH_CLIENT_SECRET=backstage-portal-secret
-export OPENCHOREO_AUTH_AUTHORIZATION_URL=http://thunder.openchoreo.localhost:8080/oauth2/authorize
-export OPENCHOREO_AUTH_TOKEN_URL=http://thunder.openchoreo.localhost:8080/oauth2/token
+export OPENRITI_API_URL=http://api.openriti.localhost:8080/api/v1
+export THUNDER_BASE_URL=http://thunder.openriti.localhost:8080
+# User sign-in client (OIDC — used by auth.providers.openriti-auth)
+export OPENRITI_AUTH_CLIENT_ID=openriti-backstage-client
+export OPENRITI_AUTH_CLIENT_SECRET=backstage-portal-secret
+export OPENRITI_AUTH_AUTHORIZATION_URL=http://thunder.openriti.localhost:8080/oauth2/authorize
+export OPENRITI_AUTH_TOKEN_URL=http://thunder.openriti.localhost:8080/oauth2/token
 # Service client (client credentials — used by background tasks such as the Catalog Provider)
 # Can be the same client as above in development, but should be a separate client in production
-export OPENCHOREO_SERVICE_CLIENT_ID=openchoreo-backstage-client
-export OPENCHOREO_SERVICE_CLIENT_SECRET=backstage-portal-secret
+export OPENRITI_SERVICE_CLIENT_ID=openriti-backstage-client
+export OPENRITI_SERVICE_CLIENT_SECRET=backstage-portal-secret
 export GITHUB_TOKEN=your-github-token  # Optional
 ```
 
@@ -451,19 +451,19 @@ OpenChoreo includes configurable feature flags that allow you to enable or disab
 
 ### Available Feature Flags
 
-| Feature           | Environment Variable                        | Description                                                                                                               |
-| ----------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Workflows**     | `OPENCHOREO_FEATURES_WORKFLOWS_ENABLED`     | Workflow plane / CI pipeline features. When disabled, hides Workflows tab and WorkflowsOverviewCard from component pages. |
-| **Observability** | `OPENCHOREO_FEATURES_OBSERVABILITY_ENABLED` | Metrics, Traces, and Runtime Logs. When disabled, hides these tabs and RuntimeHealthCard from component pages.            |
-| **Auth**          | `OPENCHOREO_FEATURES_AUTH_ENABLED`          | OAuth authentication. When disabled, users are automatically logged in as guests (demo/development mode).                 |
-| **Authz**         | `OPENCHOREO_FEATURES_AUTHZ_ENABLED`         | Authorization / Access Control. When disabled, hides Access Control sidebar and pages.                                    |
+| Feature           | Environment Variable                      | Description                                                                                                               |
+| ----------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Workflows**     | `OPENRITI_FEATURES_WORKFLOWS_ENABLED`     | Workflow plane / CI pipeline features. When disabled, hides Workflows tab and WorkflowsOverviewCard from component pages. |
+| **Observability** | `OPENRITI_FEATURES_OBSERVABILITY_ENABLED` | Metrics, Traces, and Runtime Logs. When disabled, hides these tabs and RuntimeHealthCard from component pages.            |
+| **Auth**          | `OPENRITI_FEATURES_AUTH_ENABLED`          | OAuth authentication. When disabled, users are automatically logged in as guests (demo/development mode).                 |
+| **Authz**         | `OPENRITI_FEATURES_AUTHZ_ENABLED`         | Authorization / Access Control. When disabled, hides Access Control sidebar and pages.                                    |
 
 ### Configuration
 
 **Local Development (`app-config.local.yaml`):**
 
 ```yaml
-openchoreo:
+openriti:
   features:
     workflows:
       enabled: true
@@ -505,10 +505,10 @@ without credentials) and `auth.providers.guest.dangerouslyAllowOutsideDevelopmen
 `packages/backend/src/index.ts` derives them from the auth feature flag before
 config loads:
 
-| Environment Variable                                    | Value when `OPENCHOREO_FEATURES_AUTH_ENABLED=false` | Any other case                       |
-| ------------------------------------------------------- | --------------------------------------------------- | ------------------------------------ |
-| `BACKSTAGE_DANGEROUSLY_DISABLE_DEFAULT_AUTH_POLICY`     | `true`                                              | unset — default auth policy enforced |
-| `BACKSTAGE_GUEST_DANGEROUSLY_ALLOW_OUTSIDE_DEVELOPMENT` | `true`                                              | unset — guest sign-in refused (403)  |
+| Environment Variable                                    | Value when `OPENRITI_FEATURES_AUTH_ENABLED=false` | Any other case                       |
+| ------------------------------------------------------- | ------------------------------------------------- | ------------------------------------ |
+| `BACKSTAGE_DANGEROUSLY_DISABLE_DEFAULT_AUTH_POLICY`     | `true`                                            | unset — default auth policy enforced |
+| `BACKSTAGE_GUEST_DANGEROUSLY_ALLOW_OUTSIDE_DEVELOPMENT` | `true`                                            | unset — guest sign-in refused (403)  |
 
 Setting either variable explicitly overrides the derived value (fail-secure:
 when in doubt, leave both unset). With auth enabled, anonymous API requests
@@ -518,17 +518,17 @@ receive `401` and guest sign-in `403`.
 
 OpenChoreo entities are synced to the Backstage catalog through two mechanisms:
 
-- **Event-driven sync**: The OpenChoreo event-forwarder watches Kubernetes resources in the control plane and posts change notifications to Backstage's events HTTP topic (`/api/events/http/openchoreo`). Backstage applies a delta update to the catalog within seconds.
+- **Event-driven sync**: The OpenChoreo event-forwarder watches Kubernetes resources in the control plane and posts change notifications to Backstage's events HTTP topic (`/api/events/http/openriti`). Backstage applies a delta update to the catalog within seconds.
 - **Periodic full sync**: A scheduled task re-fetches all OpenChoreo state and applies a full update. This catches anything missed by the event path.
 
 Both are enabled by default. If the event-driven sync is disabled, the periodic full sync becomes the only sync mechanism.
 
 ### Configuration
 
-| Setting                         | Environment Variable                | Default | Description                                                                                                                         |
-| ------------------------------- | ----------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `openchoreo.events.enabled`     | `OPENCHOREO_EVENTS_ENABLED`         | `true`  | Enables event-driven catalog sync. When `false`, the entity provider runs in poll-only mode. Should match `eventForwarder.enabled`. |
-| `openchoreo.schedule.frequency` | `OPENCHOREO_CATALOG_SYNC_FREQUENCY` | `300`   | Seconds between periodic full syncs. Lower the value when `eventForwarder.enabled` is `false`.                                      |
+| Setting                       | Environment Variable              | Default | Description                                                                                                                         |
+| ----------------------------- | --------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `openriti.events.enabled`     | `OPENRITI_EVENTS_ENABLED`         | `true`  | Enables event-driven catalog sync. When `false`, the entity provider runs in poll-only mode. Should match `eventForwarder.enabled`. |
+| `openriti.schedule.frequency` | `OPENRITI_CATALOG_SYNC_FREQUENCY` | `300`   | Seconds between periodic full syncs. Lower the value when `eventForwarder.enabled` is `false`.                                      |
 
 The events HTTP topic is registered in `app-config.yaml` (`events.http.topics: [openchoreo]`). When running Backstage locally, see [Receiving live catalog-sync events locally](#receiving-live-catalog-sync-events-locally) for pointing the event-forwarder at your local backend.
 
@@ -550,9 +550,9 @@ eventForwarder:
 
 ### Configuration
 
-| Setting                                                  | Environment Variable                                       | Default | Description                                                                                                                                                                                            |
-| -------------------------------------------------------- | ---------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `openchoreo.observability.wirelogs.streamTimeoutSeconds` | `OPENCHOREO_OBSERVABILITY_WIRELOGS_STREAM_TIMEOUT_SECONDS` | `900`   | Hard cap (seconds) on a single wirelogs SSE stream before the backend ends it. The UI shows soft warnings at ~1/3 and ~2/3 of this value and a toast when the server stops it. Defaults to 15 minutes. |
+| Setting                                                | Environment Variable                                     | Default | Description                                                                                                                                                                                            |
+| ------------------------------------------------------ | -------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `openriti.observability.wirelogs.streamTimeoutSeconds` | `OPENRITI_OBSERVABILITY_WIRELOGS_STREAM_TIMEOUT_SECONDS` | `900`   | Hard cap (seconds) on a single wirelogs SSE stream before the backend ends it. The UI shows soft warnings at ~1/3 and ~2/3 of this value and a toast when the server stops it. Defaults to 15 minutes. |
 
 **Production (Helm):**
 

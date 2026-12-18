@@ -148,7 +148,7 @@ export const HomePagePlatformDetailsCard = () => {
             namespace: entity.metadata.namespace,
             displayName: entity.metadata.title || entity.metadata.name,
             description: entity.metadata.description,
-            namespaceName: 'openchoreo-cluster',
+            namespaceName: 'openriti-cluster',
             agentConnected:
               entity.metadata.annotations?.[
                 CHOREO_ANNOTATIONS.AGENT_CONNECTED

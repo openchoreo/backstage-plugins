@@ -196,7 +196,7 @@ export function buildPrefetchedLogs(
 
 /**
  * Resolve the OpenChoreo namespace for an entity. Priority:
- *   1. ``openchoreo.dev/namespace`` annotation (set by the catalog
+ *   1. ``openriti.dev/namespace`` annotation (set by the catalog
  *      provider when the resource came from the OpenChoreo API).
  *   2. Backstage entity namespace.
  *   3. The entity's ``spec.domain`` ref (System → Domain), if the

@@ -38,8 +38,8 @@ const baseMeta: OpenChoreoComponents['schemas']['ObjectMeta'] = {
   creationTimestamp: '2025-01-06T10:00:00Z',
   labels: {},
   annotations: {
-    'openchoreo.dev/display-name': 'Test Resource',
-    'openchoreo.dev/description': 'A test description',
+    'openriti.dev/display-name': 'Test Resource',
+    'openriti.dev/description': 'A test description',
   },
 };
 
@@ -405,12 +405,12 @@ describe('transformComponentWorkflowRun', () => {
       uid: 'run-uid-001',
       namespace: 'my-ns',
       labels: {
-        'openchoreo.dev/component': 'api-service',
-        'openchoreo.dev/project': 'my-project',
+        'openriti.dev/component': 'api-service',
+        'openriti.dev/project': 'my-project',
       },
       annotations: {
-        'openchoreo.dev/commit': 'abc1234',
-        'openchoreo.dev/image': 'registry.example.com/api-service:abc1234',
+        'openriti.dev/commit': 'abc1234',
+        'openriti.dev/image': 'registry.example.com/api-service:abc1234',
       },
       creationTimestamp: '2025-01-06T10:00:00Z',
     },

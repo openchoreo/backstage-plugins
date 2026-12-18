@@ -99,7 +99,7 @@ export function useEnvironmentActions(
   );
 
   // Rollout restart is declarative on the platform side: we stamp
-  // openchoreo.dev/restartedAt on the ReleaseBinding and the controller
+  // openriti.dev/restartedAt on the ReleaseBinding and the controller
   // (openchoreo#3301) propagates it into the data-plane Deployment's
   // pod template, which rolls the pods like `kubectl rollout restart`.
   // Fire-and-forget — no polling here; the new pods come up async and

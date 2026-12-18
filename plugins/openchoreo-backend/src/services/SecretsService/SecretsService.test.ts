@@ -32,7 +32,7 @@ const SECRETREF_GET_PATH =
   '/api/v1/namespaces/{namespaceName}/secretreferences/{secretReferenceName}';
 
 const managedSecretRef = {
-  apiVersion: 'openchoreo.dev/v1alpha1',
+  apiVersion: 'openriti.dev/v1alpha1',
   kind: 'SecretReference',
   metadata: { name: 'db-creds', namespace: 'test-ns' },
   spec: {
@@ -46,7 +46,7 @@ const managedSecretRef = {
 };
 
 const legacyRef = {
-  apiVersion: 'openchoreo.dev/v1alpha1',
+  apiVersion: 'openriti.dev/v1alpha1',
   kind: 'SecretReference',
   metadata: { name: 'legacy-git', namespace: 'test-ns' },
   spec: {
@@ -144,7 +144,7 @@ describe('SecretsService', () => {
         data: {},
       };
       const exoticRef = {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'SecretReference',
         metadata: { name: 'kubeadm-token', namespace: 'test-ns' },
         spec: {
@@ -207,8 +207,8 @@ describe('SecretsService', () => {
         metadata: {
           ...managedSecretRef.metadata,
           labels: {
-            'openchoreo.dev/secret-type': 'git-credentials',
-            'openchoreo.dev/managed-by': 'openchoreo-api',
+            'openriti.dev/secret-type': 'git-credentials',
+            'openriti.dev/managed-by': 'openchoreo-api',
           },
         },
       };
@@ -224,8 +224,8 @@ describe('SecretsService', () => {
       );
 
       expect(result.labels).toEqual({
-        'openchoreo.dev/secret-type': 'git-credentials',
-        'openchoreo.dev/managed-by': 'openchoreo-api',
+        'openriti.dev/secret-type': 'git-credentials',
+        'openriti.dev/managed-by': 'openchoreo-api',
       });
     });
   });

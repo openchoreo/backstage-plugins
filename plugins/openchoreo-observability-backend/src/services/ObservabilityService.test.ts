@@ -31,7 +31,7 @@ describe('ObservabilityService.fetchDataPlaneNetPolProvider', () => {
       name: 'dp-1',
       namespace: 'ns-1',
       annotations: provider
-        ? { 'openchoreo.dev/networkpolicyprovider': provider }
+        ? { 'openriti.dev/networkpolicyprovider': provider }
         : {},
     },
     spec: {},
@@ -113,7 +113,7 @@ describe('ObservabilityService release binding methods', () => {
   });
 
   const baseUrl =
-    'http://openchoreo-api.openchoreo-control-plane.svc.cluster.local:8080/api/v1';
+    'http://openriti-api.openriti-control-plane.svc.cluster.local:8080/api/v1';
   const service = ObservabilityService.create(logger, baseUrl);
 
   const COMPONENT_PATH =

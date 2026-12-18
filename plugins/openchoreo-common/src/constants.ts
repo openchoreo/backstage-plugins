@@ -92,20 +92,20 @@ export const CHOREO_ANNOTATIONS = {
   WORKFLOW_PLANE_REF: 'openchoreo.io/workflow-plane-ref',
   WORKFLOW_PLANE_REF_KIND: 'openchoreo.io/workflow-plane-ref-kind',
   // Workflow parameters schema
-  WORKFLOW_PARAMETERS: 'openchoreo.dev/component-workflow-parameters',
+  WORKFLOW_PARAMETERS: 'openriti.dev/component-workflow-parameters',
   // Backstage ownership annotation (read from OpenChoreo CR annotations during catalog sync)
   BACKSTAGE_OWNER: 'backstage.io/owner',
 } as const;
 
 export const CHOREO_LABELS = {
   MANAGED: 'openchoreo.io/managed',
-  SYSTEM: 'openchoreo.io/system',
-  WORKFLOW_PROJECT: 'openchoreo.dev/project',
-  WORKFLOW_COMPONENT: 'openchoreo.dev/component',
-  WORKFLOW_RELEASE_LINE: 'openchoreo.dev/release-line',
-  WORKFLOW_TYPE: 'openchoreo.dev/workflow-type',
+  SYSTEM: 'openriti.io/system',
+  WORKFLOW_PROJECT: 'openriti.dev/project',
+  WORKFLOW_COMPONENT: 'openriti.dev/component',
+  WORKFLOW_RELEASE_LINE: 'openriti.dev/release-line',
+  WORKFLOW_TYPE: 'openriti.dev/workflow-type',
   // Marks a SecretReference's category (e.g. git credentials).
-  SECRET_TYPE: 'openchoreo.dev/secret-type',
+  SECRET_TYPE: 'openriti.dev/secret-type',
   // Set on catalog Endpoint entities: whether a component owns the Endpoint
   // or its project does. See {@link ENDPOINT_SCOPE}.
   ENDPOINT_SCOPE: 'openchoreo.io/endpoint-scope',

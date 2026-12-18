@@ -26,8 +26,8 @@ const baseMeta = {
   creationTimestamp: '2025-01-06T10:00:00Z',
   labels: {},
   annotations: {
-    'openchoreo.dev/display-name': 'DB Secret',
-    'openchoreo.dev/description': 'Database credentials',
+    'openriti.dev/display-name': 'DB Secret',
+    'openriti.dev/description': 'Database credentials',
   },
 };
 

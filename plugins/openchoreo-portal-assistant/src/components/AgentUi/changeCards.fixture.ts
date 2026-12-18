@@ -5,7 +5,7 @@ export const changeCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'edit-question-one',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -78,7 +78,7 @@ export const changeCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'edit-question-two',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -166,7 +166,7 @@ export const saveCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'save-card-edit',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -211,7 +211,7 @@ export const saveCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'save-card-create',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -254,7 +254,7 @@ export const noticeCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'notice-noFactIdeas',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -281,7 +281,7 @@ export const noticeCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'notice-noFact',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -361,7 +361,7 @@ export const noticeCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'notice-noKind',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -422,7 +422,7 @@ export const askCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'ask-after-no',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -549,7 +549,7 @@ export const askCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'ask-which-option',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -666,7 +666,7 @@ export const messageCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'message-answer',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -685,7 +685,7 @@ export const replyCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'reply-answer',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -723,7 +723,7 @@ export const replyCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'reply-question',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -780,7 +780,7 @@ export const replyCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'reply-long-values',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -817,7 +817,7 @@ export const testCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'test-failed',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -871,7 +871,7 @@ export const testCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'test-notApplicable',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -960,7 +960,7 @@ export const existingCheckCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'existing-check-same',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -989,7 +989,7 @@ export const existingCheckCards = {
     version: '1.0',
     createSurface: {
       surfaceId: 'existing-check-similar',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',

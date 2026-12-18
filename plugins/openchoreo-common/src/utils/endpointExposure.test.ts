@@ -41,12 +41,12 @@ describe('isLegacyEndpointsComponentType', () => {
   it('is true only for the annotation set to "true"', () => {
     expect(
       isLegacyEndpointsComponentType({
-        'openchoreo.dev/legacy-endpoints': 'true',
+        'openriti.dev/legacy-endpoints': 'true',
       }),
     ).toBe(true);
     expect(
       isLegacyEndpointsComponentType({
-        'openchoreo.dev/legacy-endpoints': 'false',
+        'openriti.dev/legacy-endpoints': 'false',
       }),
     ).toBe(false);
     expect(isLegacyEndpointsComponentType({})).toBe(false);

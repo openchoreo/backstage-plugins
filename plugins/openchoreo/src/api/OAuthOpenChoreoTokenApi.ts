@@ -18,7 +18,7 @@ type OpenChoreoOAuthApi = OAuthApi &
 
 /**
  * Default {@link OpenChoreoTokenApi}, sourcing the token from a Backstage
- * OAuth provider — `openchoreo-auth` unless the host points it elsewhere.
+ * OAuth provider — `openriti-auth` unless the host points it elsewhere.
  *
  * Keeping the provider knowledge here means nothing else in the plugins has to
  * know *how* the token is obtained. A host whose existing session already

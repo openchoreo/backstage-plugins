@@ -2,7 +2,7 @@ import { sanitizeLabel } from '@openchoreo/backstage-plugin-common';
 
 // Vendor extension carrying an RJSF uiSchema fragment for a schema node.
 // Ref - https://github.com/openchoreo/openchoreo/blob/main/docs/templating/openapiv3-schema.md#vendor-extensions-x-
-const PORTAL_UI_EXTENSION = 'x-openchoreo-backstage-portal';
+const PORTAL_UI_EXTENSION = 'x-openriti-backstage-portal';
 
 // Portal values win; ui:options is merged so generated options (hideError) survive.
 function mergePortalUiSchema(base: any, portal: any): any {
@@ -16,7 +16,7 @@ function mergePortalUiSchema(base: any, portal: any): any {
   return merged;
 }
 
-// Builds an RJSF uiSchema: sanitized titles plus any x-openchoreo-backstage-portal
+// Builds an RJSF uiSchema: sanitized titles plus any x-openriti-backstage-portal
 // fragments folded in (which take precedence over the generated defaults).
 export function generateUiSchemaWithTitles(
   schema: any,

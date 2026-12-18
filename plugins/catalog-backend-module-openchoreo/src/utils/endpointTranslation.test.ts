@@ -113,7 +113,7 @@ describe('translateNewEndpointToEntities', () => {
         metadata: {
           name: 'orders-api',
           namespace: 'acme',
-          annotations: { 'openchoreo.dev/display-name': 'Orders API' },
+          annotations: { 'openriti.dev/display-name': 'Orders API' },
         },
         spec: {
           owner: { projectName: 'store' },
@@ -257,13 +257,13 @@ describe('endpoint type translation', () => {
     });
   });
 
-  it('places cluster types in the openchoreo-cluster namespace', () => {
+  it('places cluster types in the openriti-cluster namespace', () => {
     const entity = translateClusterEndpointTypeToEntity(
       { name: 'http-route' },
       { locationKey: 'openchoreo-provider' },
     );
     expect(entity.kind).toBe('ClusterEndpointType');
-    expect(entity.metadata.namespace).toBe('openchoreo-cluster');
+    expect(entity.metadata.namespace).toBe('openriti-cluster');
     expect(entity.spec).toEqual({});
   });
 });

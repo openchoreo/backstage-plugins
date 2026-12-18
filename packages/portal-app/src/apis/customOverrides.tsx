@@ -332,7 +332,7 @@ export const techdocsPluginAlpha = techdocsPluginAlphaBase.withOverrides({
 /**
  * App-scoped extensions:
  * - SignInPage: lazy-loaded DynamicSignInPage that switches between
- *   OpenChoreo OIDC and guest mode based on `openchoreo.features.auth.enabled`.
+ *   OpenChoreo OIDC and guest mode based on `openriti.features.auth.enabled`.
  *   Replaces the legacy `createApp.components.SignInPage` slot.
  * - Translation overrides for catalog-import that previously rode via
  *   `createApp.__experimentalTranslations`. Customizes the header strings to

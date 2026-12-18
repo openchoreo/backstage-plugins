@@ -34,7 +34,7 @@ export class ClusterWorkflowPlaneEntityProcessor implements CatalogProcessor {
     if (entity.kind === 'ClusterWorkflowPlane') {
       const sourceRef = {
         kind: entity.kind.toLowerCase(),
-        namespace: entity.metadata.namespace || 'openchoreo-cluster',
+        namespace: entity.metadata.namespace || 'openriti-cluster',
         name: entity.metadata.name,
       };
 
@@ -44,7 +44,7 @@ export class ClusterWorkflowPlaneEntityProcessor implements CatalogProcessor {
         try {
           obsRef = parseEntityRef(entity.spec.observabilityPlaneRef, {
             defaultKind: 'clusterobservabilityplane',
-            defaultNamespace: 'openchoreo-cluster',
+            defaultNamespace: 'openriti-cluster',
           });
         } catch {
           // Skip emitting relation for malformed observabilityPlaneRef

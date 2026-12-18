@@ -70,7 +70,7 @@ const openChoreoClientApi = ApiBlueprint.make({
 });
 
 // Supplies the OpenChoreo user token to everything that talks to an OpenChoreo
-// backend. Sourcing it from the `openchoreo-auth` OAuth provider is an
+// backend. Sourcing it from the `openriti-auth` OAuth provider is an
 // implementation detail of this factory: a host whose own session already
 // carries an OpenChoreo-accepted token overrides this API alone.
 const openChoreoTokenApi = ApiBlueprint.make({
@@ -101,7 +101,7 @@ const openChoreoFetchApi = ApiBlueprint.make({
           baseFetchApi,
           tokenApi,
           authEnabled:
-            configApi.getOptionalBoolean('openchoreo.features.auth.enabled') ??
+            configApi.getOptionalBoolean('openriti.features.auth.enabled') ??
             true,
           backendBaseUrl: configApi.getString('backend.baseUrl'),
         }),
@@ -112,7 +112,7 @@ const openChoreoFetchApi = ApiBlueprint.make({
 // above, by the openChoreoAppModule's permission override, and by the portal's
 // SignInPage.
 const openChoreoAuthApi = ApiBlueprint.make({
-  name: 'openchoreo-auth',
+  name: 'openriti-auth',
   params: defineParams =>
     defineParams({
       api: openChoreoAuthApiRef,
@@ -125,7 +125,7 @@ const openChoreoAuthApi = ApiBlueprint.make({
         const env =
           configApi.getOptionalString('auth.environment') ?? 'development';
         const scopeStr = configApi.getOptionalString(
-          'openchoreo.features.auth.scope',
+          'openriti.features.auth.scope',
         );
         const scopes = scopeStr?.split(/\s+/).filter(Boolean) ?? [];
         const defaultScopes = scopes.length
@@ -136,7 +136,7 @@ const openChoreoAuthApi = ApiBlueprint.make({
           oauthRequestApi,
           configApi,
           provider: {
-            id: 'openchoreo-auth',
+            id: 'openriti-auth',
             title: 'OpenChoreo',
             icon: () => null,
           },

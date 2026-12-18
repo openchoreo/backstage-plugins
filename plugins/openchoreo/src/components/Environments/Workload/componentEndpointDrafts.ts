@@ -18,7 +18,7 @@ import {
 /**
  * The form of the configure page's Endpoints tab, decided by the component's
  * ComponentType:
- * - `legacy`, for a type annotated `openchoreo.dev/legacy-endpoints: "true"`:
+ * - `legacy`, for a type annotated `openriti.dev/legacy-endpoints: "true"`:
  *   the workload endpoint editor, with visibility on the workload
  *   (deprecated), served by the type's own templated routes;
  * - `endpoints`, for a type with `allowedEndpoints`: one card per endpoint,

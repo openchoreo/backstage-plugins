@@ -81,7 +81,7 @@ export function getUserTokenFromRequest(req: Request): string | undefined {
 /**
  * Creates middleware that requires authentication for mutating operations.
  *
- * When auth is enabled (openchoreo.features.auth.enabled=true), this middleware
+ * When auth is enabled (openriti.features.auth.enabled=true), this middleware
  * checks for a valid user token on the request. If no token is present, it rejects
  * the request with a 401 Unauthorized error.
  *

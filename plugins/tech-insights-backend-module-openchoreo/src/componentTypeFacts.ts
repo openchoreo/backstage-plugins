@@ -51,9 +51,9 @@ function isExpression(value: unknown): boolean {
   return typeof value === 'string' && value.includes('${');
 }
 
-/** `oc_omit()` drops the key from the rendered output. */
+/** `riti_omit()` drops the key from the rendered output. */
 function mayOmit(value: unknown): boolean {
-  return typeof value === 'string' && /\boc_omit\s*\(/.test(value);
+  return typeof value === 'string' && /\briti_omit\s*\(/.test(value);
 }
 
 /**
@@ -90,7 +90,7 @@ function podSpecOf(template: unknown): Json | undefined {
  *
  * Within a container that is written out, a limit counts as set when it has
  * any value, since the template always renders one, unless it calls
- * `oc_omit()`, which can drop it. Non-root counts as enforced only through a
+ * `riti_omit()`, which can drop it. Non-root counts as enforced only through a
  * literal `runAsNonRoot: true` or non-zero `runAsUser`, since an expression
  * can render to anything. Any `privileged` value other than a literal `false`
  * counts as allowing privileged containers, since the type lets components

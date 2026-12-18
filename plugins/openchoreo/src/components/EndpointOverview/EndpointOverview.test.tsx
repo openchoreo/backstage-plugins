@@ -92,11 +92,11 @@ describe('EndpointRoutingCard', () => {
     expect(screen.getByText('component:acme/orders-v2')).toBeInTheDocument();
   });
 
-  it('links a cluster type in the openchoreo-cluster namespace', () => {
+  it('links a cluster type in the openriti-cluster namespace', () => {
     renderWith(makeEntity({}, 'ClusterEndpointType'), <EndpointRoutingCard />);
 
     expect(
-      screen.getByText('clusterendpointtype:openchoreo-cluster/http-route'),
+      screen.getByText('clusterendpointtype:openriti-cluster/http-route'),
     ).toBeInTheDocument();
   });
 

@@ -97,9 +97,9 @@ export interface paths {
      *     Used by MCP clients and the CLI to discover authorization server information
      *     and client configurations.
      *
-     *     OpenChoreo-specific extension fields (RFC 9728 §2):
-     *     - `openchoreo_clients`: OAuth client configurations for integrations (e.g., CLI).
-     *     - `openchoreo_security_enabled`: Whether authentication is enforced on this server.
+     *     OpenRiti-specific extension fields (RFC 9728 §2):
+     *     - `openriti_clients`: OAuth client configurations for integrations (e.g., CLI).
+     *     - `openriti_security_enabled`: Whether authentication is enforced on this server.
      */
     get: operations['getOAuthProtectedResourceMetadata'];
     put?: never;
@@ -119,7 +119,7 @@ export interface paths {
     };
     /**
      * Get platform metadata
-     * @description Returns how this OpenChoreo installation is configured, so clients can adapt
+     * @description Returns how this OpenRiti installation is configured, so clients can adapt
      *     their behavior — for example, whether audit logs can be queried and which
      *     observer serves them.
      *
@@ -146,17 +146,17 @@ export interface paths {
     };
     /**
      * List namespaces
-     * @description Returns a paginated list of OpenChoreo control plane namespaces the user has access to.
-     *     Only namespaces with the label `openchoreo.dev/control-plane=true` are returned.
-     *     This filters out system namespaces (e.g., openchoreo-control-plane, kube-system) and
+     * @description Returns a paginated list of OpenRiti control plane namespaces the user has access to.
+     *     Only namespaces with the label `openriti.dev/control-plane=true` are returned.
+     *     This filters out system namespaces (e.g., openriti-control-plane, kube-system) and
      *     data plane runtime namespaces.
      */
     get: operations['listNamespaces'];
     put?: never;
     /**
      * Create namespace
-     * @description Creates a new OpenChoreo control plane namespace.
-     *     The namespace is automatically labeled with `openchoreo.dev/control-plane=true`.
+     * @description Creates a new OpenRiti control plane namespace.
+     *     The namespace is automatically labeled with `openriti.dev/control-plane=true`.
      */
     post: operations['createNamespace'];
     delete?: never;
@@ -3131,7 +3131,7 @@ export interface components {
        */
       message?: string;
     };
-    /** @description How this OpenChoreo installation is configured */
+    /** @description How this OpenRiti installation is configured */
     MetadataResponse: {
       features: components['schemas']['MetadataFeatures'];
     };
@@ -3157,7 +3157,7 @@ export interface components {
     VersionResponse: {
       /**
        * @description Application name
-       * @example openchoreo-api
+       * @example openriti-api
        */
       name: string;
       /**
@@ -3195,18 +3195,18 @@ export interface components {
     OAuthProtectedResourceMetadata: {
       /**
        * @description Human-readable name of the protected resource
-       * @example OpenChoreo MCP Server
+       * @example OpenRiti MCP Server
        */
       resource_name: string;
       /**
        * @description URL of the protected resource
-       * @example https://api.openchoreo.dev/mcp
+       * @example https://api.openriti.dev/mcp
        */
       resource: string;
       /**
        * @description List of authorization server URLs
        * @example [
-       *       "https://auth.openchoreo.dev"
+       *       "https://auth.openriti.dev"
        *     ]
        */
       authorization_servers: string[];
@@ -3220,21 +3220,21 @@ export interface components {
       /** @description Supported OAuth scopes */
       scopes_supported: string[];
       /**
-       * @description OpenChoreo extension (RFC 9728 §2). OAuth client configurations for
+       * @description OpenRiti extension (RFC 9728 §2). OAuth client configurations for
        *     external integrations (e.g., CLI). Used by clients to discover their
        *     client_id and required scopes.
        */
-      openchoreo_clients?: components['schemas']['OpenChoreoClient'][];
+      openriti_clients?: components['schemas']['OpenRitiClient'][];
       /**
-       * @description OpenChoreo extension (RFC 9728 §2). Indicates whether authentication
+       * @description OpenRiti extension (RFC 9728 §2). Indicates whether authentication
        *     is enforced on this server. When false, requests without tokens are
        *     accepted.
        * @example true
        */
-      openchoreo_security_enabled?: boolean;
+      openriti_security_enabled?: boolean;
     };
-    /** @description OAuth client configuration for an OpenChoreo external integration (e.g., CLI) */
-    OpenChoreoClient: {
+    /** @description OAuth client configuration for an OpenRiti external integration (e.g., CLI) */
+    OpenRitiClient: {
       /**
        * @description Name of the client integration
        * @example cli
@@ -3242,7 +3242,7 @@ export interface components {
       name: string;
       /**
        * @description OAuth2 client ID
-       * @example openchoreo-cli
+       * @example openriti-cli
        */
       client_id: string;
       /**
@@ -3327,7 +3327,7 @@ export interface components {
     /**
      * @description Namespace resource.
      *     Control plane namespaces hold resources like Projects, Components, and Environments.
-     *     These namespaces are identified by the label `openchoreo.dev/control-plane=true`.
+     *     These namespaces are identified by the label `openriti.dev/control-plane=true`.
      */
     Namespace: {
       metadata: components['schemas']['ObjectMeta'];
@@ -3419,7 +3419,7 @@ export interface components {
     Project: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -3526,7 +3526,7 @@ export interface components {
     Component: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -3666,7 +3666,7 @@ export interface components {
     Environment: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -3695,7 +3695,7 @@ export interface components {
     DataPlane: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -3775,7 +3775,7 @@ export interface components {
     WorkflowPlane: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -3884,7 +3884,7 @@ export interface components {
     ObservabilityPlane: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -3945,7 +3945,7 @@ export interface components {
     ClusterDataPlane: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -3993,7 +3993,7 @@ export interface components {
     ClusterWorkflowPlane: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -4054,7 +4054,7 @@ export interface components {
     ClusterObservabilityPlane: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -4115,7 +4115,7 @@ export interface components {
     ClusterComponentType: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -4234,7 +4234,7 @@ export interface components {
     ClusterTrait: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -4425,7 +4425,7 @@ export interface components {
     ComponentType: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -4585,7 +4585,7 @@ export interface components {
     Trait: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -4624,7 +4624,7 @@ export interface components {
     Workflow: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -4715,7 +4715,7 @@ export interface components {
     ClusterWorkflow: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -4770,7 +4770,7 @@ export interface components {
     WorkflowRun: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -5021,7 +5021,7 @@ export interface components {
     ReleaseLine: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -5118,7 +5118,7 @@ export interface components {
     ComponentRelease: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -5185,7 +5185,7 @@ export interface components {
     ReleaseBinding: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -5497,7 +5497,7 @@ export interface components {
     ClusterResourceType: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -5550,7 +5550,7 @@ export interface components {
     ClusterProjectType: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -5575,7 +5575,7 @@ export interface components {
     ProjectType: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -5602,7 +5602,7 @@ export interface components {
     ProjectRelease: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -5658,7 +5658,7 @@ export interface components {
     ProjectReleaseBinding: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -5728,7 +5728,7 @@ export interface components {
     ResourceType: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -5754,7 +5754,7 @@ export interface components {
     ResourceInstance: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -5832,7 +5832,7 @@ export interface components {
     ResourceRelease: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -5892,7 +5892,7 @@ export interface components {
     ResourceReleaseBinding: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -6017,7 +6017,7 @@ export interface components {
     ClusterEndpointType: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -6042,7 +6042,7 @@ export interface components {
     EndpointType: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -6092,7 +6092,7 @@ export interface components {
     Endpoint: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -6217,7 +6217,7 @@ export interface components {
     EndpointRelease: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -6288,7 +6288,7 @@ export interface components {
     EndpointReleaseBinding: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -6481,7 +6481,7 @@ export interface components {
     RenderedRelease: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -6827,7 +6827,7 @@ export interface components {
     ClusterAuthzRole: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -6867,7 +6867,7 @@ export interface components {
     AuthzRole: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -6906,7 +6906,7 @@ export interface components {
     ClusterAuthzRoleBinding: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -6942,7 +6942,7 @@ export interface components {
     AuthzRoleBinding: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -7313,7 +7313,7 @@ export interface components {
     SecretReference: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -7441,7 +7441,7 @@ export interface components {
     Workload: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -7640,7 +7640,7 @@ export interface components {
     DeploymentPipeline: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -7707,7 +7707,7 @@ export interface components {
     ObservabilityAlertsNotificationChannel: {
       /**
        * @description API version of the resource
-       * @example openchoreo.dev/v1alpha1
+       * @example openriti.dev/v1alpha1
        */
       readonly apiVersion?: string;
       /**
@@ -7722,7 +7722,7 @@ export interface components {
     /** @description Desired state of an ObservabilityAlertsNotificationChannel */
     ObservabilityAlertsNotificationChannelSpec: {
       /**
-       * @description Name of the openchoreo environment this notification channel belongs to
+       * @description Name of the openriti environment this notification channel belongs to
        * @example dev
        */
       environment: string;
@@ -8001,7 +8001,7 @@ export interface components {
       };
       /**
        * @description Labels applied as Kubernetes labels on the underlying
-       *     SecretReference. Keys in the openchoreo.dev/ namespace are
+       *     SecretReference. Keys in the openriti.dev/ namespace are
        *     reserved and rejected.
        * @example {
        *       "team": "payments"
@@ -8030,7 +8030,7 @@ export interface components {
       /**
        * @description Labels applied as Kubernetes labels on the underlying
        *     SecretReference. The supplied map replaces all user-set labels;
-       *     keys in the openchoreo.dev/ namespace are reserved and rejected.
+       *     keys in the openriti.dev/ namespace are reserved and rejected.
        * @example {
        *       "team": "payments"
        *     }

@@ -13,7 +13,7 @@ export function useWorkflowRetention(
   const catalogApi = useApi(catalogApiRef);
 
   const entityNamespace =
-    workflowKind === 'ClusterWorkflow' ? 'openchoreo-cluster' : namespace;
+    workflowKind === 'ClusterWorkflow' ? 'openriti-cluster' : namespace;
 
   const enabled = !!workflowName && !!workflowKind && !!entityNamespace;
 

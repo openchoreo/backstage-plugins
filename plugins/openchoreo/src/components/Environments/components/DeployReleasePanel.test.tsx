@@ -23,7 +23,7 @@ jest.mock('./ReleaseBrowserDialog', () => ({
 
 const makeRelease = (name: string): ComponentRelease =>
   ({
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'ComponentRelease',
     metadata: { name, creationTimestamp: '2026-05-28T00:00:00Z' },
     spec: { workload: { container: { image: 'ghcr.io/x/svc:1' } } },

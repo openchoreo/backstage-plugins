@@ -5,7 +5,7 @@
  * The visibility annotations control which config values are exposed to frontend.
  */
 export interface Config {
-  openchoreo?: {
+  openriti?: {
     /**
      * Base URL for the OpenChoreo API
      * @visibility backend
@@ -80,7 +80,7 @@ export interface Config {
 
         /**
          * OAuth scopes to request during sign-in and session refresh.
-         * Must match the scopes configured in auth.providers.openchoreo-auth.<env>.scope.
+         * Must match the scopes configured in auth.providers.openriti-auth.<env>.scope.
          * Exposed here so the frontend OAuth2 client uses the same scope set as the backend.
          * Example: 'openid profile email groups offline_access'
          * @visibility frontend

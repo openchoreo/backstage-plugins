@@ -139,8 +139,8 @@ export class GenericWorkflowService {
         return {
           name,
           displayName:
-            wf.metadata?.annotations?.['openchoreo.dev/display-name'] ?? name,
-          description: wf.metadata?.annotations?.['openchoreo.dev/description'],
+            wf.metadata?.annotations?.['openriti.dev/display-name'] ?? name,
+          description: wf.metadata?.annotations?.['openriti.dev/description'],
           createdAt: wf.metadata?.creationTimestamp,
           type: isCI ? 'CI' : 'Generic',
         };
@@ -327,7 +327,7 @@ export class GenericWorkflowService {
   }
 
   /**
-   * List OpenChoreo namespaces (those labeled openchoreo.dev/control-plane=true).
+   * List OpenChoreo namespaces (those labeled openriti.dev/control-plane=true).
    * Used to populate the namespace selector on the ClusterWorkflow runs page.
    */
   async listNamespaces(token?: string): Promise<string[]> {

@@ -88,7 +88,7 @@ const ANNOTATION_SUGGESTIONS: AnnotationSuggestion[] = [
 
 const BLOCKED_PREFIXES = [
   'openchoreo.io/',
-  'openchoreo.dev/',
+  'openriti.dev/',
   'backstage.io/managed-by-',
   'kubernetes.io/',
   'kubectl.kubernetes.io/',

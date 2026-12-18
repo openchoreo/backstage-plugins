@@ -67,7 +67,7 @@ describe('componentTypeFacts', () => {
     ).toBe(3);
   });
 
-  it('does not count a limit that oc_omit() can drop as set', () => {
+  it('does not count a limit that riti_omit() can drop as set', () => {
     expect(
       componentTypeFacts({
         resources: [
@@ -77,7 +77,7 @@ describe('componentTypeFacts', () => {
                 name: 'main',
                 resources: {
                   limits: {
-                    cpu: '${has(parameters.cpu) ? parameters.cpu : oc_omit()}',
+                    cpu: '${has(parameters.cpu) ? parameters.cpu : riti_omit()}',
                     memory: '1Gi',
                   },
                 },
