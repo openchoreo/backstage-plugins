@@ -164,12 +164,12 @@ const PlatformLogsView = () => {
  * Platform (system component) logs, behind the cluster-scoped view permission.
  *
  * Exported without page chrome — no `<Page>`, `<Header>` or `<Content>` — so the host
- * decides where it is mounted. In the OpenChoreo portal that is the Logs tab of the
+ * decides where it is mounted. In the OpenRiti portal that is the Logs tab of the
  * Platform section.
  *
  * Not nested under a project or component, and deliberately not a tab on Plane entity
  * pages: the plane is expressed as a label filter like any other, which is also what
- * lets an operator find components OpenChoreo does not ship (they carry no plane
+ * lets an operator find components OpenRiti does not ship (they carry no plane
  * label at all).
  */
 export const PlatformLogsContent = () => {

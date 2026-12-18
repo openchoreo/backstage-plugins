@@ -327,7 +327,7 @@ export class GenericWorkflowService {
   }
 
   /**
-   * List OpenChoreo namespaces (those labeled openriti.dev/control-plane=true).
+   * List OpenRiti namespaces (those labeled openriti.dev/control-plane=true).
    * Used to populate the namespace selector on the ClusterWorkflow runs page.
    */
   async listNamespaces(token?: string): Promise<string[]> {

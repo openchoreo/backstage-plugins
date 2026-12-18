@@ -123,7 +123,7 @@ type NewNamespace = OpenChoreoComponents['schemas']['Namespace'];
 
 /**
  * Subsystem of `OpenRitiEntityProvider` that handles webhook events from
- * the OpenChoreo event-forwarder. For each event it does the minimum work needed
+ * the OpenRiti event-forwarder. For each event it does the minimum work needed
  * to converge the catalog: fetch the affected resource(s), translate them
  * into Backstage entities (using the same translators the periodic full
  * sync uses), and apply a delta mutation.
@@ -702,7 +702,7 @@ export class EventDeltaApplier {
 
   /**
    * Refreshes the Backstage Domain entity that mirrors a single
-   * OpenChoreo Organization (a Kubernetes Namespace marked with
+   * OpenRiti Organization (a Kubernetes Namespace marked with
    * `openriti.dev/control-plane=true`).
    *
    * On 404 from the OC API (namespace deleted, or label removed so OC
@@ -836,7 +836,7 @@ export class EventDeltaApplier {
       component.spec as { owner?: { projectName?: string } } | undefined
     )?.owner?.projectName;
     if (!projectName) {
-      // A Component CR without owner.projectName violates the OpenChoreo
+      // A Component CR without owner.projectName violates the OpenRiti
       // schema. Throw so the event-loop's catch logs it as an error rather
       // than silently dropping the entity from the catalog until the next
       // periodic sync surfaces the same broken resource.
@@ -1977,7 +1977,7 @@ export class EventDeltaApplier {
   // -------------------------- Dispatch -----------------------------------
 
   /**
-   * Handle one OpenChoreo webhook event by refreshing only the affected
+   * Handle one OpenRiti webhook event by refreshing only the affected
    * entity. All translators and processors used here are the same ones
    * the periodic full sync uses, so both paths converge to the same
    * catalog state.

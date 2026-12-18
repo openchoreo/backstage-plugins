@@ -41,7 +41,7 @@ export interface RtdConverterConfig {
 type RtdKind = 'ResourceType' | 'ClusterResourceType';
 
 /**
- * Converts OpenChoreo (Cluster)ResourceType CRDs into Backstage scaffolder
+ * Converts OpenRiti (Cluster)ResourceType CRDs into Backstage scaffolder
  * Template entities. Mirrors the Component-side `CtdToTemplateConverter`:
  * each ResourceType becomes a per-type wizard.
  *
@@ -241,7 +241,7 @@ export class RtdToTemplateConverter {
     return [
       {
         id: 'create-resource',
-        name: 'Create OpenChoreo Resource',
+        name: 'Create OpenRiti Resource',
         action: 'openchoreo:resource:create',
         input: {
           namespaceName: '${{ parameters.project_namespace.namespace_name }}',

@@ -21,7 +21,7 @@ function stripEntityRefPrefix(value: string): string {
 }
 
 /**
- * Scaffolder action that creates an OpenChoreo Endpoint and immediately
+ * Scaffolder action that creates an OpenRiti Endpoint and immediately
  * inserts it, and the API entity carrying its schema when it has one, into
  * the catalog. Takes the structured input of the per-type templates generated
  * by `EtdToTemplateConverter`. Mirrors `openchoreo:resource:create`.
@@ -32,7 +32,7 @@ export const createEndpointAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:endpoint:create',
-    description: 'Create OpenChoreo Endpoint',
+    description: 'Create OpenRiti Endpoint',
     schema: {
       input: {
         namespaceName: z =>

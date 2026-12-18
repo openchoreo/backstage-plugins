@@ -199,7 +199,7 @@ export class ProjectInfoService {
   }
 
   /**
-   * Deletes a project in OpenChoreo API.
+   * Deletes a project in OpenRiti API.
    *
    * @param namespaceName - Namespace name
    * @param projectName - Project name

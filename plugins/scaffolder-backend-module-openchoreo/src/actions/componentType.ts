@@ -16,7 +16,7 @@ export const createComponentTypeDefinitionAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:componenttype-definition:create',
-    description: 'Create OpenChoreo ComponentType',
+    description: 'Create OpenRiti ComponentType',
     schema: {
       input: {
         namespaceName: z =>

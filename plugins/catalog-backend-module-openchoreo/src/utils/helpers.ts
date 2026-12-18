@@ -166,7 +166,7 @@ export function buildComponentDependsOnRefs(
  * - Full-sync path: synchronous lookup against the in-memory
  *   `componentWorkloadMap` populated in pass 1.
  * - Event-driven path: async lookup that fetches the target workload
- *   via the OpenChoreo REST API.
+ *   via the OpenRiti REST API.
  *
  * `defaultProject` is the caller-side project namespace used when a
  * dependency's own `project` field is unset (intra-project deps).

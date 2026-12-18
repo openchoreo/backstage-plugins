@@ -16,7 +16,7 @@ import PlayCircleOutlineIcon from '@material-ui/icons/PlayCircleOutline';
 import SettingsApplicationsIcon from '@material-ui/icons/SettingsApplications';
 import CallSplitIcon from '@material-ui/icons/CallSplit';
 
-// Single source of truth for OpenChoreo platform kind icons. Consumed
+// Single source of truth for OpenRiti platform kind icons. Consumed
 // twice: `IconBundleBlueprint` (kind:x-keyed shape via LEGACY_KIND_ICONS)
 // and `DefaultEntityPresentationApi.kindIcons` (bare-x shape).
 

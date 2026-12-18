@@ -1,10 +1,10 @@
 # @openchoreo/backstage-plugin-scaffolder-backend-module
 
-Backstage scaffolder actions for [OpenChoreo](https://openchoreo.dev). Software
-templates use them to create OpenChoreo control plane resources as part of a
+Backstage scaffolder actions for [OpenRiti](https://openriti.dev). Software
+templates use them to create OpenRiti control plane resources as part of a
 self-service flow — no `kubectl` and no YAML in the developer's hands.
 
-![Self-service actions](https://openchoreo.dev/img/explore/backstage-powered-developer-portal/self-service-actions.png)
+![Self-service actions](https://openriti.dev/img/explore/backstage-powered-developer-portal/self-service-actions.png)
 
 ## Actions
 
@@ -37,7 +37,7 @@ backend.add(import('@openchoreo/backstage-plugin-scaffolder-backend-module'));
 ```
 
 **Full setup instructions**:
-[Installing into an existing Backstage app](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/).
+[Installing into an existing Backstage app](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/).
 
 ## License
 

@@ -5,10 +5,10 @@ import { openChoreoAuthApiRef } from '@openchoreo/backstage-plugin';
 import { brandName, useBranding } from '@openchoreo/backstage-design-system';
 
 /**
- * Dynamic SignInPage that switches between OpenChoreo OIDC and guest mode
+ * Dynamic SignInPage that switches between OpenRiti OIDC and guest mode
  * based on `openriti.features.auth.enabled`.
  *
- * - `auth.enabled = true`  (default): OpenChoreo IDP OAuth via the
+ * - `auth.enabled = true`  (default): OpenRiti IDP OAuth via the
  *   `openChoreoAuthApiRef`. The SignInPage shows a login button.
  * - `auth.enabled = false`: Backstage's built-in `guest` provider with
  *   `auto`, so we auto-sign-in.

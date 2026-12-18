@@ -10,7 +10,7 @@ export interface WirelogsStreamRequest {
 }
 
 /**
- * Opens an upstream SSE stream to the OpenChoreo API's wirelogs endpoint
+ * Opens an upstream SSE stream to the OpenRiti API's wirelogs endpoint
  * and returns the raw Response. The router pipes the body to the browser.
  *
  * When a component is supplied, the upstream Hubble filter scopes flows to

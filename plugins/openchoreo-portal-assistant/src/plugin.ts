@@ -12,9 +12,9 @@ import {
 } from './api/PortalAssistantApi';
 
 /**
- * openchoreo-portal-assistant — the OpenChoreo Portal Assistant for Backstage.
+ * openchoreo-portal-assistant — the OpenRiti Portal Assistant for Backstage.
  *
- * This is an internal-only plugin: it's deployed as part of the OpenChoreo
+ * This is an internal-only plugin: it's deployed as part of the OpenRiti
  * Backstage app and has no third-party consumers. The shell exists so
  * consumers can do ``useApi(portalAssistantApiRef)`` instead of constructing the
  * client by hand.

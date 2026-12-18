@@ -16,7 +16,7 @@ export const createClusterComponentTypeDefinitionAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:clustercomponenttype-definition:create',
-    description: 'Create OpenChoreo ClusterComponentType',
+    description: 'Create OpenRiti ClusterComponentType',
     schema: {
       input: {
         yamlContent: z =>

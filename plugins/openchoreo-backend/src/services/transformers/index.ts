@@ -1,5 +1,5 @@
 /**
- * Transformers for mapping K8s-style OpenChoreo resources to legacy flat response shapes.
+ * Transformers for mapping K8s-style OpenRiti resources to legacy flat response shapes.
  *
  * These pure functions are used by BFF services to map K8s-style API responses,
  * ensuring the frontend receives a consistent flat response shape.

@@ -22,7 +22,7 @@ export type EndpointBackendV1alpha1 = {
 };
 
 /**
- * Backstage catalog Endpoint kind Entity. Represents an OpenChoreo Endpoint:
+ * Backstage catalog Endpoint kind Entity. Represents an OpenRiti Endpoint:
  * a project-scoped route to one or more component workload endpoints,
  * rendered through an (Cluster)EndpointType template.
  *

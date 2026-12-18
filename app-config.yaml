@@ -16,7 +16,7 @@
 enableExperimentalRedirectFlow: true
 
 app:
-  title: OpenChoreo Portal
+  title: OpenRiti Portal
   # Environment variable is injected by Helm chart (see https://github.com/openchoreo/openchoreo install/helm/openchoreo/templates/backstage/deployment.yaml)
   # For local k3d: http://openriti.localhost (set via https://github.com/openchoreo/openchoreo install/dev/openchoreo-values.yaml)
   # For production: external ingress URL (set via https://github.com/openchoreo/openchoreo install/helm/openchoreo/values.yaml backstage.baseUrl)
@@ -99,7 +99,7 @@ app:
     - sub-page:platform-engineer-core/overview
     - sub-page:openchoreo-observability/platform-logs
     # Serve the composable home at `/` and trim built-in home widgets
-    # (Starred Entities is kept; the rest are replaced by OpenChoreo widgets).
+    # (Starred Entities is kept; the rest are replaced by OpenRiti widgets).
     - page:home:
         config:
           path: /
@@ -111,7 +111,7 @@ app:
     - theme:app/light: false
     - theme:app/dark: false
     # Hide upstream /settings tabs we don't want; leaves General +
-    # OpenChoreo's Access Control / Secrets sub-pages.
+    # OpenRiti's Access Control / Secrets sub-pages.
     - sub-page:user-settings/auth-providers: false
     - sub-page:user-settings/feature-flags: false
     - entity-card:catalog/about: false
@@ -150,11 +150,11 @@ app:
     # Scores are on the Scorecards tab, not the Overview tab.
     - entity-card:tech-insights-scorecards/summary: false
     # The `scorecards` tab group isn't in the portal's GROUP_ORDER, so the tab
-    # sorts after the OpenChoreo tabs.
+    # sorts after the OpenRiti tabs.
     - entity-content:tech-insights-scorecards:
         config:
           group: scorecards
-          # The plugin's default kinds plus the OpenChoreo kinds that
+          # The plugin's default kinds plus the OpenRiti kinds that
           # collectors report facts for.
           filter:
             kind:
@@ -170,7 +170,7 @@ app:
                 - ReleaseLine
 
 organization:
-  name: OpenChoreo
+  name: OpenRiti
 
 backend:
   # Used for enabling authentication, secret is shared by all backend plugins
@@ -278,7 +278,7 @@ auth:
   # see https://backstage.io/docs/auth/ to learn about auth providers
   environment: development
   providers:
-    # OpenChoreo Auth - Works with any OAuth2/OIDC-compliant identity provider
+    # OpenRiti Auth - Works with any OAuth2/OIDC-compliant identity provider
     # Environment variables are injected by Helm chart (see https://github.com/openchoreo/openchoreo install/helm/openchoreo/templates/backstage/deployment.yaml)
     #
     # Configuration modes:
@@ -328,7 +328,7 @@ openriti:
     scope: ${OPENRITI_AUTH_SCOPE} # Optional: space-separated scopes (e.g. 'api://client-id/.default openid')
 
   # Default owner for built-in Backstage entity kinds (Domain, System, Component, API)
-  # Required by Backstage schema validation. Custom OpenChoreo kinds don't use owner.
+  # Required by Backstage schema validation. Custom OpenRiti kinds don't use owner.
   defaultOwner: 'openchoreo-users'
 
   # portal-template:strip-start
@@ -366,7 +366,7 @@ openriti:
   #     - { widget: OpenChoreoQuickActions, width: 6 }
   #     - { widget: OpenChoreoRecentDeployments, width: 12 }
 
-  # Feature flags for enabling/disabling OpenChoreo functionality
+  # Feature flags for enabling/disabling OpenRiti functionality
   # These can be controlled via Helm values: backstage.features.*
   # Environment variables: OPENRITI_FEATURES_WORKFLOWS_ENABLED, OPENRITI_FEATURES_OBSERVABILITY_ENABLED, OPENRITI_FEATURES_AUTH_ENABLED, OPENRITI_FEATURES_AUTHZ_ENABLED, OPENRITI_FEATURES_SECRET_MANAGEMENT_ENABLED, OPENRITI_FEATURES_DELIVERY_INSIGHTS_ENABLED, OPENRITI_FEATURES_COST_INSIGHTS_ENABLED
   features:
@@ -392,7 +392,7 @@ openriti:
     # When disabled, hides the Secrets settings tab and disables secret APIs
     secretManagement:
       enabled: ${OPENRITI_FEATURES_SECRET_MANAGEMENT_ENABLED}
-    # OpenChoreo Assistant chat agent (FAB, drawer, contextual launchers)
+    # OpenRiti Assistant chat agent (FAB, drawer, contextual launchers)
     # Opt-in: defaults to false. Requires the portal-assistant service and an
     # LLM API key Secret to be deployed. When disabled, hides the chat tab,
     # FailedBuildSnackbar, and the build / logs / component-create launchers.
@@ -411,7 +411,7 @@ openriti:
       enabled: ${OPENRITI_FEATURES_COST_INSIGHTS_ENABLED}
 
   # Component Type Mappings (optional - defaults provided)
-  # Maps OpenChoreo component types to Backstage page variants
+  # Maps OpenRiti component types to Backstage page variants
   # Custom mappings are evaluated before defaults
   # componentTypes:
   #   mappings:
@@ -541,7 +541,7 @@ catalog:
 kubernetes:
   # see https://backstage.io/docs/features/kubernetes/configuration for kubernetes configuration options
 
-# Event-driven catalog sync — accepts webhook POSTs from the OpenChoreo CRD event-forwarder
+# Event-driven catalog sync — accepts webhook POSTs from the OpenRiti CRD event-forwarder
 events:
   http:
     topics:
@@ -615,13 +615,13 @@ techInsights:
   # tech-insights-backend-module-dynamic-checks and managed on the
   # Scorecards page.
   dynamicChecks:
-    # Adds OpenChoreo's starter checks, published, once per database. Edits,
+    # Adds OpenRiti's starter checks, published, once per database. Edits,
     # unpublishing and deletion made afterwards are kept.
     openchoreoStarterChecks: true
   scorecards:
     # The Tech Insights backend, fact collectors and checks, and the
     # Scorecards page, sidebar item and entity tab. The plugin is on when this
-    # is unset, so the default keeps OpenChoreo opt-in.
+    # is unset, so the default keeps OpenRiti opt-in.
     # Environment variable: OPENRITI_FEATURES_SCORECARDS_ENABLED
     enabled: ${OPENRITI_FEATURES_SCORECARDS_ENABLED:-false}
     kindLabels:

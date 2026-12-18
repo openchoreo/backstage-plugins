@@ -1,7 +1,7 @@
 {
   "name": "@openchoreo/backstage-plugin-openchoreo-ci-backend",
   "version": "1.4.0-m.3",
-  "description": "Backstage backend plugin powering the OpenChoreo CI tab: workflow runs, run details, and build triggering.",
+  "description": "Backstage backend plugin powering the OpenRiti CI tab: workflow runs, run details, and build triggering.",
   "license": "Apache-2.0",
   "main": "src/index.ts",
   "types": "src/index.ts",

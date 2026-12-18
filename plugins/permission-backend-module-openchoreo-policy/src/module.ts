@@ -13,7 +13,7 @@ import { AuthzProfileService, AuthzProfileCache } from './services';
 import { createRouter } from './router';
 
 /**
- * Simple allow-all policy for when OpenChoreo authz is disabled.
+ * Simple allow-all policy for when OpenRiti authz is disabled.
  */
 class AllowAllPolicy implements PermissionPolicy {
   async handle(): Promise<PolicyDecision> {
@@ -22,11 +22,11 @@ class AllowAllPolicy implements PermissionPolicy {
 }
 
 /**
- * OpenChoreo permission policy backend module.
+ * OpenRiti permission policy backend module.
  *
- * This module integrates the OpenChoreo authorization system with Backstage's
+ * This module integrates the OpenRiti authorization system with Backstage's
  * permission framework. When installed, it replaces the default permission policy
- * with one that queries the OpenChoreo /authz/profile API for authorization decisions.
+ * with one that queries the OpenRiti /authz/profile API for authorization decisions.
  *
  * @example
  * ```typescript

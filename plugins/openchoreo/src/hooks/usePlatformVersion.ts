@@ -12,7 +12,7 @@ interface UsePlatformVersionResult {
 }
 
 /**
- * Fetches the deployed OpenChoreo platform version. The version is immutable
+ * Fetches the deployed OpenRiti platform version. The version is immutable
  * for the lifetime of a deployment, so the result is cached for the session.
  */
 export function usePlatformVersion(): UsePlatformVersionResult {

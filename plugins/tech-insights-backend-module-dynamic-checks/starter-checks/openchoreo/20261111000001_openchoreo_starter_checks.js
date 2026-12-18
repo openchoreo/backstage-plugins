@@ -1,6 +1,6 @@
 // @ts-check
 
-// Starter checks for an OpenChoreo portal. Each is inserted once, published,
+// Starter checks for an OpenRiti portal. Each is inserted once, published,
 // and never updated again, so platform engineers can edit, unpublish or
 // delete them. The data is written out here rather than imported, so this
 // file seeds the same checks however the code around it changes.

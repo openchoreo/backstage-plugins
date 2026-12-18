@@ -1,7 +1,7 @@
 export interface Config {
   openriti?: {
     /**
-     * Base URL for the OpenChoreo API.
+     * Base URL for the OpenRiti API.
      * @visibility backend
      */
     baseUrl?: string;
@@ -12,7 +12,7 @@ export interface Config {
        */
       authz?: {
         /**
-         * Enable the OpenChoreo authorization/permission policy.
+         * Enable the OpenRiti authorization/permission policy.
          * When false, the permission policy module will not be activated.
          * @default true
          * @visibility backend

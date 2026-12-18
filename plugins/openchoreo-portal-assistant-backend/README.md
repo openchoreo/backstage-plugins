@@ -2,7 +2,7 @@
 
 Node-side companion to the `openchoreo-portal-assistant` frontend plugin. Mounts at
 `/api/openchoreo-portal-assistant-backend` on the Backstage backend and forwards
-requests to the portal-assistant service in the OpenChoreo control plane.
+requests to the portal-assistant service in the OpenRiti control plane.
 
 ## What this plugin does
 

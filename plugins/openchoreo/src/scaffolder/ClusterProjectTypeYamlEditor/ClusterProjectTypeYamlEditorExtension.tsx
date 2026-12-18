@@ -121,7 +121,7 @@ export const ClusterProjectTypeYamlEditorExtension = ({
           . For available fields and configuration options, see the{' '}
           <a
             className={classes.helpLink}
-            href="https://openchoreo.dev/docs/reference/api/platform/clusterprojecttype/"
+            href="https://openriti.dev/docs/reference/api/platform/clusterprojecttype/"
             target="_blank"
             rel="noopener noreferrer"
           >

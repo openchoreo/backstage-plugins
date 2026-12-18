@@ -119,7 +119,7 @@ function AboutCardSubheader() {
 }
 
 /**
- * Custom about card content for OpenChoreo entities.
+ * Custom about card content for OpenRiti entities.
  * Renames "Domain" → "Namespace" and "System" → "Project" labels.
  */
 function OpenChoreoAboutContent({ entity }: { entity: Entity }) {
@@ -320,7 +320,7 @@ interface OpenChoreoAboutCardProps {
 }
 
 /**
- * Custom about card for OpenChoreo-governed entity kinds.
+ * Custom about card for OpenRiti-governed entity kinds.
  *
  * Differences from the upstream EntityAboutCard:
  * - Edit icon links to the /definition tab and is gated by resource update permission

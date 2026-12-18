@@ -67,7 +67,7 @@ jest.mock('@openchoreo/backstage-plugin-react', () => {
     jest.requireActual(
       '@openchoreo/backstage-plugin-react/src/hooks/useOpenChoreoQuery',
     );
-  // Same reasoning for the OpenChoreo-scoped fetch API ref the hooks now use.
+  // Same reasoning for the OpenRiti-scoped fetch API ref the hooks now use.
   const { openChoreoFetchApiRef } =
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     jest.requireActual(

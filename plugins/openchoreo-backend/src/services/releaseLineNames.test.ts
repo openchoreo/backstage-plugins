@@ -1,4 +1,4 @@
-// Copyright 2026 The OpenChoreo Authors
+// Copyright 2026 The OpenRiti Authors
 // SPDX-License-Identifier: Apache-2.0
 
 import { componentLineName, scopedName } from './releaseLineNames';
@@ -9,7 +9,7 @@ describe('componentLineName', () => {
     expect(componentLineName('hello', '')).toBe('hello');
   });
 
-  // Names computed by OpenChoreo's releaseline.ComponentLineName.
+  // Names computed by OpenRiti's releaseline.ComponentLineName.
   it.each([
     ['hello', 'next', 'hello-next-4833a175'],
     ['api-service', 'next', 'api-service-next-89391e40'],

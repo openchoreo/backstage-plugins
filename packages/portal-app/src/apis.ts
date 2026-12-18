@@ -16,7 +16,7 @@ import {
 import { VisitsWebStorageApi, visitsApiRef } from '@backstage/plugin-home';
 import { UserSettingsStorage } from '@backstage/plugin-user-settings';
 
-// OpenChoreo fetch/permission/auth factories are contributed by
+// OpenRiti fetch/permission/auth factories are contributed by
 // `@openchoreo/backstage-plugin` (base) as ApiBlueprints — no manual
 // registration needed here.
 export const apis: AnyApiFactory[] = [

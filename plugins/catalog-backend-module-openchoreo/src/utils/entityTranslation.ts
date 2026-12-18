@@ -248,11 +248,11 @@ function repositoryAnnotations(
 }
 
 /**
- * Translates an OpenChoreo ModelsComponent to a Backstage Component entity.
+ * Translates an OpenRiti ModelsComponent to a Backstage Component entity.
  * This is a shared utility used by both the scheduled sync (OpenRitiEntityProvider)
  * and immediate insertion (scaffolder action) to ensure consistency.
  *
- * @param component - Component from OpenChoreo API
+ * @param component - Component from OpenRiti API
  * @param namespaceName - Namespace name
  * @param projectName - Project name
  * @param config - Translation configuration
@@ -344,7 +344,7 @@ export interface ProjectEntityTranslationConfig
 }
 
 /**
- * Translates an OpenChoreo Project to a Backstage System entity.
+ * Translates an OpenRiti Project to a Backstage System entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateProjectToEntity(
@@ -424,7 +424,7 @@ export function translateProjectToEntity(
 }
 
 /**
- * Translates an OpenChoreo Environment to a Backstage Environment entity.
+ * Translates an OpenRiti Environment to a Backstage Environment entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateEnvironmentToEntity(
@@ -527,7 +527,7 @@ export function translateEnvironmentToEntity(
 }
 
 /**
- * Translates an OpenChoreo ObservabilityAlertsNotificationChannel to a
+ * Translates an OpenRiti ObservabilityAlertsNotificationChannel to a
  * Backstage ObservabilityAlertsNotificationChannel entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
@@ -583,7 +583,7 @@ export function translateNotificationChannelToEntity(
 }
 
 /**
- * Translates an OpenChoreo ComponentType to a Backstage ComponentType entity.
+ * Translates an OpenRiti ComponentType to a Backstage ComponentType entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateComponentTypeToEntity(
@@ -640,7 +640,7 @@ export function translateComponentTypeToEntity(
 }
 
 /**
- * Translates an OpenChoreo Workflow to a Backstage Workflow entity.
+ * Translates an OpenRiti Workflow to a Backstage Workflow entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateWorkflowToEntity(
@@ -705,7 +705,7 @@ export function translateWorkflowToEntity(
 }
 
 /**
- * Translates an OpenChoreo Trait to a Backstage TraitType entity.
+ * Translates an OpenRiti Trait to a Backstage TraitType entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateTraitToEntity(
@@ -748,7 +748,7 @@ export function translateTraitToEntity(
 }
 
 /**
- * Translates an OpenChoreo ResourceType to a Backstage ResourceType entity.
+ * Translates an OpenRiti ResourceType to a Backstage ResourceType entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateResourceTypeToEntity(
@@ -803,7 +803,7 @@ export interface ResourceEntityTranslationConfig
 }
 
 /**
- * Translates an OpenChoreo Resource to a Backstage Resource entity.
+ * Translates an OpenRiti Resource to a Backstage Resource entity.
  *
  * Resources are developer-facing managed-infrastructure dependencies
  * (databases, queues, caches, ...) that reference a (Cluster)ResourceType
@@ -884,7 +884,7 @@ export interface ReleaseLineEntityTranslationConfig
 }
 
 /**
- * Translates an OpenChoreo ReleaseLine to a Backstage ReleaseLine entity.
+ * Translates an OpenRiti ReleaseLine to a Backstage ReleaseLine entity.
  * The entity carries its component's project and component annotations, so
  * the line inherits the component's catalog permissions.
  */
@@ -989,7 +989,7 @@ export interface NamespaceEntityTranslationConfig
 }
 
 /**
- * Translates an OpenChoreo Namespace to a Backstage Domain entity.
+ * Translates an OpenRiti Namespace to a Backstage Domain entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateNamespaceToDomainEntity(
@@ -1032,7 +1032,7 @@ export function translateNamespaceToDomainEntity(
 }
 
 /**
- * Translates an OpenChoreo ClusterComponentType to a Backstage ClusterComponentType entity.
+ * Translates an OpenRiti ClusterComponentType to a Backstage ClusterComponentType entity.
  * Cluster-scoped: no namespace param, entity namespace is 'openriti-cluster', no domain.
  */
 export function translateClusterComponentTypeToEntity(
@@ -1086,7 +1086,7 @@ export function translateClusterComponentTypeToEntity(
 }
 
 /**
- * Translates an OpenChoreo ClusterResourceType to a Backstage ClusterResourceType entity.
+ * Translates an OpenRiti ClusterResourceType to a Backstage ClusterResourceType entity.
  * Cluster-scoped: no namespace param, entity namespace is 'openriti-cluster', no domain.
  */
 export function translateClusterResourceTypeToEntity(
@@ -1129,7 +1129,7 @@ export function translateClusterResourceTypeToEntity(
 }
 
 /**
- * Translates an OpenChoreo ProjectType to a Backstage ProjectType entity.
+ * Translates an OpenRiti ProjectType to a Backstage ProjectType entity.
  * Namespaced platform-engineer template; emits partOf Domain via spec.domain
  * (handled by ProjectTypeEntityProcessor), mirroring ResourceType.
  */
@@ -1173,7 +1173,7 @@ export function translateProjectTypeToEntity(
 }
 
 /**
- * Translates an OpenChoreo ClusterProjectType to a Backstage ClusterProjectType
+ * Translates an OpenRiti ClusterProjectType to a Backstage ClusterProjectType
  * entity. Cluster-scoped: no namespace param, entity namespace is
  * 'openriti-cluster', no domain.
  */
@@ -1213,7 +1213,7 @@ export function translateClusterProjectTypeToEntity(
 }
 
 /**
- * Translates an OpenChoreo ClusterTrait to a Backstage ClusterTraitType entity.
+ * Translates an OpenRiti ClusterTrait to a Backstage ClusterTraitType entity.
  * Cluster-scoped: no namespace param, entity namespace is 'openriti-cluster', no domain.
  */
 export function translateClusterTraitToEntity(
@@ -1252,7 +1252,7 @@ export function translateClusterTraitToEntity(
 }
 
 /**
- * Translates an OpenChoreo DeploymentPipeline to a Backstage DeploymentPipeline entity.
+ * Translates an OpenRiti DeploymentPipeline to a Backstage DeploymentPipeline entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateDeploymentPipelineToEntity(
@@ -1312,7 +1312,7 @@ export function translateDeploymentPipelineToEntity(
 }
 
 /**
- * Translates an OpenChoreo ClusterWorkflow to a Backstage ClusterWorkflow entity.
+ * Translates an OpenRiti ClusterWorkflow to a Backstage ClusterWorkflow entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateClusterWorkflowToEntity(
@@ -1377,7 +1377,7 @@ export function translateClusterWorkflowToEntity(
 // ───────────────────────────────────────────────────────────────────────
 // New-API adapter functions
 //
-// These take an OpenChoreo CR (the "new" API shape) and return a Backstage
+// These take an OpenRiti CR (the "new" API shape) and return a Backstage
 // Entity. They wrap the lower-level translateXxxToEntity functions above
 // and own the small amount of shape-adapting needed (converting CR
 // fields to the legacy-shaped translator inputs). Both the periodic
@@ -2411,7 +2411,7 @@ export function translateNewClusterWorkflowPlaneToEntity(
 // ---------------------------------------------------------------------------
 
 /**
- * Translates an OpenChoreo EndpointType to a Backstage EndpointType entity.
+ * Translates an OpenRiti EndpointType to a Backstage EndpointType entity.
  * Namespaced platform-engineer template; emits partOf Domain via
  * spec.domain (handled by EndpointTypeEntityProcessor), mirroring
  * ResourceType.
@@ -2458,7 +2458,7 @@ export function translateEndpointTypeToEntity(
 }
 
 /**
- * Translates an OpenChoreo ClusterEndpointType to a Backstage
+ * Translates an OpenRiti ClusterEndpointType to a Backstage
  * ClusterEndpointType entity in the `openriti-cluster` pseudo-namespace.
  */
 export function translateClusterEndpointTypeToEntity(
@@ -2546,7 +2546,7 @@ export interface EndpointEntityTranslationConfig
 }
 
 /**
- * Translates an OpenChoreo Endpoint to a Backstage Endpoint entity, plus an
+ * Translates an OpenRiti Endpoint to a Backstage Endpoint entity, plus an
  * API entity carrying its schema when the Endpoint declares one. The
  * Endpoint links to that API through `spec.providesApi`; Endpoints without a
  * schema get no API entity.

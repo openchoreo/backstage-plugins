@@ -121,7 +121,7 @@ export const ProjectTypeYamlEditorExtension = ({
           . For available fields and configuration options, see the{' '}
           <a
             className={classes.helpLink}
-            href="https://openchoreo.dev/docs/reference/api/platform/projecttype/"
+            href="https://openriti.dev/docs/reference/api/platform/projecttype/"
             target="_blank"
             rel="noopener noreferrer"
           >

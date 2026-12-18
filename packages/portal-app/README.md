@@ -1,6 +1,6 @@
 # @openchoreo/backstage-portal-app
 
-The OpenChoreo Portal's frontend shell: app assembly, sign-in, navigation,
+The OpenRiti Portal's frontend shell: app assembly, sign-in, navigation,
 custom catalog/entity/scaffolder pages, and scaffolder field extensions.
 
 ## Installing

@@ -12,7 +12,7 @@ import { NoOpTokenService } from './NoOpTokenService';
 import { OPENCHOREO_TOKEN_HEADER, OpenChoreoAuthConfig } from './types';
 
 /**
- * Service for managing OpenChoreo API authentication tokens.
+ * Service for managing OpenRiti API authentication tokens.
  *
  * Supports two token acquisition methods:
  * 1. User tokens - extracted from request headers (for user-initiated requests)
@@ -43,7 +43,7 @@ export interface OpenChoreoTokenService {
    * Uses OAuth2 client credentials grant flow.
    * Tokens are cached and automatically refreshed.
    *
-   * @returns A valid access token for OpenChoreo API
+   * @returns A valid access token for OpenRiti API
    * @throws Error if client credentials are not configured or token acquisition fails
    */
   getServiceToken(): Promise<string>;
@@ -134,7 +134,7 @@ export const openChoreoTokenServiceRef =
   });
 
 /**
- * Reads OpenChoreo auth configuration from Backstage config.
+ * Reads OpenRiti auth configuration from Backstage config.
  * Returns undefined if auth is not configured.
  */
 function readOpenChoreoAuthConfig(

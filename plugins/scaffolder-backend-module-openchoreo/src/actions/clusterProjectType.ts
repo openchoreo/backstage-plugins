@@ -16,7 +16,7 @@ export const createClusterProjectTypeDefinitionAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:clusterprojecttype-definition:create',
-    description: 'Create OpenChoreo ClusterProjectType',
+    description: 'Create OpenRiti ClusterProjectType',
     schema: {
       input: {
         yamlContent: z =>

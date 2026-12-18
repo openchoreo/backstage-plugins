@@ -365,7 +365,7 @@ describe('openchoreo-portal-assistant-backend router', () => {
         'mcp-actions-token',
       );
       // The user's own Backstage token never leaves Backstage, and the
-      // OpenChoreo token is forwarded as before.
+      // OpenRiti token is forwarded as before.
       expect(upstreamHeaders['x-backstage-identity']).toBeUndefined();
       expect(upstreamHeaders.authorization).toBe('Bearer openchoreo-jwt');
     });

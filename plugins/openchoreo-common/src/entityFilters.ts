@@ -3,9 +3,9 @@ import { CHOREO_ANNOTATIONS, CHOREO_LABELS } from './constants';
 
 /**
  * True when an entity carries the `openchoreo.io/managed=true` label — the
- * marker every OpenChoreo entity provider stamps onto entities it emits.
+ * marker every OpenRiti entity provider stamps onto entities it emits.
  *
- * Use this as the discriminator whenever an OpenChoreo blueprint's filter
+ * Use this as the discriminator whenever an OpenRiti blueprint's filter
  * targets an entity kind that Backstage adopters may also use (Component,
  * System, Domain, User, Group, API), OR any kind name generic enough that a
  * third-party plugin could contribute an entity of the same kind
@@ -13,11 +13,11 @@ import { CHOREO_ANNOTATIONS, CHOREO_LABELS } from './constants';
  * discovery, our blueprints auto-attach — this label keeps our layouts,
  * tabs, cards, and context-menu items from leaking onto adopter entities.
  *
- * All OpenChoreo entity emitters set this label unconditionally:
+ * All OpenRiti entity emitters set this label unconditionally:
  * - `catalog-backend-module-openchoreo` (`utils/entityTranslation.ts` +
  *   `utils/helpers.ts`) — the primary catalog sync path.
  * - Scaffolder actions do NOT emit Backstage entities directly; they
- *   produce OpenChoreo API resources (`apiVersion: openriti.dev/v1alpha1`)
+ *   produce OpenRiti API resources (`apiVersion: openriti.dev/v1alpha1`)
  *   which flow back through the catalog provider — where the label is
  *   applied. So the label survives the round-trip.
  *
@@ -55,7 +55,7 @@ export function isOpenChoreoManagedOfKind(
 }
 
 /**
- * True for an OpenChoreo Component with release lines besides its implicit
+ * True for an OpenRiti Component with release lines besides its implicit
  * main line. Its overview lists the lines, and its own tabs work on the main line.
  */
 export function hasReleaseLines(entity: Entity): boolean {
@@ -67,7 +67,7 @@ export function hasReleaseLines(entity: Entity): boolean {
   );
 }
 
-/** True for an OpenChoreo ReleaseLine entity. */
+/** True for an OpenRiti ReleaseLine entity. */
 export function isOpenChoreoReleaseLine(entity: Entity): boolean {
   return (
     entity.kind.toLowerCase() === 'releaseline' &&

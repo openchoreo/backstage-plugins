@@ -194,7 +194,7 @@ export const createProjectAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:project:create',
-    description: 'Create OpenChoreo Project',
+    description: 'Create OpenRiti Project',
     schema: {
       input: {
         namespaceName: z =>
@@ -335,7 +335,7 @@ export const createProjectAction = (
 
       // Build the Project spec. `type` (ProjectTypeRef) and `parameters` are
       // populated when the Project is created from a per-ProjectType template;
-      // when omitted the OpenChoreo API defaults `type` to the cluster-scoped
+      // when omitted the OpenRiti API defaults `type` to the cluster-scoped
       // `default` ClusterProjectType, preserving back-compat with callers that
       // don't pass a type (e.g. the legacy create path).
       const spec: Record<string, unknown> = {

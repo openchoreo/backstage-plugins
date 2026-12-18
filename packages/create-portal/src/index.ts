@@ -1,5 +1,5 @@
 /**
- * A CLI that scaffolds a custom OpenChoreo Portal.
+ * A CLI that scaffolds a custom OpenRiti Portal.
  *
  * @packageDocumentation
  */
@@ -15,7 +15,7 @@ const main = (argv: string[]) => {
     .name('create-portal')
     .version(version)
     .description(
-      'Scaffolds a custom OpenChoreo Portal pinned to one portal release',
+      'Scaffolds a custom OpenRiti Portal pinned to one portal release',
     )
     .option(
       '--name <name>',

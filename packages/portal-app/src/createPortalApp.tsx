@@ -14,7 +14,7 @@ export interface PortalAppOptions {
 }
 
 /**
- * Assembles the OpenChoreo Portal frontend app in one call, for a host that
+ * Assembles the OpenRiti Portal frontend app in one call, for a host that
  * would rather not configure anything: `createPortalApp().createRoot()`.
  *
  * This is a convenience over the discovery path, not an alternative

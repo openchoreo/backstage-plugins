@@ -74,7 +74,7 @@ describe('readBrandingConfig', () => {
 });
 
 describe('brandName', () => {
-  it('falls back to OpenChoreo', () => {
+  it('falls back to OpenRiti', () => {
     expect(brandName({})).toBe(DEFAULT_BRAND_NAME);
     expect(brandName({ name: 'Acme' })).toBe('Acme');
   });

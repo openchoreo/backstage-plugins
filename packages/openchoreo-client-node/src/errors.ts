@@ -7,9 +7,9 @@ import {
 } from '@backstage/errors';
 
 /**
- * Extracts a human-readable error message from an OpenChoreo API error response.
+ * Extracts a human-readable error message from an OpenRiti API error response.
  *
- * OpenChoreo error responses typically have the shape:
+ * OpenRiti error responses typically have the shape:
  *   { error: string, code: string }
  * or nested:
  *   { error: { message: string } }

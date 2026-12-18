@@ -3,11 +3,11 @@ kind: Template
 metadata:
   name: create-openriti-componentworkflow
   title: Workflow
-  description: Define a template for running standalone automation tasks in OpenChoreo
+  description: Define a template for running standalone automation tasks in OpenRiti
 spec:
   owner: openchoreo-users
   type: Workflow
-  # Enable user token injection for user-based authorization at OpenChoreo API
+  # Enable user token injection for user-based authorization at OpenRiti API
   EXPERIMENTAL_formDecorators:
     - id: openchoreo:inject-user-token
   parameters:
@@ -58,7 +58,7 @@ spec:
               mask: '(YAML definition provided)'
   steps:
     - id: create-openriti-componentworkflow
-      name: Create OpenChoreo Workflow
+      name: Create OpenRiti Workflow
       action: openchoreo:componentworkflow-definition:create
       input:
         namespaceName: ${{ parameters.namespace_name }}

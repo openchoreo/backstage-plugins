@@ -5,7 +5,7 @@ import {
 } from '@backstage/plugin-events-node';
 
 /**
- * Routes incoming OpenChoreo events to sub-topics based on the resource kind.
+ * Routes incoming OpenRiti events to sub-topics based on the resource kind.
  *
  * Subscribes to the generic `openriti` topic (fed by HTTP POST ingress)
  * and republishes to `openriti.<kind>` sub-topics so that the entity

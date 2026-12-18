@@ -72,7 +72,7 @@ export const ClusterTraitYamlEditorExtension = ({
           and configuration options, see the{' '}
           <a
             className={classes.helpLink}
-            href="https://openchoreo.dev/docs/reference/api/platform/clustertrait/"
+            href="https://openriti.dev/docs/reference/api/platform/clustertrait/"
             target="_blank"
             rel="noopener noreferrer"
           >

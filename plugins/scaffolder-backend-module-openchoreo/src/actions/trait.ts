@@ -16,7 +16,7 @@ export const createTraitDefinitionAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:trait-definition:create',
-    description: 'Create OpenChoreo Trait',
+    description: 'Create OpenRiti Trait',
     schema: {
       input: {
         namespaceName: z =>

@@ -8,7 +8,7 @@ import { createRouter } from './router';
 /**
  * openchoreo-portal-assistant-backend — thin Backstage backend plugin that
  * forwards requests from the Portal Assistant frontend to the external
- * portal-assistant service in the OpenChoreo control plane.
+ * portal-assistant service in the OpenRiti control plane.
  *
  * Why this exists vs. the Backstage `proxy` plugin: see
  * plugins/openchoreo-portal-assistant/README.md for the architectural rationale and
@@ -38,7 +38,7 @@ export const openchoreoPortalAssistantBackendPlugin = createBackendPlugin({
         );
 
         if (!targetUrl) {
-          // Match the disabled-feature ergonomics of the other OpenChoreo
+          // Match the disabled-feature ergonomics of the other OpenRiti
           // backend plugins: log + skip route registration when the
           // upstream isn't configured. Frontend feature flag
           // (OPENRITI_FEATURES_ASSISTANT_ENABLED) should already gate

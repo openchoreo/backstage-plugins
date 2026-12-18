@@ -16,7 +16,7 @@ export const createClusterTraitDefinitionAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:clustertrait-definition:create',
-    description: 'Create OpenChoreo ClusterTrait',
+    description: 'Create OpenRiti ClusterTrait',
     schema: {
       input: {
         yamlContent: z =>

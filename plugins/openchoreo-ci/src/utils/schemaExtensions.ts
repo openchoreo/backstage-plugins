@@ -2,7 +2,7 @@
  * Schema extension keys for git-related workflow fields.
  *
  * These are set to `true` on individual properties in the workflow JSON Schema
- * by the OpenChoreo platform. The walker detects them to map semantic keys
+ * by the OpenRiti platform. The walker detects them to map semantic keys
  * (repoUrl, branch, commit, etc.) to their dot-delimited paths in the schema.
  */
 export const REPOSITORY_EXTENSIONS: Record<string, string> = {

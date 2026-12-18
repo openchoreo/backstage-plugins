@@ -147,7 +147,7 @@ export async function createPortal(opts: OptionValues): Promise<void> {
   };
 
   Task.log();
-  Task.log(`Creating your custom OpenChoreo Portal (release ${version})…`);
+  Task.log(`Creating your custom OpenRiti Portal (release ${version})…`);
   Task.log(`Resolving @openchoreo/* packages from ${registry}`);
 
   try {

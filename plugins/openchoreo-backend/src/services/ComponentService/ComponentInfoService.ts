@@ -29,7 +29,7 @@ export class ComponentInfoService {
   }
 
   /**
-   * Fetches component details from OpenChoreo API.
+   * Fetches component details from OpenRiti API.
    *
    * @param namespaceName - Namespace name
    * @param projectName - Project name
@@ -301,7 +301,7 @@ export class ComponentInfoService {
   }
 
   /**
-   * Patches a component in OpenChoreo API.
+   * Patches a component in OpenRiti API.
    *
    * @param namespaceName - Namespace name
    * @param projectName - Project name
@@ -371,7 +371,7 @@ export class ComponentInfoService {
   }
 
   /**
-   * Deletes a component in OpenChoreo API.
+   * Deletes a component in OpenRiti API.
    *
    * @param namespaceName - Namespace name
    * @param projectName - Project name

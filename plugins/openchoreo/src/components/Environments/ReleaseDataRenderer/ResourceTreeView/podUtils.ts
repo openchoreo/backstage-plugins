@@ -25,7 +25,7 @@ export function getPodContainerNames(
 
 /**
  * True when the rendered resource tree contains at least one Pod node — i.e.
- * the workload pod is OpenChoreo-managed and surfaced in the tree, so the
+ * the workload pod is OpenRiti-managed and surfaced in the tree, so the
  * Terminal can be offered on the Pod node's drawer. When false, the pod is
  * managed elsewhere (another operator) and the fallback path applies.
  *

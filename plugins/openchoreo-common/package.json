@@ -2,7 +2,7 @@
   "name": "@openchoreo/backstage-plugin-common",
   "version": "1.4.0-m.3",
   "license": "Apache-2.0",
-  "description": "Shared types, constants, and utilities used across the OpenChoreo Backstage plugins.",
+  "description": "Shared types, constants, and utilities used across the OpenRiti Backstage plugins.",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "repository": {

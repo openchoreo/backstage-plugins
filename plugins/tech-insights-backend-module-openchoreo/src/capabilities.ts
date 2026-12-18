@@ -1,4 +1,4 @@
-/** One action's entry in an OpenChoreo authz profile. */
+/** One action's entry in an OpenRiti authz profile. */
 export interface ActionCapability {
   allowed?: CapabilityResource[];
   denied?: CapabilityResource[];
@@ -11,7 +11,7 @@ interface CapabilityResource {
 
 /**
  * The profile entries that apply to `action`: its own, and `*`, the single
- * entry a control plane with authorization turned off returns. OpenChoreo
+ * entry a control plane with authorization turned off returns. OpenRiti
  * expands wildcard actions in roles before building the profile, so no
  * other wildcard key appears.
  */
@@ -25,7 +25,7 @@ function entriesFor(
 }
 
 /**
- * Whether a policy path applies to a resource path, the way OpenChoreo
+ * Whether a policy path applies to a resource path, the way OpenRiti
  * matches them: `*`, the path itself, or one of its ancestors.
  */
 function covers(policyPath: string | undefined, resourcePath: string) {
@@ -98,7 +98,7 @@ export function mayGrant(
 }
 
 /**
- * The authz path of a namespace. OpenChoreo authorizes namespace-scoped
+ * The authz path of a namespace. OpenRiti authorizes namespace-scoped
  * resources such as environments against this path, not one per resource.
  */
 export function namespacePath(namespaceName: string): string {
@@ -106,7 +106,7 @@ export function namespacePath(namespaceName: string): string {
 }
 
 /**
- * The authz path of a project. OpenChoreo authorizes Endpoints and their
+ * The authz path of a project. OpenRiti authorizes Endpoints and their
  * release bindings against this path, not one per component.
  */
 export function projectPath(
@@ -117,7 +117,7 @@ export function projectPath(
 }
 
 /**
- * The authz path of a component, as OpenChoreo builds it
+ * The authz path of a component, as OpenRiti builds it
  * (`resourceHierarchyToPath` in internal/authz/casbin/helpers.go).
  */
 export function componentPath(

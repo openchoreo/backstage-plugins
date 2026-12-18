@@ -1,8 +1,8 @@
 /**
- * OpenChoreo permission policy module for Backstage.
+ * OpenRiti permission policy module for Backstage.
  *
- * This module integrates the OpenChoreo authorization system with Backstage's
- * permission framework, allowing enterprises to use OpenChoreo's role-based
+ * This module integrates the OpenRiti authorization system with Backstage's
+ * permission framework, allowing enterprises to use OpenRiti's role-based
  * access control for Backstage permissions.
  *
  * @packageDocumentation

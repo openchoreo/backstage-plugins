@@ -141,7 +141,7 @@ export const CreateReleaseDialog = ({
             error={!!validationError}
             helperText={
               validationError ||
-              'Leave blank to let OpenChoreo generate a name. Lowercase letters, digits, and hyphens only.'
+              'Leave blank to let OpenRiti generate a name. Lowercase letters, digits, and hyphens only.'
             }
             fullWidth
             disabled={submitting}

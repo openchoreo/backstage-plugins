@@ -1,6 +1,6 @@
 // Temporary interface for component resource builder until proper API resource is implemented
 /**
- * Component Resource models for OpenChoreo API /apply endpoint
+ * Component Resource models for OpenRiti API /apply endpoint
  * Represents the structure of a component resource similar to kubectl apply
  * @public
  */

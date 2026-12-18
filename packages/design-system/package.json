@@ -1,7 +1,7 @@
 {
   "name": "@openchoreo/backstage-design-system",
   "version": "1.4.0-m.3",
-  "description": "Shared design system for the OpenChoreo Backstage plugins and portal: theme, design tokens, and UI primitives.",
+  "description": "Shared design system for the OpenRiti Backstage plugins and portal: theme, design tokens, and UI primitives.",
   "license": "Apache-2.0",
   "main": "src/index.ts",
   "types": "src/index.ts",

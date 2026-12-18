@@ -17,7 +17,7 @@ export const createClusterWorkflowDefinitionAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:clusterworkflow-definition:create',
-    description: 'Create OpenChoreo ClusterWorkflow',
+    description: 'Create OpenRiti ClusterWorkflow',
     schema: {
       input: {
         yamlContent: z =>

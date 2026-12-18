@@ -9,8 +9,8 @@ export type PlatformVersion =
   OpenChoreoComponents['schemas']['VersionResponse'];
 
 /**
- * Service for retrieving the deployed OpenChoreo platform version.
- * Calls the OpenChoreo API server's public, unauthenticated `/version`
+ * Service for retrieving the deployed OpenRiti platform version.
+ * Calls the OpenRiti API server's public, unauthenticated `/version`
  * endpoint (served at the API root, outside `/api/v1`).
  */
 export class VersionService {

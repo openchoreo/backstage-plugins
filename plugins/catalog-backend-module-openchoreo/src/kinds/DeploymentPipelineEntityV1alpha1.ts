@@ -39,7 +39,7 @@ export interface PromotionPath {
 
 /**
  * Backstage catalog DeploymentPipeline kind Entity.
- * Represents an OpenChoreo deployment pipeline that defines promotion paths between environments.
+ * Represents an OpenRiti deployment pipeline that defines promotion paths between environments.
  *
  * @public
  */

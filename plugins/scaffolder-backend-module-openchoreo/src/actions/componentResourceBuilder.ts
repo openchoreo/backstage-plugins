@@ -76,7 +76,7 @@ export interface ComponentResourceInput {
 /**
  * Builds a ComponentResource object from scaffolder form input
  *
- * This converts the form data into the structure required by the OpenChoreo API /apply endpoint
+ * This converts the form data into the structure required by the OpenRiti API /apply endpoint
  */
 export function buildComponentResource(
   input: ComponentResourceInput,

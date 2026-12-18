@@ -121,7 +121,7 @@ export const EndpointReleaseDetailsPage = ({
         return { match, nextTree: nextTree ?? EMPTY_TREE };
       }
       // The environment list reads a failed binding list as no bindings, so
-      // "not deployed" may only mean OpenChoreo had an error. Ask for the
+      // "not deployed" may only mean OpenRiti had an error. Ask for the
       // shown binding's tree: only a 404 means it's gone. Otherwise keep the
       // shown environment, so the page and its polling carry on.
       if (shown?.bindingName && namespaceName) {

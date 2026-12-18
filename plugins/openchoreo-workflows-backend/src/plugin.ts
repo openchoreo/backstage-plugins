@@ -7,7 +7,7 @@ import { openChoreoTokenServiceRef } from '@openchoreo/openchoreo-auth';
 import { GenericWorkflowService } from './services/GenericWorkflowService';
 
 /**
- * OpenChoreo Generic Workflows Backend Plugin
+ * OpenRiti Generic Workflows Backend Plugin
  *
  * This plugin provides backend APIs for org-level generic workflows:
  * - Listing workflow templates

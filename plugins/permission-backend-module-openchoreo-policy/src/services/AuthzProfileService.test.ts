@@ -341,7 +341,7 @@ describe('AuthzProfileService', () => {
   });
 
   // The CEL attribute `resource.environment` is matched against the same
-  // encoding the OpenChoreo Go service layer uses
+  // encoding the OpenRiti Go service layer uses
   // (`FormatDualScopedResourceName`). For namespaced resources that is
   // `{namespace}/{name}`; for cluster-scoped resources it is the bare
   // `{name}`. Real-world `AuthzRoleBinding` conditions are authored in

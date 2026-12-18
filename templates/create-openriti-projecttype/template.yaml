@@ -7,7 +7,7 @@ metadata:
 spec:
   owner: openchoreo-users
   type: ProjectType
-  # Enable user token injection for user-based authorization at OpenChoreo API
+  # Enable user token injection for user-based authorization at OpenRiti API
   EXPERIMENTAL_formDecorators:
     - id: openchoreo:inject-user-token
   parameters:
@@ -52,7 +52,7 @@ spec:
               mask: '(YAML definition provided)'
   steps:
     - id: create-openriti-projecttype
-      name: Create OpenChoreo ProjectType
+      name: Create OpenRiti ProjectType
       action: openchoreo:projecttype-definition:create
       input:
         namespaceName: ${{ parameters.namespace_name }}

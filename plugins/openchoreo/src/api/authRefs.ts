@@ -8,8 +8,8 @@ import {
 } from '@backstage/core-plugin-api';
 
 /**
- * API reference for OpenChoreo authentication provider.
- * Works with any OIDC-compliant identity provider configured in OpenChoreo.
+ * API reference for OpenRiti authentication provider.
+ * Works with any OIDC-compliant identity provider configured in OpenRiti.
  * Separated to avoid circular dependencies with form decorators.
  */
 export const openChoreoAuthApiRef: ApiRef<

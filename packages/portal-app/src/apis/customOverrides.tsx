@@ -75,7 +75,7 @@ import { KIND_ICONS } from '../kindIcons';
 
 /**
  * Override `catalog-graph`'s default `api:catalog-graph` to include the
- * custom OpenChoreo relations (deploysTo, hostedOn, instanceOf, routesTo, …). Without
+ * custom OpenRiti relations (deploysTo, hostedOn, instanceOf, routesTo, …). Without
  * this, custom relations don't render in entity Relations cards or the
  * catalog graph.
  */
@@ -138,7 +138,7 @@ export const catalogGraphPluginAlpha =
 /**
  * Factory for the caching `catalogApiRef` implementation (the `api:catalog`
  * override below). Builds the same `CatalogClient` upstream does, then wraps it
- * in `CachingCatalogApi` so catalog reads flow through the shared OpenChoreo
+ * in `CachingCatalogApi` so catalog reads flow through the shared OpenRiti
  * `queryClient`.
  *
  * `getUserRef` resolves the signed-in user's entityRef per call (used only to
@@ -168,7 +168,7 @@ export function createCachingCatalogApi(deps: {
 
 /**
  * Override `catalog`'s default `api:catalog/entity-presentation` to provide
- * kind icons for OpenChoreo-specific entity kinds (Environment, DataPlane,
+ * kind icons for OpenRiti-specific entity kinds (Environment, DataPlane,
  * DeploymentPipeline, etc.) in the catalog graph and entity views.
  *
  * Also overrides `page:catalog` so /catalog renders the host's
@@ -202,7 +202,7 @@ export const catalogPluginAlpha = catalogPluginAlphaBase.withOverrides({
     }),
     // Wrap `api:catalog` with a caching CatalogApi so the catalog list
     // (`useEntityList` → getEntities/queryEntities) and the entity page
-    // (getEntityByRef) read through the shared OpenChoreo `queryClient`.
+    // (getEntityByRef) read through the shared OpenRiti `queryClient`.
     // Without this, Backstage's own catalog hooks re-fetch on every mount and
     // flash a skeleton on revisit; with it, a revisited catalog surface paints
     // instantly from the warm cache and revalidates in the background. Mirrors
@@ -326,13 +326,13 @@ export const techdocsPluginAlpha = techdocsPluginAlphaBase.withOverrides({
 /**
  * Override `scaffolder`'s default `page:scaffolder` (disabled — the legacy
  * `<ScaffolderPage>` mount at `/create` wins) and
- * `api:scaffolder/form-decorators` to inject the user's OpenChoreo token as
+ * `api:scaffolder/form-decorators` to inject the user's OpenRiti token as
  * a secret for user-based authorization in scaffolder actions.
  */
 /**
  * App-scoped extensions:
  * - SignInPage: lazy-loaded DynamicSignInPage that switches between
- *   OpenChoreo OIDC and guest mode based on `openriti.features.auth.enabled`.
+ *   OpenRiti OIDC and guest mode based on `openriti.features.auth.enabled`.
  *   Replaces the legacy `createApp.components.SignInPage` slot.
  * - Translation overrides for catalog-import that previously rode via
  *   `createApp.__experimentalTranslations`. Customizes the header strings to
@@ -381,7 +381,7 @@ export const customAppModule = createFrontendModule({
         }),
     }),
     // Swap the page chrome Backstage wraps routable pages in. Upstream renders a
-    // `@backstage/ui` toolbar; every OpenChoreo page sets `noHeader: true` and
+    // `@backstage/ui` toolbar; every OpenRiti page sets `noHeader: true` and
     // mounts its own MUI `<Page><Header>`, so the two only ever met on the Platform
     // section, whose tabs come from Backstage's sub-page mechanism and therefore
     // get their header from here. `OpenChoreoPageLayout` gives a tabbed page the
@@ -413,7 +413,7 @@ export const searchPluginAlpha = searchPluginAlphaBase.withOverrides({
   ],
 });
 
-// /settings/general → upstream General tab plus OpenChoreo's PlatformAboutCard
+// /settings/general → upstream General tab plus OpenRiti's PlatformAboutCard
 // as a fourth grid card. Access Control / Secrets tabs come from the base
 // plugin's SubPageBlueprints; Auth Providers / Feature Flags are hidden via
 // `app.extensions` in app-config.yaml.
@@ -454,7 +454,7 @@ export const scaffolderPluginAlpha = scaffolderPluginAlphaBase.withOverrides({
           ),
       },
     }),
-    // (The OpenChoreo IDP-token form decorator is now shipped by
+    // (The OpenRiti IDP-token form decorator is now shipped by
     // `@openchoreo/backstage-plugin`'s alpha via `FormDecoratorBlueprint`.
     // Portal-app gets it through the normal plugin channel — no override
     // needed here. See `plugins/openchoreo/src/scaffolder/openChoreoTokenDecorator.ts`.)

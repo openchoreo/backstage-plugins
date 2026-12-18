@@ -1,19 +1,19 @@
 /*
- * OpenChoreo Plugin Configuration Schema
+ * OpenRiti Plugin Configuration Schema
  *
- * This file defines the configuration structure for OpenChoreo plugins.
+ * This file defines the configuration structure for OpenRiti plugins.
  * The visibility annotations control which config values are exposed to frontend.
  */
 export interface Config {
   openriti?: {
     /**
-     * Base URL for the OpenChoreo API
+     * Base URL for the OpenRiti API
      * @visibility backend
      */
     baseUrl?: string;
 
     /**
-     * Optional authentication token for OpenChoreo API
+     * Optional authentication token for OpenRiti API
      * @visibility secret
      */
     token?: string;
@@ -32,7 +32,7 @@ export interface Config {
     namespace?: string;
 
     /**
-     * Feature flags for enabling/disabling OpenChoreo functionality.
+     * Feature flags for enabling/disabling OpenRiti functionality.
      * These flags allow operators to toggle major features without code changes.
      * @deepVisibility frontend
      */

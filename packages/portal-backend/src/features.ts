@@ -7,7 +7,7 @@ import {
 import { portalRootHttpRouterServiceFactory } from './rootHttpRouter';
 
 /**
- * OpenChoreo service factories, registered ahead of every plugin: the catalog
+ * OpenRiti service factories, registered ahead of every plugin: the catalog
  * module and openchoreo-backend depend on these (the AnnotationStore is
  * initialized by the catalog module). Exported for tests — consume
  * {@link portalBackendFeatures} instead.
@@ -37,7 +37,7 @@ export const portalFeatureLoaders = [
   // See https://backstage.io/docs/backend-system/building-backends/migrating#the-auth-plugin
   () => import('@backstage/plugin-auth-backend'),
   // Auth providers - both registered, but each checks config to determine if it should activate
-  // OpenChoreo Auth provider - works with any OIDC-compliant IDP (active when openriti.features.auth.enabled = true)
+  // OpenRiti Auth provider - works with any OIDC-compliant IDP (active when openriti.features.auth.enabled = true)
   () => OpenChoreoAuthModule,
   // Guest provider for development/demo mode (active when openriti.features.auth.enabled = false)
   () => import('@backstage/plugin-auth-backend-module-guest-provider'),
@@ -55,7 +55,7 @@ export const portalFeatureLoaders = [
 
   // permission plugin
   () => import('@backstage/plugin-permission-backend'),
-  // OpenChoreo permission policy - handles openchoreo.* permissions via /authz/profile API
+  // OpenRiti permission policy - handles openchoreo.* permissions via /authz/profile API
   // Falls back to ALLOW for non-OpenChoreo permissions (composable with other policies)
   () =>
     import(
@@ -93,14 +93,14 @@ export const portalFeatureLoaders = [
 ];
 
 /**
- * The OpenChoreo Portal's backend composition as a single feature.
+ * The OpenRiti Portal's backend composition as a single feature.
  *
  * Bundles every backend plugin, module, and service factory the stock portal
  * runs — Backstage core plugins (app, auth, catalog, scaffolder, search,
  * techdocs, permission, events, proxy, user-settings), the Jenkins CI
- * integration, and all OpenChoreo backend plugins and modules — plus
+ * integration, and all OpenRiti backend plugins and modules — plus
  * {@link portalRootHttpRouterServiceFactory}, whose IDP-token middleware the
- * bundled OpenChoreo permission policy depends on (without it, authorization
+ * bundled OpenRiti permission policy depends on (without it, authorization
  * silently fails closed). Add it to a backend with a single
  * `backend.add(portalBackendFeatures)`; additional features can still be
  * added alongside it with further `backend.add(...)` calls.

@@ -94,7 +94,7 @@ const alertRuleTrait = {
 
 type Handler = (params: any) => unknown;
 
-/** OpenChoreo resources for one component with alert rules, bound to dev and prod. */
+/** OpenRiti resources for one component with alert rules, bound to dev and prod. */
 function defaultRoutes(): Record<string, Handler> {
   return {
     [PATHS.component]: () =>

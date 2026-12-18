@@ -61,7 +61,7 @@ const observabilityApi = ApiBlueprint.make({
 
 // Wraps this plugin's own extensions in the TanStack Query provider (see the
 // openchoreo plugin's alpha for the full rationale). Shares the one `queryClient`
-// singleton across all OpenChoreo plugins.
+// singleton across all OpenRiti plugins.
 const queryProvider = PluginWrapperBlueprint.make({
   name: 'query-provider',
   params: defineParams =>

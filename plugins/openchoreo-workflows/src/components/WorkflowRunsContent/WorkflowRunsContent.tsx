@@ -722,7 +722,7 @@ const RunDetailView = ({
  * Supports both namespace-scoped Workflow and cluster-scoped ClusterWorkflow entities.
  *
  * For ClusterWorkflow entities a namespace selector dropdown is shown so the user
- * can choose which OpenChoreo namespace to query for WorkflowRun CRs.
+ * can choose which OpenRiti namespace to query for WorkflowRun CRs.
  */
 export const WorkflowRunsContent = () => {
   const classes = useStyles();

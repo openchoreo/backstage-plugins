@@ -2,7 +2,7 @@ import { rootHttpRouterServiceFactory } from '@backstage/backend-defaults/rootHt
 import { createIdpTokenHeaderMiddleware } from '@openchoreo/openchoreo-auth';
 
 /**
- * Root HTTP router service factory pre-configured with the OpenChoreo IDP
+ * Root HTTP router service factory pre-configured with the OpenRiti IDP
  * token header middleware.
  *
  * The middleware reads the IDP token from the x-openchoreo-token header and

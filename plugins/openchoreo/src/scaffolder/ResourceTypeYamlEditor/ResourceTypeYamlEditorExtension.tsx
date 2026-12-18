@@ -130,7 +130,7 @@ export const ResourceTypeYamlEditorExtension = ({
           options, see the{' '}
           <a
             className={classes.helpLink}
-            href="https://openchoreo.dev/docs/reference/api/platform/resourcetype/"
+            href="https://openriti.dev/docs/reference/api/platform/resourcetype/"
             target="_blank"
             rel="noopener noreferrer"
           >

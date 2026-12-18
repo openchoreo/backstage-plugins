@@ -20,7 +20,7 @@ const defaultFeatures: OpenChoreoFeatures = {
 };
 
 /**
- * Hook to read OpenChoreo feature flags from app configuration.
+ * Hook to read OpenRiti feature flags from app configuration.
  *
  * Features are read from `openriti.features.*` in app-config.yaml.
  * All features default to enabled if not specified.
@@ -145,7 +145,7 @@ export function useSecretManagementEnabled(): boolean {
 }
 
 /*
- * Helper hook to check if the OpenChoreo Assistant is enabled.
+ * Helper hook to check if the OpenRiti Assistant is enabled.
  * Defaults to false (opt-in).
  */
 export function useAssistantEnabled(): boolean {

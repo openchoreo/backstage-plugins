@@ -1,9 +1,9 @@
 /**
- * Utility functions for working with K8s-style OpenChoreo resources.
+ * Utility functions for working with K8s-style OpenRiti resources.
  *
  * These helpers extract fields from resources that follow the
  * `{ metadata: ObjectMeta, spec: ..., status: ... }` pattern used
- * by the new OpenChoreo API.
+ * by the new OpenRiti API.
  *
  * @packageDocumentation
  */

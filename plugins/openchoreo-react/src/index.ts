@@ -1,7 +1,7 @@
 /**
  * @openchoreo/backstage-plugin-react
  *
- * Shared React components, hooks, and utilities for OpenChoreo Backstage plugins
+ * Shared React components, hooks, and utilities for OpenRiti Backstage plugins
  */
 
 // APIs

@@ -18,14 +18,14 @@ function hasCondition(run: WorkflowRun, type: string): boolean {
 }
 
 /**
- * Whether a run has finished, the way the OpenChoreo API decides it. A run
+ * Whether a run has finished, the way the OpenRiti API decides it. A run
  * that never reached its workflow plane or never rendered stays unfinished.
  */
 function isFinished(run: WorkflowRun): boolean {
   return hasCondition(run, 'WorkflowCompleted');
 }
 
-/** A failed condition wins over a succeeded one, as in the OpenChoreo API. */
+/** A failed condition wins over a succeeded one, as in the OpenRiti API. */
 function succeeded(run: WorkflowRun): boolean {
   return (
     hasCondition(run, 'WorkflowSucceeded') &&

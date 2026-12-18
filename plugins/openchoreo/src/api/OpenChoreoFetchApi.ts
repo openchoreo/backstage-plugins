@@ -31,7 +31,7 @@ const DIRECT_MODE_HEADER = 'x-openchoreo-direct';
  *
  * **Normal mode** (default):
  * - Backstage token in Authorization header (for Backstage backend auth)
- * - User's IDP token in x-openchoreo-token header (for OpenChoreo API auth)
+ * - User's IDP token in x-openchoreo-token header (for OpenRiti API auth)
  *
  * **Direct mode** (when x-openchoreo-direct header is set):
  * - IDP token in Authorization header (for direct external API calls)

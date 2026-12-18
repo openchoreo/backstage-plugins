@@ -63,7 +63,7 @@ export interface SkeletonProps {
 }
 
 /**
- * The single, token-driven loading placeholder for the OpenChoreo portal.
+ * The single, token-driven loading placeholder for the OpenRiti portal.
  *
  * Prefer this over raw MUI `Skeleton` / `CircularProgress` for first-load
  * placeholders so shimmer colour and timing stay consistent everywhere. For

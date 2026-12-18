@@ -35,7 +35,7 @@ const DEFAULT_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 /**
  * Resolves observer and RCA agent URLs by traversing the Kubernetes resource
- * reference chain using the OpenChoreo CRUD API.
+ * reference chain using the OpenRiti CRUD API.
  *
  * **Runtime observability** (environment-based):
  *   Environment → DataPlane (or ClusterDataPlane) → ObservabilityPlane → observerURL / rcaAgentURL

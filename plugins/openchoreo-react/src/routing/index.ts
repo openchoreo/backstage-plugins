@@ -1,5 +1,5 @@
 /**
- * Routing utilities for building links to OpenChoreo pages
+ * Routing utilities for building links to OpenRiti pages
  */
 
 // Types

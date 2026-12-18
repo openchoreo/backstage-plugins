@@ -140,7 +140,7 @@ const customProfileTransform = async (
 };
 
 /**
- * OpenChoreo OAuth authenticator
+ * OpenRiti OAuth authenticator
  *
  * Features:
  * - Supports OIDC discovery via metadataUrl OR explicit authorizationUrl/tokenUrl

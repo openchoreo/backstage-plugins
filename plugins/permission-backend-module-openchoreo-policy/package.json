@@ -2,7 +2,7 @@
   "name": "@openchoreo/backstage-plugin-permission-backend-module-openchoreo-policy",
   "version": "1.4.0-m.3",
   "license": "Apache-2.0",
-  "description": "OpenChoreo permission policy module for the Backstage permission backend.",
+  "description": "OpenRiti permission policy module for the Backstage permission backend.",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "publishConfig": {

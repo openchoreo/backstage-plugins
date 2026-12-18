@@ -102,7 +102,7 @@ function getSourceEnvName(ref: unknown): string {
 }
 
 /**
- * Name a new ReleaseBinding of a component gets in an environment, as OpenChoreo
+ * Name a new ReleaseBinding of a component gets in an environment, as OpenRiti
  * names it. Existing bindings are found by owner instead, since bindings created
  * elsewhere may be named otherwise.
  */
@@ -123,7 +123,7 @@ function describeOwner(componentName: string, releaseLine?: string): string {
 
 /**
  * Service for managing and retrieving environment-related information for deployments.
- * This service handles fetching environment details from the OpenChoreo API.
+ * This service handles fetching environment details from the OpenRiti API.
  * All methods require a user token to be passed for authentication.
  */
 export class EnvironmentInfoService implements EnvironmentService {
@@ -808,7 +808,7 @@ export class EnvironmentInfoService implements EnvironmentService {
 
   /**
    * Deletes a ReleaseBinding from an environment (unpromote).
-   * Uses the OpenChoreo API DELETE endpoint to remove the ReleaseBinding resource.
+   * Uses the OpenRiti API DELETE endpoint to remove the ReleaseBinding resource.
    *
    * @param {Object} request - The delete request parameters
    * @param {string} request.componentName - Name of the component
@@ -907,7 +907,7 @@ export class EnvironmentInfoService implements EnvironmentService {
 
   /**
    * Updates a component binding's release state (Active, Suspend, or Undeploy).
-   * Uses the OpenChoreo API client to update the binding and returns updated environment data.
+   * Uses the OpenRiti API client to update the binding and returns updated environment data.
    *
    * @param {Object} request - The update request parameters
    * @param {string} request.componentName - Name of the component
@@ -1155,7 +1155,7 @@ export class EnvironmentInfoService implements EnvironmentService {
    * @param {string} request.projectName - Name of the project containing the component
    * @param {string} request.namespaceName - Name of the namespace
    * @param {string} [request.releaseName] - Optional release name (auto-generated if omitted)
-   * @returns {Promise<any>} Response from the OpenChoreo API
+   * @returns {Promise<any>} Response from the OpenRiti API
    */
   async createComponentRelease(
     request: {

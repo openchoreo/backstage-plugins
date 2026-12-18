@@ -462,7 +462,7 @@ describe('OpenChoreoClient — endpoints', () => {
 });
 
 // A Project entity is catalog kind System: the project name is the entity
-// name and the OpenChoreo namespace is annotated.
+// name and the OpenRiti namespace is annotated.
 const PROJECT_ENTITY = {
   apiVersion: 'backstage.io/v1alpha1',
   kind: 'System',

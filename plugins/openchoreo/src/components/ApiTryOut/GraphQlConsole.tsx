@@ -12,7 +12,7 @@ const useStyles = makeStyles({
     minHeight: 500,
   },
   /**
-   * Bridge GraphiQL's built-in dark theme onto the OpenChoreo dark palette.
+   * Bridge GraphiQL's built-in dark theme onto the OpenRiti dark palette.
    * GraphiQL exposes its colors as HSL-triple CSS custom properties on
    * `.graphiql-container`; overriding them here (only in dark mode) makes the
    * console background and primary accents match our design tokens instead of
@@ -36,7 +36,7 @@ const useStyles = makeStyles({
   },
   /**
    * Light mode: only recolor GraphiQL's primary accent (its stock light primary
-   * is pink) to OpenChoreo's light primary. Background stays GraphiQL's default
+   * is pink) to OpenRiti's light primary. Background stays GraphiQL's default
    * light surface. --color-primary -> primary.main #5568c4; the button keeps
    * GraphiQL's default white glyph, which is legible on this blue.
    */

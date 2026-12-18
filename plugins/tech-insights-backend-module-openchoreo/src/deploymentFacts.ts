@@ -149,7 +149,7 @@ export function parseImage(image: string): {
 
 /**
  * The bindings of `releaseLine`, or of the main line when it's undefined.
- * OpenChoreo leaves a main-line binding's `owner.releaseLine` unset.
+ * OpenRiti leaves a main-line binding's `owner.releaseLine` unset.
  */
 export function lineBindings(
   bindings: ReleaseBinding[],
@@ -219,7 +219,7 @@ export type EnvironmentDeployment = {
  * The entry for one active release binding. A field whose source is unknown
  * is left out rather than guessed:
  *
- * - `isOnLatestRelease` when OpenChoreo records no latest release, which it
+ * - `isOnLatestRelease` when OpenRiti records no latest release, which it
  *   does only for lines that deploy automatically
  * - the image and secret fields when the binding's ComponentRelease
  *   (`release`) couldn't be read, and `imageRegistry` also when the release

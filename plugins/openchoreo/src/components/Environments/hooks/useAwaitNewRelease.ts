@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
- * After a UI-driven auto-deploy save, the OpenChoreo controller takes a
+ * After a UI-driven auto-deploy save, the OpenRiti controller takes a
  * few seconds to observe the workload mutation and update
  * `Component.status.latestRelease.name`. A single post-save refetch
  * races the controller and lands stale; the setup card then sits on the

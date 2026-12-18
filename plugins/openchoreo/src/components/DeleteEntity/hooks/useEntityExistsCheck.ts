@@ -41,7 +41,7 @@ const KIND_DISPLAY_NAMES: Record<string, string> = {
 };
 
 /**
- * Hook to check if an entity exists in OpenChoreo and its deletion status.
+ * Hook to check if an entity exists in OpenRiti and its deletion status.
  * Returns status to determine if entity page should show empty state.
  */
 export function useEntityExistsCheck(entity: Entity): EntityExistsCheckResult {
@@ -71,7 +71,7 @@ export function useEntityExistsCheck(entity: Entity): EntityExistsCheckResult {
               | undefined,
           };
         } else if (entityKind === 'system') {
-          // System in Backstage = Project in OpenChoreo
+          // System in Backstage = Project in OpenRiti
           details = await client.getProjectDetails(entity);
         } else if (isSupportedKind(entityKind)) {
           const apiKind = mapKindToApiKind(entityKind);
@@ -120,7 +120,7 @@ export function useEntityExistsCheck(entity: Entity): EntityExistsCheckResult {
         if (is404) {
           return {
             status: 'not-found',
-            message: `The ${entityTypeLabel} "${entityName}" could not be found in OpenChoreo. It may have been deleted.`,
+            message: `The ${entityTypeLabel} "${entityName}" could not be found in OpenRiti. It may have been deleted.`,
           };
         }
 

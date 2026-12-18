@@ -3,7 +3,7 @@ import { CHOREO_ANNOTATIONS } from '@openchoreo/backstage-plugin-common';
 import { matchesCapability } from './matchesCapability';
 
 /**
- * Helper to build a minimal Entity with OpenChoreo annotations.
+ * Helper to build a minimal Entity with OpenRiti annotations.
  */
 function makeEntity(
   kind: string,

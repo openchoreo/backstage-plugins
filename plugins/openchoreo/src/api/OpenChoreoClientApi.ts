@@ -597,7 +597,7 @@ export interface ComponentSummary {
   displayName?: string;
 }
 
-/** Deployed OpenChoreo platform version info (from the API server's /version) */
+/** Deployed OpenRiti platform version info (from the API server's /version) */
 export interface PlatformVersion {
   name: string;
   version: string;
@@ -698,11 +698,11 @@ export interface PodLogsResponse {
 }
 
 // ============================================
-// OpenChoreo Client API Interface
+// OpenRiti Client API Interface
 // ============================================
 
 /**
- * OpenChoreo Client API - provides all OpenChoreo backend operations.
+ * OpenRiti Client API - provides all OpenRiti backend operations.
  *
  * Usage:
  * ```typescript
@@ -1320,7 +1320,7 @@ export interface OpenChoreoClientApi {
 
   // === Platform Operations ===
 
-  /** Fetch the deployed OpenChoreo platform version */
+  /** Fetch the deployed OpenRiti platform version */
   getPlatformVersion(): Promise<PlatformVersion>;
 
   // === Hierarchy Data Operations ===
@@ -1566,7 +1566,7 @@ export interface OpenChoreoClientApi {
 // ============================================
 
 /**
- * ApiRef for the OpenChoreo client.
+ * ApiRef for the OpenRiti client.
  *
  * Usage:
  * ```typescript

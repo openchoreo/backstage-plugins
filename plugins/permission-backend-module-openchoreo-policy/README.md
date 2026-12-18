@@ -1,17 +1,17 @@
 # @openchoreo/backstage-plugin-permission-backend-module-openchoreo-policy
 
 Backstage permission backend module that delegates authorization decisions to
-[OpenChoreo](https://openchoreo.dev).
+[OpenRiti](https://openriti.dev).
 
 Instead of maintaining a second permission model inside Backstage, the portal asks
-OpenChoreo's role-based access control what the signed-in user may do, so the roles
+OpenRiti's role-based access control what the signed-in user may do, so the roles
 your platform already defines govern what the portal shows and allows.
 
-![Role-based access control](https://openchoreo.dev/img/explore/backstage-powered-developer-portal/role-based-access-control.png)
+![Role-based access control](https://openriti.dev/img/explore/backstage-powered-developer-portal/role-based-access-control.png)
 
-This module is part of the OpenChoreo **Core** install. Its behavior is gated on the
+This module is part of the OpenRiti **Core** install. Its behavior is gated on the
 `openriti.features.authz.enabled` flag, which defaults to `true` and must match how
-your OpenChoreo cluster is deployed. A mismatch fails in both directions: enabled here
+your OpenRiti cluster is deployed. A mismatch fails in both directions: enabled here
 but not in the cluster makes tabs render "No permissions", while
 `openriti.features.authz.enabled: false` — or an `app-config.yaml` with no
 `openchoreo` block at all — installs an **allow-all** policy that authorizes every
@@ -34,8 +34,8 @@ backend.add(
 
 ## Documentation
 
-- [Permission policy](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/permission-policy/)
-- [Installing into an existing Backstage app](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/)
+- [Permission policy](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/permission-policy/)
+- [Installing into an existing Backstage app](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/)
 
 ## License
 

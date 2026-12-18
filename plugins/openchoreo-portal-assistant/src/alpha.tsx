@@ -45,7 +45,7 @@ const portalAssistantService = ApiBlueprint.make({
       deps: {
         discoveryApi: discoveryApiRef,
         // The agent is reached in direct mode, so this must be the
-        // OpenChoreo-scoped fetch API that carries the IDP token.
+        // OpenRiti-scoped fetch API that carries the IDP token.
         fetchApi: openChoreoFetchApiRef,
         // The user's Backstage token, for the forwarder to act on their
         // behalf (see PortalAssistantClient.streamChat).
@@ -56,7 +56,7 @@ const portalAssistantService = ApiBlueprint.make({
     }),
 });
 
-// Fills the `portalAssistantIntegrationApiRef` slots the OpenChoreo plugins
+// Fills the `portalAssistantIntegrationApiRef` slots the OpenRiti plugins
 // expose: the failed-build notifier (Overview/Build tabs) and the deploy-panel
 // "Investigate with AI" action. `AppWrapper` is unset — the drawer provider is
 // already mounted via `assistantDrawerWrapper` above.

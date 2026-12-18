@@ -1,5 +1,5 @@
 /**
- * Pagination utilities for the new cursor-based OpenChoreo API.
+ * Pagination utilities for the new cursor-based OpenRiti API.
  *
  * @packageDocumentation
  */

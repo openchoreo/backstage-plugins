@@ -14,10 +14,10 @@ import { openChoreoAuthenticator } from './oidcAuthenticator';
 import { decodeJwtUnsafe } from './jwtUtils';
 
 /**
- * OpenChoreo authentication backend module for Backstage.
+ * OpenRiti authentication backend module for Backstage.
  *
- * This module provides OAuth authentication for OpenChoreo.
- * It works with any OAuth2/OIDC-compliant identity provider configured in OpenChoreo.
+ * This module provides OAuth authentication for OpenRiti.
+ * It works with any OAuth2/OIDC-compliant identity provider configured in OpenRiti.
  *
  * Features:
  * - Uses OAuth2 with explicit authorizationUrl and tokenUrl

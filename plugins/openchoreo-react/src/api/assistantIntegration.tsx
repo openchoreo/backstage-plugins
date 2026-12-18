@@ -5,7 +5,7 @@ import type { ComponentType, ReactNode } from 'react';
  * Scope handed to the host-app-supplied "investigate" slot when a
  * deployment is in a problem state. The deploy panel owns the shape and
  * decides *where* the affordance renders, while the host app injects the
- * actual assistant button — so no OpenChoreo plugin keeps a dependency on
+ * actual assistant button — so no OpenRiti plugin keeps a dependency on
  * an assistant implementation.
  */
 export interface InvestigateScope {
@@ -31,7 +31,7 @@ export type RenderInvestigateAction = (scope: InvestigateScope) => ReactNode;
 
 /**
  * Optional integration slots an AI-assistant feature can fill across the
- * portal shell and the OpenChoreo plugins. This package owns only the
+ * portal shell and the OpenRiti plugins. This package owns only the
  * contract — it has no dependency on any assistant implementation. When no
  * implementation is registered every slot is absent and consumers render
  * exactly nothing in its place.

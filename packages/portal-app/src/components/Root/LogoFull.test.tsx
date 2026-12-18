@@ -23,16 +23,16 @@ function renderWithBranding(element: JSX.Element, branding?: JsonObject) {
 }
 
 describe('LogoFull', () => {
-  it('renders the OpenChoreo mark and wordmark by default', () => {
+  it('renders the OpenRiti mark and wordmark by default', () => {
     const { container } = renderWithBranding(<LogoFull />);
-    expect(screen.getByText('OpenChoreo')).toBeInTheDocument();
+    expect(screen.getByText('OpenRiti')).toBeInTheDocument();
     expect(container.querySelector('svg')).toBeInTheDocument();
   });
 
   it('renders a custom wordmark from app.branding.name', () => {
     renderWithBranding(<LogoFull />, { name: 'Acme Portal' });
     expect(screen.getByText('Acme Portal')).toBeInTheDocument();
-    expect(screen.queryByText('OpenChoreo')).not.toBeInTheDocument();
+    expect(screen.queryByText('OpenRiti')).not.toBeInTheDocument();
   });
 
   it('renders the configured fullLogo image instead of icon + wordmark', () => {
