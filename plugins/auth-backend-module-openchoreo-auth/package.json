@@ -33,6 +33,7 @@
   "dependencies": {
     "@backstage/backend-plugin-api": "^1.12.0",
     "@backstage/catalog-model": "^1.10.3",
+    "@backstage/errors": "^1.4.0",
     "@backstage/plugin-auth-backend-module-oidc-provider": "^0.4.23",
     "@backstage/plugin-auth-node": "^0.7.8",
     "express": "^5.2.1",

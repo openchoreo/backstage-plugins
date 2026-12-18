@@ -1,5 +1,8 @@
 import { createBackendFeatureLoader } from '@backstage/backend-plugin-api';
-import { OpenChoreoAuthModule } from '@openchoreo/backstage-plugin-auth-backend-module-openchoreo-auth';
+import {
+  OpenChoreoAuthModule,
+  OpenChoreoTokenAuthModule,
+} from '@openchoreo/backstage-plugin-auth-backend-module-openchoreo-auth';
 import {
   immediateCatalogServiceFactory,
   annotationStoreFactory,
@@ -39,6 +42,8 @@ export const portalFeatureLoaders = [
   // Auth providers - both registered, but each checks config to determine if it should activate
   // OpenChoreo Auth provider - works with any OIDC-compliant IDP (active when openchoreo.features.auth.enabled = true)
   () => OpenChoreoAuthModule,
+  // OpenChoreo IDP token -> Backstage user token, for MCP clients (active when auth.providers.openchoreo-token is set)
+  () => OpenChoreoTokenAuthModule,
   // Guest provider for development/demo mode (active when openchoreo.features.auth.enabled = false)
   () => import('@backstage/plugin-auth-backend-module-guest-provider'),
   // Github provider

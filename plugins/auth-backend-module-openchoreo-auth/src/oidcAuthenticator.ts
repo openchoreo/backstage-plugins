@@ -80,16 +80,18 @@ function fetchOIDCDiscoverySync(
 }
 
 /**
- * Extracts profile info from a decoded JWT payload
+ * Extracts profile info from a decoded JWT payload. The email is the
+ * Backstage user name: the first non-empty of email, preferred_username,
+ * username and unique_name.
  */
-function extractProfileFromPayload(
+export function extractProfileFromPayload(
   payload: OpenChoreoTokenPayload,
 ): ProfileInfo {
   const email =
-    payload.email ??
-    payload.preferred_username ??
-    payload.username ??
-    payload.unique_name ??
+    payload.email ||
+    payload.preferred_username ||
+    payload.username ||
+    payload.unique_name ||
     undefined;
 
   const displayName =
