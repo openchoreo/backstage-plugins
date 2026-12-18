@@ -52,7 +52,7 @@ function fetchOIDCDiscoverySync(
     if (!response.ok) {
       // eslint-disable-next-line no-console
       console.warn(
-        `[openchoreo-auth] OIDC discovery failed: HTTP ${response.status} from ${metadataUrl}`,
+        `[openriti-auth] OIDC discovery failed: HTTP ${response.status} from ${metadataUrl}`,
       );
       return null;
     }
@@ -62,7 +62,7 @@ function fetchOIDCDiscoverySync(
     if (!config.authorization_endpoint || !config.token_endpoint) {
       // eslint-disable-next-line no-console
       console.warn(
-        '[openchoreo-auth] OIDC discovery response missing required endpoints',
+        '[openriti-auth] OIDC discovery response missing required endpoints',
       );
       return null;
     }
@@ -72,7 +72,7 @@ function fetchOIDCDiscoverySync(
   } catch (error) {
     // eslint-disable-next-line no-console
     console.warn(
-      `[openchoreo-auth] OIDC discovery failed for ${metadataUrl}:`,
+      `[openriti-auth] OIDC discovery failed for ${metadataUrl}:`,
       error,
     );
     return null;
@@ -219,7 +219,7 @@ export const openChoreoAuthenticator = createOAuthAuthenticator({
       ) => {
         // Create a minimal PassportProfile for compatibility
         const passportProfile = {
-          provider: 'openchoreo-auth',
+          provider: 'openriti-auth',
           id: 'temp-id',
           displayName: 'temp-display-name',
         };
@@ -311,7 +311,7 @@ export const openChoreoAuthenticator = createOAuthAuthenticator({
       // Token is still valid, return the same session
       const result: OAuthAuthenticatorResult<any> = {
         fullProfile: {
-          provider: 'openchoreo-auth',
+          provider: 'openriti-auth',
           id: payload.sub,
           displayName: profile.displayName,
           emails: profile.email ? [{ value: profile.email }] : [],

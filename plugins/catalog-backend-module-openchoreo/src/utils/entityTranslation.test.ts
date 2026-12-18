@@ -35,7 +35,7 @@ describe('translateClusterResourceTypeToEntity', () => {
     expect(entity.apiVersion).toBe('backstage.io/v1alpha1');
     expect(entity.kind).toBe('ClusterResourceType');
     expect(entity.metadata.name).toBe('mysql');
-    expect(entity.metadata.namespace).toBe('openchoreo-cluster');
+    expect(entity.metadata.namespace).toBe('openriti-cluster');
     expect(entity.metadata.title).toBe('MySQL');
     expect(entity.metadata.description).toBe('Managed MySQL template');
     expect(entity.metadata.tags).toEqual(
@@ -89,13 +89,13 @@ describe('translateNewClusterResourceTypeToEntity', () => {
   it('unwraps the typed-client shape and delegates to the inner translator', () => {
     const entity = translateNewClusterResourceTypeToEntity(
       {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'ClusterResourceType',
         metadata: {
           name: 'mysql',
           annotations: {
-            'openchoreo.dev/display-name': 'MySQL',
-            'openchoreo.dev/description': 'Managed MySQL template',
+            'openriti.dev/display-name': 'MySQL',
+            'openriti.dev/description': 'Managed MySQL template',
           },
           creationTimestamp: '2026-05-14T10:00:00Z',
         } as any,
@@ -109,7 +109,7 @@ describe('translateNewClusterResourceTypeToEntity', () => {
 
     expect(entity.kind).toBe('ClusterResourceType');
     expect(entity.metadata.name).toBe('mysql');
-    expect(entity.metadata.namespace).toBe('openchoreo-cluster');
+    expect(entity.metadata.namespace).toBe('openriti-cluster');
     expect(entity.metadata.title).toBe('MySQL');
     expect(entity.spec.retainPolicy).toBe('Retain');
     expect(entity.metadata.annotations).toMatchObject({
@@ -127,7 +127,7 @@ describe('translateNewProjectToEntity (project-type linkage)', () => {
   it('stamps project-type / project-type-kind annotations from spec.type', () => {
     const entity = translateNewProjectToEntity(
       {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'Project',
         metadata: { name: 'payments', namespace: 'default-org' } as any,
         spec: {
@@ -149,7 +149,7 @@ describe('translateNewProjectToEntity (project-type linkage)', () => {
   it('defaults the kind annotation to ProjectType when only a name is given', () => {
     const entity = translateNewProjectToEntity(
       {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'Project',
         metadata: { name: 'payments', namespace: 'default-org' } as any,
         spec: { type: { name: 'team-project' } } as any,
@@ -166,7 +166,7 @@ describe('translateNewProjectToEntity (project-type linkage)', () => {
   it('omits the project-type annotations when spec.type is absent', () => {
     const entity = translateNewProjectToEntity(
       {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'Project',
         metadata: { name: 'legacy', namespace: 'default-org' } as any,
         spec: {} as any,
@@ -197,7 +197,7 @@ describe('translateClusterProjectTypeToEntity', () => {
     expect(entity.apiVersion).toBe('backstage.io/v1alpha1');
     expect(entity.kind).toBe('ClusterProjectType');
     expect(entity.metadata.name).toBe('standard-project');
-    expect(entity.metadata.namespace).toBe('openchoreo-cluster');
+    expect(entity.metadata.namespace).toBe('openriti-cluster');
     expect(entity.metadata.title).toBe('Standard Project');
     expect(entity.metadata.description).toBe('Baseline project infra');
     expect(entity.metadata.tags).toEqual(
@@ -242,13 +242,13 @@ describe('translateNewClusterProjectTypeToEntity', () => {
   it('unwraps the typed-client shape and delegates to the inner translator', () => {
     const entity = translateNewClusterProjectTypeToEntity(
       {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'ClusterProjectType',
         metadata: {
           name: 'standard-project',
           annotations: {
-            'openchoreo.dev/display-name': 'Standard Project',
-            'openchoreo.dev/description': 'Baseline project infra',
+            'openriti.dev/display-name': 'Standard Project',
+            'openriti.dev/description': 'Baseline project infra',
           },
           creationTimestamp: '2026-06-14T10:00:00Z',
         } as any,
@@ -261,7 +261,7 @@ describe('translateNewClusterProjectTypeToEntity', () => {
 
     expect(entity.kind).toBe('ClusterProjectType');
     expect(entity.metadata.name).toBe('standard-project');
-    expect(entity.metadata.namespace).toBe('openchoreo-cluster');
+    expect(entity.metadata.namespace).toBe('openriti-cluster');
     expect(entity.metadata.title).toBe('Standard Project');
     expect(entity.metadata.annotations).toMatchObject({
       'backstage.io/managed-by-location': 'provider:openchoreo-provider',
@@ -317,13 +317,13 @@ describe('translateNewProjectTypeToEntity', () => {
   it('unwraps the typed-client shape and delegates to the inner translator', () => {
     const entity = translateNewProjectTypeToEntity(
       {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'ProjectType',
         metadata: {
           name: 'standard-project',
           namespace: 'default-org',
           annotations: {
-            'openchoreo.dev/display-name': 'Standard Project',
+            'openriti.dev/display-name': 'Standard Project',
           },
           creationTimestamp: '2026-06-14T10:00:00Z',
         } as any,
@@ -425,14 +425,14 @@ describe('translateNewResourceTypeToEntity', () => {
   it('unwraps the typed-client shape and delegates to the inner translator', () => {
     const entity = translateNewResourceTypeToEntity(
       {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'ResourceType',
         metadata: {
           name: 'mysql',
           namespace: 'analytics',
           annotations: {
-            'openchoreo.dev/display-name': 'MySQL',
-            'openchoreo.dev/description': 'Managed MySQL template',
+            'openriti.dev/display-name': 'MySQL',
+            'openriti.dev/description': 'Managed MySQL template',
           },
           creationTimestamp: '2026-05-14T10:00:00Z',
         } as any,
@@ -573,7 +573,7 @@ describe('translateNewNotificationChannelToEntity', () => {
           name: 'dev-webhook',
           namespace: 'analytics',
           annotations: {
-            'openchoreo.dev/display-name': 'Dev Webhook',
+            'openriti.dev/display-name': 'Dev Webhook',
           },
           creationTimestamp: '2026-05-14T10:00:00Z',
         } as any,
@@ -789,15 +789,15 @@ describe('translateNewResourceToEntity', () => {
   it('unwraps the typed-client ResourceInstance and delegates to the inner translator', () => {
     const entity = translateNewResourceToEntity(
       {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'Resource',
         metadata: {
           name: 'analytics-db',
           namespace: 'finance',
           uid: 'res-uid-1',
           annotations: {
-            'openchoreo.dev/display-name': 'Analytics DB',
-            'openchoreo.dev/description': 'Primary analytics database',
+            'openriti.dev/display-name': 'Analytics DB',
+            'openriti.dev/description': 'Primary analytics database',
           },
           creationTimestamp: '2026-05-15T10:00:00Z',
         } as any,
@@ -833,7 +833,7 @@ describe('translateNewResourceToEntity', () => {
   it('propagates ClusterResourceType kind from the typed-client spec', () => {
     const entity = translateNewResourceToEntity(
       {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'Resource',
         metadata: {
           name: 'shared-cache',
@@ -859,7 +859,7 @@ describe('translateNewResourceToEntity', () => {
   it('passes spec.parameters from the typed-client spec onto the entity', () => {
     const entity = translateNewResourceToEntity(
       {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'Resource',
         metadata: {
           name: 'analytics-db',
@@ -1014,7 +1014,7 @@ describe('translateNewComponentToEntity — spec.dependsOn', () => {
   it('threads dependsOn refs through to spec.dependsOn', () => {
     const entity = translateNewComponentToEntity(
       {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'Component',
         metadata: { name: 'api', namespace: 'finance' } as any,
         spec: {
@@ -1040,7 +1040,7 @@ describe('translateNewComponentToEntity — spec.dependsOn', () => {
   it('omits spec.dependsOn when no refs are passed', () => {
     const entity = translateNewComponentToEntity(
       {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'Component',
         metadata: { name: 'api', namespace: 'finance' } as any,
         spec: {
@@ -1059,7 +1059,7 @@ describe('translateNewComponentToEntity — spec.dependsOn', () => {
 
   it('marks a component with release lines besides the main line', () => {
     const component = {
-      apiVersion: 'openchoreo.dev/v1alpha1',
+      apiVersion: 'openriti.dev/v1alpha1',
       kind: 'Component',
       metadata: { name: 'hello', namespace: 'default' } as any,
       spec: {
@@ -1091,18 +1091,18 @@ describe('translateNewComponentToEntity — spec.dependsOn', () => {
 });
 
 describe('translateNewReleaseLineToEntity', () => {
-  const ctx = { providerName: 'OpenChoreoEntityProvider' };
+  const ctx = { providerName: 'OpenRitiEntityProvider' };
 
   it('translates a release line under its component', () => {
     const entity = translateNewReleaseLineToEntity(
       {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'ReleaseLine',
         metadata: {
           name: 'next',
           namespace: 'default',
           creationTimestamp: '2026-10-01T00:00:00Z',
-          annotations: { 'openchoreo.dev/description': 'Builds next' },
+          annotations: { 'openriti.dev/description': 'Builds next' },
         } as any,
         spec: {
           owner: { projectName: 'default', componentName: 'hello' },
@@ -1130,7 +1130,7 @@ describe('translateNewReleaseLineToEntity', () => {
         'openchoreo.io/project': 'default',
         'openchoreo.io/component': 'hello',
         'openchoreo.io/release-line': 'next',
-        'backstage.io/managed-by-location': 'provider:OpenChoreoEntityProvider',
+        'backstage.io/managed-by-location': 'provider:OpenRitiEntityProvider',
       }),
     );
     expect(entity.spec).toEqual({

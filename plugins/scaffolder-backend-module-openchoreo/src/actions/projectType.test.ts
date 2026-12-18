@@ -21,8 +21,8 @@ jest.mock('@openchoreo/backstage-plugin-catalog-backend-module', () => ({
       namespace: ns,
       annotations: {
         'backstage.io/managed-by-location': `${cfg.locationKey}:pt`,
-        'openchoreo.dev/display-name': data.displayName ?? '',
-        'openchoreo.dev/description': data.description ?? '',
+        'openriti.dev/display-name': data.displayName ?? '',
+        'openriti.dev/description': data.description ?? '',
       },
     },
     spec: {},
@@ -35,11 +35,11 @@ const buildConfig = (
   const { baseUrl = 'http://test', authzEnabled = false } = overrides;
   return {
     getString: (k: string) => {
-      if (k === 'openchoreo.baseUrl') return baseUrl;
+      if (k === 'openriti.baseUrl') return baseUrl;
       throw new Error(`unexpected getString: ${k}`);
     },
     getOptionalBoolean: (k: string) => {
-      if (k === 'openchoreo.features.auth.enabled') return authzEnabled;
+      if (k === 'openriti.features.auth.enabled') return authzEnabled;
       return undefined;
     },
   } as any;
@@ -47,7 +47,7 @@ const buildConfig = (
 
 const buildYaml = (overrides: Record<string, string> = {}) => {
   const {
-    apiVersion = 'openchoreo.dev/v1alpha1',
+    apiVersion = 'openriti.dev/v1alpha1',
     kind = 'ProjectType',
     name = 'web-service',
     displayName = 'Web Service',
@@ -58,8 +58,8 @@ kind: ${kind}
 metadata:
   name: ${name}
   annotations:
-    openchoreo.dev/display-name: ${displayName}
-    openchoreo.dev/description: ${description}
+    openriti.dev/display-name: ${displayName}
+    openriti.dev/description: ${description}
 spec:
   parameters:
     openAPIV3Schema:

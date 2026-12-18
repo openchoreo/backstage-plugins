@@ -38,7 +38,7 @@ const DIRECT_MODE_HEADER = 'x-openchoreo-direct';
  * - No Backstage token (external APIs don't know about Backstage)
  * - The x-openchoreo-direct signal header is stripped before sending
  *
- * When openchoreo.features.auth.enabled is false (guest mode), the IDP token
+ * When openriti.features.auth.enabled is false (guest mode), the IDP token
  * injection is skipped to avoid triggering OAuth login prompts.
  */
 export class OpenChoreoFetchApi implements FetchApi {
@@ -50,7 +50,7 @@ export class OpenChoreoFetchApi implements FetchApi {
     configApi: ConfigApi,
   ) {
     this.authEnabled =
-      configApi.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+      configApi.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
     // Bind fetch method to preserve 'this' context when used as callback
     this.fetch = this.fetch.bind(this);

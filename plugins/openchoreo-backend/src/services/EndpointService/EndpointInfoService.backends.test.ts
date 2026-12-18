@@ -29,7 +29,7 @@ function endpointWith(backendRefs: ReturnType<typeof backend>[]) {
     metadata: {
       name: 'orders-api',
       resourceVersion: '7',
-      labels: { 'openchoreo.dev/project': 'store' },
+      labels: { 'openriti.dev/project': 'store' },
     },
     spec: {
       owner: { projectName: 'store', componentName: 'orders' },

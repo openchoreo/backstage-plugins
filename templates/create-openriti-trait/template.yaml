@@ -1,7 +1,7 @@
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
-  name: create-openchoreo-trait
+  name: create-openriti-trait
   title: Trait
   description: Define a reusable trait template to add cross-cutting capabilities like storage or observability to components.
 spec:
@@ -51,7 +51,7 @@ spec:
             review:
               mask: '(YAML definition provided)'
   steps:
-    - id: create-openchoreo-trait
+    - id: create-openriti-trait
       name: Create OpenChoreo Trait
       action: openchoreo:trait-definition:create
       input:
@@ -61,4 +61,4 @@ spec:
     links:
       - title: View Trait
         icon: catalog
-        entityRef: ${{ steps['create-openchoreo-trait'].output.entityRef }}
+        entityRef: ${{ steps['create-openriti-trait'].output.entityRef }}

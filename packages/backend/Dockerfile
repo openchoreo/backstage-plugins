@@ -114,7 +114,7 @@ COPY --chown=1000:1000 templates/          ./templates
 COPY --chown=1000:1000 catalog-entities/   ./catalog-entities
 
 # workaround for Helm chart having ["node","packages/backend"] as args
-# see https://github.com/openchoreo/openchoreo/blob/main/install/helm/openchoreo-control-plane/templates/backstage/deployment.yaml#L56-L62
+# see https://github.com/openchoreo/openchoreo/blob/main/install/helm/openriti-control-plane/templates/backstage/deployment.yaml#L56-L62
 ENV PATH="/nodejs/bin:$PATH" \
     NODE_ENV="production" \
     NODE_OPTIONS="--no-node-snapshot"

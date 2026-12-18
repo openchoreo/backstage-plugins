@@ -15,5 +15,5 @@ import {
 export const openChoreoAuthApiRef: ApiRef<
   OAuthApi & ProfileInfoApi & BackstageIdentityApi & SessionApi
 > = createApiRef({
-  id: 'auth.openchoreo-auth',
+  id: 'auth.openriti-auth',
 });

@@ -73,7 +73,7 @@ describe('platformOverviewConstants', () => {
     });
 
     it('CLUSTER_NAMESPACE is the expected value', () => {
-      expect(CLUSTER_NAMESPACE).toBe('openchoreo-cluster');
+      expect(CLUSTER_NAMESPACE).toBe('openriti-cluster');
     });
   });
 

@@ -8,7 +8,7 @@ import { CHOREO_ANNOTATIONS } from '@openchoreo/backstage-plugin-common';
  * Matches the convention used by `RtdToTemplateConverter` /
  * `CtdToTemplateConverter`.
  */
-const CLUSTER_TEMPLATE_NAMESPACE = 'openchoreo-cluster';
+const CLUSTER_TEMPLATE_NAMESPACE = 'openriti-cluster';
 
 /**
  * (Cluster)ProjectType CRD shape consumed by the converter. Covers both
@@ -75,7 +75,7 @@ export class PtdToTemplateConverter {
 
   /**
    * Convert a cluster-scoped ClusterProjectType to a scaffolder Template
-   * entity living in the `openchoreo-cluster` namespace. The developer picks
+   * entity living in the `openriti-cluster` namespace. The developer picks
    * the deployment namespace explicitly (no pre-filled default), since a
    * cluster-scoped type can back Projects in any namespace.
    */

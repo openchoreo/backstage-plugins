@@ -109,7 +109,7 @@ export function endpointYamlTabs(
       typeKey,
       isNew: !original,
       resource: {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'Endpoint',
         metadata: { name: resourceName, namespace: context.namespaceName },
         spec,
@@ -362,7 +362,7 @@ export function newEndpointTemplate(
   const spec: Record<string, unknown> = { ...built.spec, parameters: {} };
   delete spec.autoDeploy;
   return {
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'Endpoint',
     metadata: { name: built.metadata.name, namespace: context.namespaceName },
     spec,

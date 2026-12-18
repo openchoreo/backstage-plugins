@@ -92,7 +92,7 @@ export class DefaultOpenChoreoTokenService implements OpenChoreoTokenService {
     if (!this.clientCredentialsProvider) {
       throw new Error(
         'OpenChoreo client credentials are not configured. ' +
-          'Configure openchoreo.auth.clientId, clientSecret, and tokenUrl in app-config.yaml',
+          'Configure openriti.auth.clientId, clientSecret, and tokenUrl in app-config.yaml',
       );
     }
     return this.clientCredentialsProvider.getToken();
@@ -120,8 +120,7 @@ export const openChoreoTokenServiceRef =
         async factory({ logger, config }) {
           // Check if auth is enabled (defaults to true)
           const authEnabled =
-            config.getOptionalBoolean('openchoreo.features.auth.enabled') ??
-            true;
+            config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
           if (!authEnabled) {
             logger.info('OpenChoreo auth disabled - using no-op token service');
@@ -141,7 +140,7 @@ export const openChoreoTokenServiceRef =
 function readOpenChoreoAuthConfig(
   config: Config,
 ): OpenChoreoAuthConfig | undefined {
-  const openchoreoConfig = config.getOptionalConfig('openchoreo');
+  const openchoreoConfig = config.getOptionalConfig('openriti');
   if (!openchoreoConfig) {
     return undefined;
   }

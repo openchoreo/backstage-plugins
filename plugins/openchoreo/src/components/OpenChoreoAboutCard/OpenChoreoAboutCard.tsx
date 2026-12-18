@@ -235,7 +235,7 @@ function OpenChoreoAboutContent({ entity }: { entity: Entity }) {
               if (typeKind === 'ClusterResourceType') {
                 return (
                   <Link
-                    to={`/catalog/openchoreo-cluster/clusterresourcetype/${typeName}`}
+                    to={`/catalog/openriti-cluster/clusterresourcetype/${typeName}`}
                   >
                     {typeName}
                   </Link>
@@ -270,7 +270,7 @@ function OpenChoreoAboutContent({ entity }: { entity: Entity }) {
                 if (typeKind === 'ClusterProjectType') {
                   return (
                     <Link
-                      to={`/catalog/openchoreo-cluster/clusterprojecttype/${typeName}`}
+                      to={`/catalog/openriti-cluster/clusterprojecttype/${typeName}`}
                     >
                       {typeName}
                     </Link>

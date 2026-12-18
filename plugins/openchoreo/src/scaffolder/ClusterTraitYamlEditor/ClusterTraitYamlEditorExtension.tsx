@@ -10,13 +10,13 @@ function generateInitialYaml(formData: Record<string, unknown>): string {
   const displayName = (formData?.displayName as string) || '';
   const description = (formData?.description as string) || '';
 
-  return `apiVersion: openchoreo.dev/v1alpha1
+  return `apiVersion: openriti.dev/v1alpha1
 kind: ClusterTrait
 metadata:
   name: ${name}
   annotations:
-    openchoreo.dev/display-name: ${JSON.stringify(displayName)}
-    openchoreo.dev/description: ${JSON.stringify(description)}
+    openriti.dev/display-name: ${JSON.stringify(displayName)}
+    openriti.dev/description: ${JSON.stringify(description)}
 spec:
   schema:
     parameters: {}

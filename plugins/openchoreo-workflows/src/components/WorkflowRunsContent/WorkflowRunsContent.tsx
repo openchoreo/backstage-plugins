@@ -267,7 +267,7 @@ const TriggerForm = ({
       ),
     );
     return {
-      apiVersion: 'openchoreo.dev/v1alpha1',
+      apiVersion: 'openriti.dev/v1alpha1',
       kind: 'WorkflowRun',
       metadata: {
         namespace: namespaceName,

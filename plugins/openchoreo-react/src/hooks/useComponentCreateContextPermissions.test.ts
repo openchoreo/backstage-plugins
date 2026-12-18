@@ -265,7 +265,7 @@ describe('useComponentCreateContextPermissions', () => {
 
     const items: ComponentCreateContextItem[] = [
       {
-        key: 'template:openchoreo-cluster/cluster-service',
+        key: 'template:openriti-cluster/cluster-service',
         componentType: { name: 'service', kind: 'ClusterComponentType' },
       },
     ];

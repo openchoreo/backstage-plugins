@@ -89,7 +89,7 @@ export class EnvironmentEntityProcessor implements CatalogProcessor {
         const dataplaneRef = {
           kind: isClusterDataPlane ? 'clusterdataplane' : 'dataplane',
           namespace: isClusterDataPlane
-            ? 'openchoreo-cluster'
+            ? 'openriti-cluster'
             : entity.metadata.namespace || 'default',
           name: entity.spec.dataPlaneRef,
         };

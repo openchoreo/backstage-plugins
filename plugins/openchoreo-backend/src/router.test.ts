@@ -895,7 +895,7 @@ describe('createRouter', () => {
     it('forwards labels to the service when provided', async () => {
       const created = { name: 's1', namespace: 'ns', keys: ['k'] };
       services.secretsService.createSecret.mockResolvedValue(created);
-      const labels = { 'openchoreo.dev/secret-type': 'git-credentials' };
+      const labels = { 'openriti.dev/secret-type': 'git-credentials' };
 
       const response = await request(app)
         .post('/secrets')
@@ -962,7 +962,7 @@ describe('createRouter', () => {
     it('forwards labels to the service when provided', async () => {
       const updated = { name: 's1', namespace: 'ns', keys: ['k'] };
       services.secretsService.updateSecret.mockResolvedValue(updated);
-      const labels = { 'openchoreo.dev/secret-type': 'git-credentials' };
+      const labels = { 'openriti.dev/secret-type': 'git-credentials' };
 
       const response = await request(app)
         .put('/secrets/s1')

@@ -40,7 +40,7 @@ export default createBackendFeatureLoader({
     yield annotationStoreFactory;
   },
 });
-export { OpenChoreoEntityProvider } from './provider/OpenChoreoEntityProvider';
+export { OpenRitiEntityProvider } from './provider/OpenRitiEntityProvider';
 export { ScaffolderEntityProvider } from './provider/ScaffolderEntityProvider';
 export {
   immediateCatalogServiceRef,

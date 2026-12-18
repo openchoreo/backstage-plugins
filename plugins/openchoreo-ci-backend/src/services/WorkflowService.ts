@@ -82,11 +82,11 @@ function transformWorkflowRun(run: any): ModelsBuild {
     projectName: labels[CHOREO_LABELS.WORKFLOW_PROJECT] ?? '',
     namespaceName: run.metadata?.namespace ?? '',
     status,
-    commit: annotations['openchoreo.dev/commit'],
-    image: annotations['openchoreo.dev/image'],
+    commit: annotations['openriti.dev/commit'],
+    image: annotations['openriti.dev/image'],
     createdAt: run.metadata?.creationTimestamp,
-    workloadCr: annotations['openchoreo.dev/workload'],
-    workloadFromSource: annotations['openchoreo.dev/workload-from-source'],
+    workloadCr: annotations['openriti.dev/workload'],
+    workloadFromSource: annotations['openriti.dev/workload-from-source'],
     startedAt: run.status?.startedAt,
     completedAt: run.status?.completedAt,
     workflow: run.spec?.workflow
@@ -748,9 +748,9 @@ export class WorkflowService {
       const items: WorkflowResponse[] = (data?.items || []).map((wf: any) => ({
         name: wf.metadata?.name ?? '',
         displayName:
-          wf.metadata?.annotations?.['openchoreo.dev/display-name'] ??
+          wf.metadata?.annotations?.['openriti.dev/display-name'] ??
           wf.metadata?.name,
-        description: wf.metadata?.annotations?.['openchoreo.dev/description'],
+        description: wf.metadata?.annotations?.['openriti.dev/description'],
         createdAt: wf.metadata?.creationTimestamp,
       }));
 
@@ -916,9 +916,9 @@ export class WorkflowService {
         (wf: any) => ({
           name: wf.metadata?.name ?? '',
           displayName:
-            wf.metadata?.annotations?.['openchoreo.dev/display-name'] ??
+            wf.metadata?.annotations?.['openriti.dev/display-name'] ??
             wf.metadata?.name,
-          description: wf.metadata?.annotations?.['openchoreo.dev/description'],
+          description: wf.metadata?.annotations?.['openriti.dev/description'],
           createdAt: wf.metadata?.creationTimestamp,
         }),
       );

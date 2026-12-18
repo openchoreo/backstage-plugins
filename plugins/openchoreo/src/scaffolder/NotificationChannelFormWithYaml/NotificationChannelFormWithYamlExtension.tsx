@@ -256,7 +256,7 @@ function formToYaml(data: NotificationChannelWorkingData): string {
   }
 
   const template = {
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'ObservabilityAlertsNotificationChannel',
     metadata: {
       name: data.channel_name,

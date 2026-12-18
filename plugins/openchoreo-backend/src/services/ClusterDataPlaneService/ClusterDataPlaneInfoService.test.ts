@@ -20,8 +20,8 @@ const baseMeta = {
   creationTimestamp: '2025-01-06T10:00:00Z',
   labels: {},
   annotations: {
-    'openchoreo.dev/display-name': 'Cluster DP 1',
-    'openchoreo.dev/description': 'A cluster data plane',
+    'openriti.dev/display-name': 'Cluster DP 1',
+    'openriti.dev/description': 'A cluster data plane',
   },
 };
 

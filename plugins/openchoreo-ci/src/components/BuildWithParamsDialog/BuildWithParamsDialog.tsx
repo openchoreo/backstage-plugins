@@ -180,7 +180,7 @@ export const BuildWithParamsDialog = ({
         };
         if (workflowKind === 'ClusterWorkflow') {
           filter.kind = 'ClusterWorkflow';
-          filter['metadata.namespace'] = 'openchoreo-cluster';
+          filter['metadata.namespace'] = 'openriti-cluster';
         } else {
           filter.kind = 'Workflow';
           filter['metadata.namespace'] = namespace;

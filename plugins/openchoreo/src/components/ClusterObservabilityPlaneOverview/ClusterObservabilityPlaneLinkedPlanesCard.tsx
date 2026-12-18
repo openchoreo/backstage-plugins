@@ -59,7 +59,7 @@ export const ClusterObservabilityPlaneLinkedPlanesCard = () => {
         planes.push({
           name: dp.metadata.name,
           kind: 'ClusterDataplane',
-          namespace: dp.metadata.namespace || 'openchoreo-cluster',
+          namespace: dp.metadata.namespace || 'openriti-cluster',
           displayName: dp.metadata.title || dp.metadata.name,
         });
       });
@@ -68,7 +68,7 @@ export const ClusterObservabilityPlaneLinkedPlanesCard = () => {
         planes.push({
           name: bp.metadata.name,
           kind: 'ClusterWorkflowPlane',
-          namespace: bp.metadata.namespace || 'openchoreo-cluster',
+          namespace: bp.metadata.namespace || 'openriti-cluster',
           displayName: bp.metadata.title || bp.metadata.name,
         });
       });

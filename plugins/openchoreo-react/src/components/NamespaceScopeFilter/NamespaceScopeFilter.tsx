@@ -19,12 +19,12 @@ export interface NamespaceScopeFilterProps {
   label: string;
   /**
    * Raw namespace names available for selection. The special value
-   * `openchoreo-cluster` (exported as `CLUSTER_NAMESPACE`) is auto-extracted
+   * `openriti-cluster` (exported as `CLUSTER_NAMESPACE`) is auto-extracted
    * and rendered at the top as "Cluster"; the remaining names appear under
    * a "Namespaces" subheader.
    */
   availableNamespaces: string[];
-  /** Currently selected namespace names (including `openchoreo-cluster` if selected). */
+  /** Currently selected namespace names (including `openriti-cluster` if selected). */
   selected: string[];
   onChange: (next: string[]) => void;
   /**
@@ -56,7 +56,7 @@ export interface NamespaceScopeFilterProps {
 
 /**
  * Trigger-and-popover style multi-select for namespaces. The
- * `openchoreo-cluster` entry is relabeled "Cluster" and pinned to the top of
+ * `openriti-cluster` entry is relabeled "Cluster" and pinned to the top of
  * the popover; remaining namespaces are listed under a "Namespaces" subheader.
  *
  * Selection is represented as an array of raw namespace names so callers can

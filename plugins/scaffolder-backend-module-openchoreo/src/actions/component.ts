@@ -26,7 +26,7 @@ import type { AuthService } from '@backstage/backend-plugin-api';
 /**
  * Namespace used for cluster-scoped resources such as ClusterWorkflows.
  */
-const CLUSTER_WORKFLOW_NAMESPACE = 'openchoreo-cluster';
+const CLUSTER_WORKFLOW_NAMESPACE = 'openriti-cluster';
 
 /**
  * Maps CI platform identifier to the corresponding annotation key
@@ -481,11 +481,11 @@ export const createComponentAction = (
         });
 
         // Create the API client using the auto-generated client
-        const baseUrl = config.getString('openchoreo.baseUrl');
+        const baseUrl = config.getString('openriti.baseUrl');
 
         // Check if authorization is enabled (defaults to true)
         const authzEnabled =
-          config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+          config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
         // Get user token from secrets (injected by form decorator) when authz is enabled
         const token = authzEnabled
@@ -666,7 +666,7 @@ export const createComponentAction = (
 
           // Get configuration values
           const defaultOwner =
-            config.getOptionalString('openchoreo.defaultOwner') || 'guests';
+            config.getOptionalString('openriti.defaultOwner') || 'guests';
           const componentTypeUtils = ComponentTypeUtils.fromConfig(config);
 
           // Use the shared translation utility for consistency with scheduled sync
@@ -677,7 +677,7 @@ export const createComponentAction = (
             {
               defaultOwner,
               componentTypeUtils,
-              locationKey: 'provider:OpenChoreoEntityProvider',
+              locationKey: 'provider:OpenRitiEntityProvider',
             },
           );
 

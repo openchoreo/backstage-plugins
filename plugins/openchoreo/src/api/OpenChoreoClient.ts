@@ -179,7 +179,7 @@ function buildReleaseLineResource(
   overrides: ReleaseLineOverrides,
 ): ReleaseLineResource {
   return {
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'ReleaseLine',
     metadata: { name: releaseLineName, namespace: metadata.namespace },
     spec: {
@@ -1450,7 +1450,7 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
     );
     if (description) {
       releaseLine.metadata.annotations = {
-        'openchoreo.dev/description': description,
+        'openriti.dev/description': description,
       };
     }
     const response = await this.apiFetch<{ data: ReleaseLineResource }>(

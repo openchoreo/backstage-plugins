@@ -96,7 +96,7 @@ describe('EndpointEntityProcessor', () => {
     );
     const typeRef = {
       kind: 'clusterendpointtype',
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       name: 'http-route',
     };
     expect(emit).toHaveBeenCalledWith(

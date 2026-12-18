@@ -19,14 +19,14 @@ function generateInitialYaml(formData: Record<string, unknown>): string {
 
   const namespace = extractName(namespaceName);
 
-  return `apiVersion: openchoreo.dev/v1alpha1
+  return `apiVersion: openriti.dev/v1alpha1
 kind: Trait
 metadata:
   name: ${name}
   namespace: ${namespace}
   annotations:
-    openchoreo.dev/display-name: ${JSON.stringify(displayName)}
-    openchoreo.dev/description: ${JSON.stringify(description)}
+    openriti.dev/display-name: ${JSON.stringify(displayName)}
+    openriti.dev/description: ${JSON.stringify(description)}
 spec:
   schema:
     parameters: {}

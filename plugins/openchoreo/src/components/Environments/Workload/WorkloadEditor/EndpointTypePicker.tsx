@@ -115,7 +115,7 @@ export function fallbackTypeDescription(typeKey: string): string {
 function entityRef(typeKey: string, namespace: string): string {
   const { kind, name } = parseEndpointTypeKey(typeKey);
   return kind === 'ClusterEndpointType'
-    ? `clusterendpointtype:openchoreo-cluster/${name}`
+    ? `clusterendpointtype:openriti-cluster/${name}`
     : `endpointtype:${namespace}/${name}`;
 }
 

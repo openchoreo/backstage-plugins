@@ -29,8 +29,8 @@ const baseMeta = {
   creationTimestamp: '2025-01-06T10:00:00Z',
   labels: {},
   annotations: {
-    'openchoreo.dev/display-name': 'Production DP',
-    'openchoreo.dev/description': 'Production data plane',
+    'openriti.dev/display-name': 'Production DP',
+    'openriti.dev/description': 'Production data plane',
   },
 };
 

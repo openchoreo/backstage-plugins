@@ -51,7 +51,7 @@ import { openChoreoClientApiRef } from '../../api/OpenChoreoClientApi';
 const CONTAINER_NAME = 'main';
 
 const SAMPLE_WORKLOAD_YAML = `# workload.yaml — place this file in your source repository root
-apiVersion: openchoreo.dev/v1
+apiVersion: openriti.dev/v1
 kind: WorkloadDescriptor
 metadata:
   name: my-service

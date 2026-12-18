@@ -50,7 +50,7 @@ export class ResourceEntityProcessor implements CatalogProcessor {
     const rtRef = {
       kind: isClusterRT ? 'clusterresourcetype' : 'resourcetype',
       namespace: isClusterRT
-        ? 'openchoreo-cluster'
+        ? 'openriti-cluster'
         : entity.metadata.namespace || 'default',
       name: typeName,
     };

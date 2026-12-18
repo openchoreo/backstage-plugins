@@ -2,7 +2,7 @@
  * A single platform log entry as returned by GET /api/v1alpha1/platform-logs.
  *
  * Carries the physical coordinates of the pod that produced it. Plane attribution
- * (`openchoreo.dev/plane`, `openchoreo.dev/plane-id`) is a pod label that is filtered
+ * (`openriti.dev/plane`, `openriti.dev/plane-id`) is a pod label that is filtered
  * on rather than returned, so it does not appear here.
  */
 export interface PlatformLogEntry {
@@ -35,7 +35,7 @@ export interface PlatformLogsQueryOptions {
   namespaces?: string[];
   podNames?: string[];
   containerNames?: string[];
-  /** Equality-based Kubernetes label selector, e.g. `openchoreo.dev/plane=controlplane`. */
+  /** Equality-based Kubernetes label selector, e.g. `openriti.dev/plane=controlplane`. */
   labels?: string;
   logLevels?: string[];
   searchQuery?: string;
@@ -167,4 +167,4 @@ export const DEFAULT_PLATFORM_LOG_FIELDS: PlatformLogField[] = [
  * example of the selector syntax they will need next.
  */
 export const DEFAULT_PLATFORM_LABEL_SELECTOR =
-  'openchoreo.dev/plane=controlplane';
+  'openriti.dev/plane=controlplane';

@@ -137,7 +137,7 @@ describe('useEndpointTypeDetails', () => {
     expect(getEntitiesByRefs).toHaveBeenCalledWith(
       expect.objectContaining({
         entityRefs: [
-          'clusterendpointtype:openchoreo-cluster/unmanaged-http',
+          'clusterendpointtype:openriti-cluster/unmanaged-http',
           'endpointtype:acme/managed-http',
         ],
       }),

@@ -135,7 +135,7 @@ describe('BindingDetailDialog', () => {
       <BindingDetailDialog
         open
         binding={makeBinding({
-          labels: { 'openchoreo.io/system': 'true' },
+          labels: { 'openriti.io/system': 'true' },
         })}
         onClose={jest.fn()}
       />,

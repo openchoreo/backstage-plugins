@@ -1,7 +1,7 @@
 import { MAIN_RELEASE_LINE } from '@openchoreo/backstage-plugin-common';
 import type { WirelogEndpoint, WirelogFlow, WirelogL4 } from './types';
 
-const OPENCHOREO_LABEL_PREFIX = 'openchoreo.dev/';
+const OPENCHOREO_LABEL_PREFIX = 'openriti.dev/';
 
 /** Hubble flag-set objects key flags by name; pick the ones set to true. */
 const TCP_FLAG_ORDER = ['SYN', 'ACK', 'PSH', 'FIN', 'RST', 'URG', 'ECE', 'CWR'];

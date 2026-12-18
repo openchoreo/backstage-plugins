@@ -81,7 +81,7 @@ export class SystemEntityProcessor implements CatalogProcessor {
     // disambiguation (ProjectType vs ClusterProjectType) in
     // `openchoreo.io/project-type-kind`. Mirrors ResourceEntityProcessor's
     // Resource → (Cluster)ResourceType wiring. Cluster-scoped types live in
-    // the synthetic `openchoreo-cluster` namespace.
+    // the synthetic `openriti-cluster` namespace.
     const projectTypeName =
       entity.metadata.annotations?.[CHOREO_ANNOTATIONS.PROJECT_TYPE];
     if (projectTypeName) {
@@ -91,7 +91,7 @@ export class SystemEntityProcessor implements CatalogProcessor {
       const ptRef = {
         kind: isClusterPT ? 'clusterprojecttype' : 'projecttype',
         namespace: isClusterPT
-          ? 'openchoreo-cluster'
+          ? 'openriti-cluster'
           : entity.metadata.namespace ?? 'default',
         name: projectTypeName,
       };

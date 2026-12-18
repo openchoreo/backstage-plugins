@@ -5,7 +5,7 @@ import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { buildCreateEndpointPath } from '../routing/pathBuilders';
 import { useOpenChoreoQuery } from './useOpenChoreoQuery';
 
-const CLUSTER_NAMESPACE = 'openchoreo-cluster';
+const CLUSTER_NAMESPACE = 'openriti-cluster';
 
 export interface UseCreateEndpointPathResult {
   /** The fully-built scaffolder URL with namespace filters pre-applied. */
@@ -21,7 +21,7 @@ export interface UseCreateEndpointPathResult {
  * given project entity.
  *
  * Pre-selects the project's namespace in the namespace filter. If cluster-level
- * endpoint templates exist (templates in the `openchoreo-cluster` namespace
+ * endpoint templates exist (templates in the `openriti-cluster` namespace
  * with spec.type === 'Endpoint', generated from ClusterEndpointTypes), the
  * cluster namespace is also pre-selected so those endpoint types are visible.
  */

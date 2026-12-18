@@ -128,7 +128,7 @@ type NewWorkflow = OpenChoreoComponents['schemas']['Workflow'];
 /**
  * Provides entities from OpenChoreo API
  */
-export class OpenChoreoEntityProvider implements EntityProvider {
+export class OpenRitiEntityProvider implements EntityProvider {
   private readonly taskRunner: SchedulerServiceTaskRunner;
   private connection?: EntityProviderConnection;
   private readonly logger: LoggerService;
@@ -160,13 +160,13 @@ export class OpenChoreoEntityProvider implements EntityProvider {
   ) {
     this.taskRunner = taskRunner;
     this.logger = logger;
-    this.baseUrl = config.getString('openchoreo.baseUrl');
+    this.baseUrl = config.getString('openriti.baseUrl');
     this.tokenService = tokenService;
     this.events = events;
     // Default owner for built-in Backstage entities (Domain, System, Component, API)
     // These kinds require owner field per Backstage schema validation
     const ownerName =
-      config.getOptionalString('openchoreo.defaultOwner') || 'openchoreo-users';
+      config.getOptionalString('openriti.defaultOwner') || 'openchoreo-users';
     // Qualify with 'default' namespace so owner resolves correctly for entities in non-default namespaces
     this.defaultOwner = `group:default/${ownerName}`;
     // Initialize CTD to Template converter
@@ -220,7 +220,7 @@ export class OpenChoreoEntityProvider implements EntityProvider {
   }
 
   getProviderName(): string {
-    return 'OpenChoreoEntityProvider';
+    return 'OpenRitiEntityProvider';
   }
 
   /** Fetch the custom Template, or null (error logged) if unavailable/failed. */
@@ -286,36 +286,36 @@ export class OpenChoreoEntityProvider implements EntityProvider {
     // Subscribe to OpenChoreo events for delta updates
     if (this.events) {
       await this.events.subscribe({
-        id: 'OpenChoreoEntityProvider',
+        id: 'OpenRitiEntityProvider',
         topics: [
-          'openchoreo.namespace',
-          'openchoreo.project',
-          'openchoreo.component',
-          'openchoreo.environment',
-          'openchoreo.observabilityalertsnotificationchannel',
-          'openchoreo.dataplane',
-          'openchoreo.workflowplane',
-          'openchoreo.observabilityplane',
-          'openchoreo.deploymentpipeline',
-          'openchoreo.componenttype',
-          'openchoreo.resourcetype',
-          'openchoreo.projecttype',
-          'openchoreo.resource',
-          'openchoreo.releaseline',
-          'openchoreo.endpoint',
-          'openchoreo.endpointtype',
-          'openchoreo.trait',
-          'openchoreo.workflow',
-          'openchoreo.workload',
-          'openchoreo.clustercomponenttype',
-          'openchoreo.clusterresourcetype',
-          'openchoreo.clusterendpointtype',
-          'openchoreo.clusterprojecttype',
-          'openchoreo.clustertrait',
-          'openchoreo.clusterworkflow',
-          'openchoreo.clusterdataplane',
-          'openchoreo.clusterobservabilityplane',
-          'openchoreo.clusterworkflowplane',
+          'openriti.namespace',
+          'openriti.project',
+          'openriti.component',
+          'openriti.environment',
+          'openriti.observabilityalertsnotificationchannel',
+          'openriti.dataplane',
+          'openriti.workflowplane',
+          'openriti.observabilityplane',
+          'openriti.deploymentpipeline',
+          'openriti.componenttype',
+          'openriti.resourcetype',
+          'openriti.projecttype',
+          'openriti.resource',
+          'openriti.releaseline',
+          'openriti.endpoint',
+          'openriti.endpointtype',
+          'openriti.trait',
+          'openriti.workflow',
+          'openriti.workload',
+          'openriti.clustercomponenttype',
+          'openriti.clusterresourcetype',
+          'openriti.clusterendpointtype',
+          'openriti.clusterprojecttype',
+          'openriti.clustertrait',
+          'openriti.clusterworkflow',
+          'openriti.clusterdataplane',
+          'openriti.clusterobservabilityplane',
+          'openriti.clusterworkflowplane',
         ],
         onEvent: params => this.onEvent(params),
       });
@@ -1622,7 +1622,7 @@ export class OpenChoreoEntityProvider implements EntityProvider {
                 return this.resolveCustomTemplate(cct.templateUrl, {
                   ctdName: cct.metadata.name,
                   // Cluster-scoped Templates live in the shared cluster namespace.
-                  namespace: 'openchoreo-cluster',
+                  namespace: 'openriti-cluster',
                   workloadType: cct.metadata.workloadType,
                   displayName: cct.metadata.displayName,
                   ctdKind: 'ClusterComponentType',
@@ -2111,7 +2111,7 @@ export class OpenChoreoEntityProvider implements EntityProvider {
 
       this.logEntityCounts(allEntities, domainEntities.length);
     } catch (error) {
-      this.logger.error(`Failed to run OpenChoreoEntityProvider: ${error}`);
+      this.logger.error(`Failed to run OpenRitiEntityProvider: ${error}`);
     }
   }
 

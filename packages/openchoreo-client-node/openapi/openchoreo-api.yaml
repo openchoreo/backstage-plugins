@@ -1,18 +1,18 @@
-# Copyright 2025 The OpenChoreo Authors
+# Copyright 2025 The OpenRiti Authors
 # SPDX-License-Identifier: Apache-2.0
 
 openapi: 3.0.3
 info:
-  title: OpenChoreo API
+  title: OpenRiti API
   version: 1.0.0
   description: |
-    REST API for OpenChoreo Internal Developer Platform.
+    REST API for OpenRiti Internal Developer Platform.
 
-    OpenChoreo provides Kubernetes-native abstractions for developers and platform engineers,
+    OpenRiti provides Kubernetes-native abstractions for developers and platform engineers,
     implementing a multi-plane architecture with control plane and data plane separation.
   contact:
-    name: OpenChoreo
-    url: https://github.com/openchoreo/openchoreo
+    name: OpenRiti
+    url: https://github.com/openriti-platform/openriti
   license:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0
@@ -181,9 +181,9 @@ paths:
         Used by MCP clients and the CLI to discover authorization server information
         and client configurations.
 
-        OpenChoreo-specific extension fields (RFC 9728 §2):
-        - `openchoreo_clients`: OAuth client configurations for integrations (e.g., CLI).
-        - `openchoreo_security_enabled`: Whether authentication is enforced on this server.
+        OpenRiti-specific extension fields (RFC 9728 §2):
+        - `openriti_clients`: OAuth client configurations for integrations (e.g., CLI).
+        - `openriti_security_enabled`: Whether authentication is enforced on this server.
       tags: [Operations]
       security: []
       responses:
@@ -203,7 +203,7 @@ paths:
       operationId: getMetadata
       summary: Get platform metadata
       description: |
-        Returns how this OpenChoreo installation is configured, so clients can adapt
+        Returns how this OpenRiti installation is configured, so clients can adapt
         their behavior — for example, whether audit logs can be queried and which
         observer serves them.
 
@@ -233,9 +233,9 @@ paths:
       operationId: listNamespaces
       summary: List namespaces
       description: |
-        Returns a paginated list of OpenChoreo control plane namespaces the user has access to.
-        Only namespaces with the label `openchoreo.dev/control-plane=true` are returned.
-        This filters out system namespaces (e.g., openchoreo-control-plane, kube-system) and
+        Returns a paginated list of OpenRiti control plane namespaces the user has access to.
+        Only namespaces with the label `openriti.dev/control-plane=true` are returned.
+        This filters out system namespaces (e.g., openriti-control-plane, kube-system) and
         data plane runtime namespaces.
       tags: [Namespaces]
       parameters:
@@ -262,8 +262,8 @@ paths:
       operationId: createNamespace
       summary: Create namespace
       description: |
-        Creates a new OpenChoreo control plane namespace.
-        The namespace is automatically labeled with `openchoreo.dev/control-plane=true`.
+        Creates a new OpenRiti control plane namespace.
+        The namespace is automatically labeled with `openriti.dev/control-plane=true`.
       tags: [Namespaces]
       requestBody:
         required: true
@@ -7871,7 +7871,7 @@ components:
   # enum whose values are all unique makes an existing prefixed constant lose its
   # prefix. This has already broken the build once: a new enum renamed
   # `WorkflowStepStatusPhaseError` to `Error`, which hand-written code in
-  # internal/openchoreo-api/api/handlers/workflows.go refers to by name.
+  # internal/openriti-api/api/handlers/workflows.go refers to by name.
   #
   # Prefer a plain `type: string` whose description lists the values and tells
   # clients how to treat an unrecognized one. If an enum is genuinely needed, run
@@ -8011,7 +8011,7 @@ components:
     # -------------------------------------------------------------------------
     MetadataResponse:
       type: object
-      description: How this OpenChoreo installation is configured
+      description: How this OpenRiti installation is configured
       required:
         - features
       properties:
@@ -8061,7 +8061,7 @@ components:
         name:
           type: string
           description: Application name
-          example: openchoreo-api
+          example: openriti-api
         version:
           type: string
           description: Version string
@@ -8103,18 +8103,18 @@ components:
         resource_name:
           type: string
           description: Human-readable name of the protected resource
-          example: OpenChoreo MCP Server
+          example: OpenRiti MCP Server
         resource:
           type: string
           description: URL of the protected resource
-          example: https://api.openchoreo.dev/mcp
+          example: https://api.openriti.dev/mcp
         authorization_servers:
           type: array
           description: List of authorization server URLs
           items:
             type: string
           example:
-            - https://auth.openchoreo.dev
+            - https://auth.openriti.dev
         bearer_methods_supported:
           type: array
           description: Supported bearer token methods
@@ -8127,18 +8127,18 @@ components:
           description: Supported OAuth scopes
           items:
             type: string
-        openchoreo_clients:
+        openriti_clients:
           type: array
           description: |
-            OpenChoreo extension (RFC 9728 §2). OAuth client configurations for
+            OpenRiti extension (RFC 9728 §2). OAuth client configurations for
             external integrations (e.g., CLI). Used by clients to discover their
             client_id and required scopes.
           items:
-            $ref: '#/components/schemas/OpenChoreoClient'
-        openchoreo_security_enabled:
+            $ref: '#/components/schemas/OpenRitiClient'
+        openriti_security_enabled:
           type: boolean
           description: |
-            OpenChoreo extension (RFC 9728 §2). Indicates whether authentication
+            OpenRiti extension (RFC 9728 §2). Indicates whether authentication
             is enforced on this server. When false, requests without tokens are
             accepted.
           example: true
@@ -8146,9 +8146,9 @@ components:
     # -------------------------------------------------------------------------
     # Client Configuration
     # -------------------------------------------------------------------------
-    OpenChoreoClient:
+    OpenRitiClient:
       type: object
-      description: OAuth client configuration for an OpenChoreo external integration (e.g., CLI)
+      description: OAuth client configuration for an OpenRiti external integration (e.g., CLI)
       required:
         - name
         - client_id
@@ -8161,7 +8161,7 @@ components:
         client_id:
           type: string
           description: OAuth2 client ID
-          example: openchoreo-cli
+          example: openriti-cli
         scopes:
           type: array
           description: OAuth2 scopes required by this client
@@ -8278,7 +8278,7 @@ components:
       description: |
         Namespace resource.
         Control plane namespaces hold resources like Projects, Components, and Environments.
-        These namespaces are identified by the label `openchoreo.dev/control-plane=true`.
+        These namespaces are identified by the label `openriti.dev/control-plane=true`.
       required:
         - metadata
       properties:
@@ -8397,7 +8397,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -8552,7 +8552,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -8721,7 +8721,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -8779,7 +8779,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -8911,7 +8911,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -9076,7 +9076,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -9163,7 +9163,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -9242,7 +9242,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -9342,7 +9342,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -9429,7 +9429,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -9627,7 +9627,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -9938,7 +9938,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -10215,7 +10215,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -10273,7 +10273,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -10427,7 +10427,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -10525,7 +10525,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -10856,7 +10856,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -10994,7 +10994,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -11093,7 +11093,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -11539,7 +11539,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -11632,7 +11632,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -11673,7 +11673,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -11716,7 +11716,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -11801,7 +11801,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -11900,7 +11900,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -11949,7 +11949,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -12066,7 +12066,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -12159,7 +12159,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -12343,7 +12343,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -12384,7 +12384,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -12473,7 +12473,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -12687,7 +12687,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -12803,7 +12803,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -13075,7 +13075,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -13561,7 +13561,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -13615,7 +13615,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -13669,7 +13669,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -13728,7 +13728,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -14225,7 +14225,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -14402,7 +14402,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -14706,7 +14706,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -14817,7 +14817,7 @@ components:
           type: string
           readOnly: true
           description: API version of the resource
-          example: openchoreo.dev/v1alpha1
+          example: openriti.dev/v1alpha1
         kind:
           type: string
           readOnly: true
@@ -14841,7 +14841,7 @@ components:
       properties:
         environment:
           type: string
-          description: Name of the openchoreo environment this notification channel belongs to
+          description: Name of the openriti environment this notification channel belongs to
           example: dev
         isEnvDefault:
           type: boolean
@@ -15226,7 +15226,7 @@ components:
           type: object
           description: |
             Labels applied as Kubernetes labels on the underlying
-            SecretReference. Keys in the openchoreo.dev/ namespace are
+            SecretReference. Keys in the openriti.dev/ namespace are
             reserved and rejected.
           additionalProperties:
             type: string
@@ -15256,7 +15256,7 @@ components:
           description: |
             Labels applied as Kubernetes labels on the underlying
             SecretReference. The supplied map replaces all user-set labels;
-            keys in the openchoreo.dev/ namespace are reserved and rejected.
+            keys in the openriti.dev/ namespace are reserved and rejected.
           additionalProperties:
             type: string
           example:

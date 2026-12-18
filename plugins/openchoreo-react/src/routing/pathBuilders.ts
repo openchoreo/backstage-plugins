@@ -132,7 +132,7 @@ export function buildCreateComponentPath(
  * Build path to the scaffolder resource template selection page. Mirrors
  * {@link buildCreateComponentPath}: pre-selects the provided namespaces so both
  * namespace-scoped ResourceTypes and (when the cluster namespace is included)
- * cluster ResourceTypes in `openchoreo-cluster` are visible in the picker.
+ * cluster ResourceTypes in `openriti-cluster` are visible in the picker.
  */
 export function buildCreateResourcePath(
   projectName: string,

@@ -16,7 +16,7 @@ describe('buildComponentResource', () => {
   it('should build basic component resource with correct structure', () => {
     const result = buildComponentResource(minimalInput);
 
-    expect(result.apiVersion).toBe('openchoreo.dev/v1alpha1');
+    expect(result.apiVersion).toBe('openriti.dev/v1alpha1');
     expect(result.kind).toBe('Component');
     expect(result.metadata.name).toBe('my-service');
     expect(result.metadata.namespace).toBe('default');
@@ -40,10 +40,10 @@ describe('buildComponentResource', () => {
       description: 'A test service',
     });
 
-    expect(result.metadata.annotations!['openchoreo.dev/display-name']).toBe(
+    expect(result.metadata.annotations!['openriti.dev/display-name']).toBe(
       'My Service',
     );
-    expect(result.metadata.annotations!['openchoreo.dev/description']).toBe(
+    expect(result.metadata.annotations!['openriti.dev/description']).toBe(
       'A test service',
     );
   });
@@ -52,10 +52,10 @@ describe('buildComponentResource', () => {
     const result = buildComponentResource(minimalInput);
 
     expect(
-      result.metadata.annotations!['openchoreo.dev/display-name'],
+      result.metadata.annotations!['openriti.dev/display-name'],
     ).toBeUndefined();
     expect(
-      result.metadata.annotations!['openchoreo.dev/description'],
+      result.metadata.annotations!['openriti.dev/description'],
     ).toBeUndefined();
   });
 
@@ -299,7 +299,7 @@ describe('buildWorkloadResource', () => {
       containerImage: 'nginx:latest',
     });
 
-    expect(result.apiVersion).toBe('openchoreo.dev/v1alpha1');
+    expect(result.apiVersion).toBe('openriti.dev/v1alpha1');
     expect(result.kind).toBe('Workload');
     expect(result.metadata.name).toBe('my-service-workload');
     expect(result.metadata.namespace).toBe('default');

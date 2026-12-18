@@ -26,9 +26,9 @@ jest.mock('@openchoreo/backstage-plugin-catalog-backend-module', () => ({
 const buildConfig = (overrides: any = {}) => {
   const { baseUrl = 'http://test', authzEnabled = false } = overrides;
   return {
-    getString: (k: string) => (k === 'openchoreo.baseUrl' ? baseUrl : ''),
+    getString: (k: string) => (k === 'openriti.baseUrl' ? baseUrl : ''),
     getOptionalBoolean: (k: string) =>
-      k === 'openchoreo.features.auth.enabled' ? authzEnabled : undefined,
+      k === 'openriti.features.auth.enabled' ? authzEnabled : undefined,
   } as any;
 };
 

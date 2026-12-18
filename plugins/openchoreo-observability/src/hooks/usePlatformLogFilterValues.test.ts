@@ -84,8 +84,8 @@ describe('usePlatformLogFilterValues', () => {
   it('sends the whole query, the named filter included', async () => {
     const applied = filters({
       podNames: ['already-selected'],
-      namespaces: ['openchoreo-control-plane'],
-      labels: 'openchoreo.dev/plane=controlplane',
+      namespaces: ['openriti-control-plane'],
+      labels: 'openriti.dev/plane=controlplane',
       searchQuery: 'reconcile',
     });
     setup('podName', applied);
@@ -95,8 +95,8 @@ describe('usePlatformLogFilterValues', () => {
     expect(url).toBe('http://observer.example');
     expect(options.filter).toBe('podName');
     expect(options.podNames).toEqual(['already-selected']);
-    expect(options.namespaces).toEqual(['openchoreo-control-plane']);
-    expect(options.labels).toBe('openchoreo.dev/plane=controlplane');
+    expect(options.namespaces).toEqual(['openriti-control-plane']);
+    expect(options.labels).toBe('openriti.dev/plane=controlplane');
     expect(options.searchQuery).toBe('reconcile');
     // Resolved from the relative range rather than keyed on it.
     expect(Number.isNaN(Date.parse(options.startTime))).toBe(false);

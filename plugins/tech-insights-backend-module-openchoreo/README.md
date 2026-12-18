@@ -1,7 +1,7 @@
 # @openchoreo/backstage-plugin-tech-insights-backend-module-openchoreo
 
 Tech Insights fact retrievers that read OpenChoreo state through the OpenChoreo API, using the
-portal's service credentials (`openchoreo.auth`).
+portal's service credentials (`openriti.auth`).
 
 | Retriever                              | Entities                                | Facts                                                                                                                                                                             |
 | -------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -112,7 +112,7 @@ The validation rule count adds up `validations`, `preRenderValidations` and
 The container facts check only what a component type fixes when it's defined. A template's kind,
 pod spec, container list or a container written as a CEL expression is decided per component, so
 it's skipped here. Those values need checking at the component level. Inside a container that's
-written out, a limit that calls `oc_omit()` doesn't count as set. A `securityContext` written as one
+written out, a limit that calls `riti_omit()` doesn't count as set. A `securityContext` written as one
 expression counts as allowing privileged containers and not enforcing non-root, the same as
 writing those fields as expressions.
 

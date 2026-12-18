@@ -1,7 +1,7 @@
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
-  name: create-openchoreo-clusterresourcetype
+  name: create-openriti-clusterresourcetype
   title: ClusterResourceType
   description: Define a cluster-wide template for managed-infrastructure dependencies (databases, queues, caches, object storage) that components can consume.
 spec:
@@ -44,7 +44,7 @@ spec:
             review:
               mask: '(YAML definition provided)'
   steps:
-    - id: create-openchoreo-clusterresourcetype
+    - id: create-openriti-clusterresourcetype
       name: Create OpenChoreo ClusterResourceType
       action: openchoreo:clusterresourcetype-definition:create
       input:
@@ -53,4 +53,4 @@ spec:
     links:
       - title: View ClusterResourceType
         icon: catalog
-        entityRef: ${{ steps['create-openchoreo-clusterresourcetype'].output.entityRef }}
+        entityRef: ${{ steps['create-openriti-clusterresourcetype'].output.entityRef }}

@@ -32,8 +32,8 @@ async function listRuns(
   signal: AbortSignal,
 ): Promise<WorkflowRun[] | undefined> {
   const line = releaseLine
-    ? `openchoreo.dev/release-line=${releaseLine}`
-    : '!openchoreo.dev/release-line';
+    ? `openriti.dev/release-line=${releaseLine}`
+    : '!openriti.dev/release-line';
   const runs: WorkflowRun[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < MAX_RUN_PAGES; page++) {
@@ -43,7 +43,7 @@ async function listRuns(
         params: {
           path: { namespaceName },
           query: {
-            labelSelector: `openchoreo.dev/project=${projectName},openchoreo.dev/component=${componentName},${line}`,
+            labelSelector: `openriti.dev/project=${projectName},openriti.dev/component=${componentName},${line}`,
             limit: PAGE_SIZE,
             cursor,
           },

@@ -1,7 +1,7 @@
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
-  name: create-openchoreo-namespace
+  name: create-openriti-namespace
   title: Namespace
   description: Organize and isolate groups of related platform resources such as projects, environments, and dataplanes.
 spec:
@@ -32,7 +32,7 @@ spec:
           type: string
           description: Help others understand what this namespace is for
   steps:
-    - id: create-openchoreo-namespace
+    - id: create-openriti-namespace
       name: Create OpenChoreo Namespace
       action: openchoreo:namespace:create
       input:
@@ -43,4 +43,4 @@ spec:
     links:
       - title: View Namespace
         icon: catalog
-        entityRef: ${{ steps['create-openchoreo-namespace'].output.entityRef }}
+        entityRef: ${{ steps['create-openriti-namespace'].output.entityRef }}

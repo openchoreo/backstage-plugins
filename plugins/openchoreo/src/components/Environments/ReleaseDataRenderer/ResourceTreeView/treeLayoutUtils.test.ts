@@ -72,7 +72,7 @@ describe('getResourceTreeNodes', () => {
 
 describe('buildTreeNodes', () => {
   const renderedRelease = {
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'RenderedRelease',
     status: { conditions: [{ type: 'ResourcesApplied', status: 'True' }] },
   };
@@ -133,7 +133,7 @@ describe('buildTreeNodes', () => {
     expect(releaseNodes[0].name).toBe('my-release');
     // The target plane has its own field, and version holds the real CR version.
     expect(releaseNodes[0].targetPlane).toBe('dataplane');
-    expect(releaseNodes[0].group).toBe('openchoreo.dev');
+    expect(releaseNodes[0].group).toBe('openriti.dev');
     expect(releaseNodes[0].version).toBe('v1alpha1');
     // The detail panel reads its conditions and YAML off the full CR.
     expect(releaseNodes[0].specObject).toBe(renderedRelease);

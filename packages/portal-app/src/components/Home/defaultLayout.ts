@@ -19,11 +19,9 @@ export const DEFAULT_HOME_LAYOUT: HomeLayoutItem[] = [
   { widget: 'OpenChoreoRecentlyVisited', width: 6 },
 ];
 
-// Reads `openchoreo.home.defaultLayout`, skipping malformed entries.
+// Reads `openriti.home.defaultLayout`, skipping malformed entries.
 export const readHomeLayout = (config: Config): HomeLayoutItem[] => {
-  const entries = config.getOptionalConfigArray(
-    'openchoreo.home.defaultLayout',
-  );
+  const entries = config.getOptionalConfigArray('openriti.home.defaultLayout');
   if (!entries) return DEFAULT_HOME_LAYOUT;
 
   return entries.flatMap(entry => {

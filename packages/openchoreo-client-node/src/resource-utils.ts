@@ -83,19 +83,19 @@ export function getAnnotation(
 
 /**
  * Returns the human-readable display name for a resource.
- * Checks annotation `openchoreo.dev/display-name`, then falls back to the
+ * Checks annotation `openriti.dev/display-name`, then falls back to the
  * resource name.
  */
 export function getDisplayName(resource: HasMetadata): string | undefined {
-  return getAnnotation(resource, 'openchoreo.dev/display-name') ?? '';
+  return getAnnotation(resource, 'openriti.dev/display-name') ?? '';
 }
 
 /**
  * Returns the description for a resource.
- * Checks annotation `openchoreo.dev/description`.
+ * Checks annotation `openriti.dev/description`.
  */
 export function getDescription(resource: HasMetadata): string | undefined {
-  return getAnnotation(resource, 'openchoreo.dev/description');
+  return getAnnotation(resource, 'openriti.dev/description');
 }
 
 // ---------------------------------------------------------------------------

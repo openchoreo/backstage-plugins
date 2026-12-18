@@ -225,7 +225,7 @@ describe('ReplyCard suggestions with the drawer’s message box', () => {
     version: '1.0',
     createSurface: {
       surfaceId: 'reply-ideas',
-      catalogId: 'openchoreo.dev:portal-assistant/v1',
+      catalogId: 'openriti.dev:portal-assistant/v1',
       components: [
         {
           id: 'root',
@@ -347,7 +347,7 @@ describe('ReplyCard suggestions with the drawer’s message box', () => {
       version: '1.0',
       createSurface: {
         surfaceId: 'reply-areas',
-        catalogId: 'openchoreo.dev:portal-assistant/v1',
+        catalogId: 'openriti.dev:portal-assistant/v1',
         components: [
           {
             id: 'root',

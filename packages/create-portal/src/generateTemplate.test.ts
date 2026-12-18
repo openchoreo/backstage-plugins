@@ -47,7 +47,7 @@ describe('generateTemplate', () => {
       'app-config.production.yaml',
       'app-config.local.yaml.example',
       'catalog-entities/org.yaml',
-      'templates/create-openchoreo-componenttype/template.yaml',
+      'templates/create-openriti-componenttype/template.yaml',
       'packages/app/src/App.tsx',
       'packages/app/src/buiOverrides.css',
       'packages/app/public/index.html',
@@ -164,7 +164,7 @@ describe('generateTemplate', () => {
     const template = await fs.readFile(
       joinPath(
         outputDir,
-        'templates/create-openchoreo-componenttype/template.yaml',
+        'templates/create-openriti-componenttype/template.yaml',
       ),
       'utf8',
     );

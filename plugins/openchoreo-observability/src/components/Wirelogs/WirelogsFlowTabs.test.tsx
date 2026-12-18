@@ -16,7 +16,7 @@ const baseFlow = (): WirelogFlow => ({
   source: {
     pod_name: 'src-pod',
     namespace: 'src-ns',
-    labels: ['k8s:openchoreo.dev/component=src-comp'],
+    labels: ['k8s:openriti.dev/component=src-comp'],
   },
   destination: {
     pod_name: 'dst-pod',
@@ -47,8 +47,8 @@ describe('WirelogsFlowTabs', () => {
             pod_name: 'dst-pod',
             namespace: 'dst-ns',
             labels: [
-              'k8s:openchoreo.dev/component=dst-comp',
-              'k8s:openchoreo.dev/release-line=canary',
+              'k8s:openriti.dev/component=dst-comp',
+              'k8s:openriti.dev/release-line=canary',
             ],
           },
         }}

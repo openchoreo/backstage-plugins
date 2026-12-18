@@ -150,7 +150,7 @@ describe('projectTypeYamlEditorValidation', () => {
   });
 
   it('passes for a valid ProjectType definition', () => {
-    const yaml = `apiVersion: openchoreo.dev/v1alpha1
+    const yaml = `apiVersion: openriti.dev/v1alpha1
 kind: ProjectType
 metadata:
   name: web-service
@@ -165,7 +165,7 @@ metadata:
   });
 
   it('rejects a wrong kind', () => {
-    const yaml = `apiVersion: openchoreo.dev/v1alpha1
+    const yaml = `apiVersion: openriti.dev/v1alpha1
 kind: ResourceType
 metadata:
   name: web-service
@@ -179,11 +179,11 @@ kind: ProjectType
 metadata:
   name: web-service
 `;
-    expect(run(yaml)).toContain("apiVersion must be 'openchoreo.dev/v1alpha1'");
+    expect(run(yaml)).toContain("apiVersion must be 'openriti.dev/v1alpha1'");
   });
 
   it('requires metadata.name', () => {
-    const yaml = `apiVersion: openchoreo.dev/v1alpha1
+    const yaml = `apiVersion: openriti.dev/v1alpha1
 kind: ProjectType
 metadata: {}
 `;
