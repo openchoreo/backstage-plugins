@@ -10,7 +10,7 @@ permissions:
 
 env:
   OCI_REGISTRY_HOST: ${{ vars.OCI_REGISTRY_HOST || 'ghcr.io' }}
-  IMAGE_NAME: ${{ vars.IMAGE_NAME || 'openchoreo/openchoreo-ui' }}
+  IMAGE_NAME: ${{ vars.IMAGE_NAME || 'openriti-platform/openriti-ui' }}
 
 jobs:
   # Build and publish are deliberately separate jobs.
