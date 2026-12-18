@@ -150,7 +150,7 @@ helm upgrade openchoreo-control-plane … \
 ## Upgrading to a new portal release
 
 Every release is published as a tag of the
-[`openchoreo/portal-template`](https://github.com/openchoreo/portal-template)
+[`openriti-platform/portal-template`](https://github.com/openriti-platform/portal-template)
 repo. Merging that tag brings in everything the release changed — the
 `@openchoreo/*` versions, configs, the Dockerfile, scaffolder templates and
 `.openchoreo-portal.json` — while git keeps your own changes.
@@ -160,7 +160,7 @@ from (`.openchoreo-portal.json` names it) as the merge base. This merge
 changes no files — it only links the histories:
 
 ```sh
-git remote add portal-template https://github.com/openchoreo/portal-template
+git remote add portal-template https://github.com/openriti-platform/portal-template
 git fetch portal-template --tags
 git merge -s ours --allow-unrelated-histories v{{version}} \
   -m "chore: record portal-template v{{version}} as the upgrade base"

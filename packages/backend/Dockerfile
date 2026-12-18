@@ -2,7 +2,7 @@ ARG BUILD_IMAGE=docker.io/node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20
 # Google distroless doesn't have tags for minor and patches which forces 
 # to float versions creating regression scenarios like the one introduced in 22.23.0 
 # as a result of a patch for CVE-2026-48931 which broke OpenChoreo
-# see https://github.com/openchoreo/backstage-plugins/pull/657
+# see https://github.com/openriti-platform/backstage-plugins/pull/657
 # This can be mitigated by looking at the image OCI annotations 
 # which can be used to pinpoint the exact version
 # e.g. docker inspect gcr.io/distroless/nodejs24-debian13:nonroot | jq '.[0].Annotations'

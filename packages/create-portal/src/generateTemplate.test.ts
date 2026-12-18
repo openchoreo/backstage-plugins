@@ -274,7 +274,7 @@ describe('generateTemplate', () => {
       )(SAMPLE_CONTEXT),
     );
     expect(anchor).toEqual({
-      template: 'openchoreo/portal-template',
+      template: 'openriti-platform/portal-template',
       release: 'v9.9.9',
       createdWith: '@openchoreo/create-portal@9.9.9',
     });

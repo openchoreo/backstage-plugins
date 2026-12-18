@@ -5,7 +5,7 @@
   "bundled": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/openchoreo/backstage-plugins.git",
+    "url": "https://github.com/openriti-platform/backstage-plugins.git",
     "directory": "packages/app"
   },
   "backstage": {

@@ -106,7 +106,7 @@ frontend system fallback:
 
 ## Local development
 
-This plugin lives in the [openchoreo/backstage-plugins](https://github.com/openchoreo/backstage-plugins)
+This plugin lives in the [openriti-platform/backstage-plugins](https://github.com/openriti-platform/backstage-plugins)
 monorepo. From the repository root, `yarn start` runs the example app with the plugin
 mounted; `yarn start` inside this directory serves the plugin in isolation against the
 fixtures in [`./dev`](./dev).
