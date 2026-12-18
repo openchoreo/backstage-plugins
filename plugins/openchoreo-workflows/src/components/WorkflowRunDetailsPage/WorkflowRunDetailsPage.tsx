@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Content,
   InfoCard,
@@ -7,6 +7,7 @@ import {
 } from '@backstage/core-components';
 import { Alert, AlertTitle } from '@material-ui/lab';
 import { Box, IconButton, Paper, Typography } from '@material-ui/core';
+import { WorkflowRunConditionsCard } from './WorkflowRunConditionsCard';
 import { makeStyles } from '@material-ui/core/styles';
 import RefreshIcon from '@material-ui/icons/Refresh';
 import DescriptionOutlinedIcon from '@material-ui/icons/DescriptionOutlined';
@@ -58,12 +59,14 @@ function formatDate(dateString?: string): string {
 export const WorkflowRunDetailsPage = () => {
   const classes = useStyles();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { runName } = useParams<{ runName: string }>();
   const decodedRunName = runName ? decodeURIComponent(runName) : '';
+  const namespaceParam = searchParams.get('namespace') || searchParams.get('namespaceName') || undefined;
   const [activeTab, setActiveTab] = useState<RunDetailsTab>('logs');
 
   const { run, loading, error, refetch } =
-    useWorkflowRunDetails(decodedRunName);
+    useWorkflowRunDetails(decodedRunName, namespaceParam);
 
   const handleBack = () => {
     navigate(-1);
@@ -124,7 +127,16 @@ export const WorkflowRunDetailsPage = () => {
     );
   }
 
-  const displayStatus = run.phase || run.status;
+  const hasPreArgoFailure = run.conditions?.some(
+    c =>
+      (c.type === 'WorkflowFailed' && c.status === 'True') ||
+      (c.type === 'WorkflowCompleted' &&
+        c.status === 'False' &&
+        c.reason &&
+        c.reason !== 'WorkflowPending' &&
+        c.reason !== 'WorkflowRunning'),
+  );
+  const displayStatus = hasPreArgoFailure ? 'Failed' : run.phase || run.status;
 
   const metadata = {
     Name: run.name,
@@ -177,6 +189,10 @@ export const WorkflowRunDetailsPage = () => {
             <InfoCard title="Run Details">
               <StructuredMetadataTable metadata={metadata} />
             </InfoCard>
+            <WorkflowRunConditionsCard
+              conditions={run.conditions}
+              className={classes.section}
+            />
             {run.parameters && Object.keys(run.parameters).length > 0 && (
               <Box className={classes.section}>
                 <InfoCard title="Parameters">
