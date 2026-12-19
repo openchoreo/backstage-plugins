@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import {
   Box,
   Button,
@@ -69,6 +69,8 @@ function ProjectEnvironmentDetailContent({ env, onClose }: ContentProps) {
   const notification = useNotification();
   const { environments, pendingAction, refetch, onPromote } =
     useProjectEnvironmentsContext();
+  // Bumped by Refresh so the revision list reloads with the environment.
+  const [revisionRefreshKey, setRevisionRefreshKey] = useState(0);
   const {
     canUpdate,
     loading: permLoading,
@@ -153,7 +155,10 @@ function ProjectEnvironmentDetailContent({ env, onClose }: ContentProps) {
           <Box>
             <IconButton
               size="small"
-              onClick={() => void refetch()}
+              onClick={() => {
+                void refetch();
+                setRevisionRefreshKey(k => k + 1);
+              }}
               aria-label="Refresh environment status"
             >
               <RefreshIcon fontSize="small" />
@@ -182,7 +187,10 @@ function ProjectEnvironmentDetailContent({ env, onClose }: ContentProps) {
             </Typography>
           </Box>
         ) : (
-          <ProjectRevisionHistoryProvider env={env}>
+          <ProjectRevisionHistoryProvider
+            env={env}
+            refreshKey={revisionRefreshKey}
+          >
             <Box className={classes.section}>
               <Box className={classes.releaseNameRow}>
                 <Typography

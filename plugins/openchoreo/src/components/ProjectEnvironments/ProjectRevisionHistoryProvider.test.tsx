@@ -137,14 +137,14 @@ function setup(client: Record<string, jest.Mock>) {
     ],
     [alertApiRef, alertApi],
   ]);
-  render(
-    <ProjectRevisionHistoryProvider env={env}>
+  const ui = (refreshKey: number) => (
+    <ProjectRevisionHistoryProvider env={env} refreshKey={refreshKey}>
       <RevisionInfoRow />
       <RollbackAction />
-    </ProjectRevisionHistoryProvider>,
-    { wrapper },
+    </ProjectRevisionHistoryProvider>
   );
-  return { alertApi };
+  const { rerender } = render(ui(0), { wrapper });
+  return { alertApi, refresh: (key: number) => rerender(ui(key)) };
 }
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -189,6 +189,22 @@ describe('ProjectRevisionHistoryProvider', () => {
     );
     expect(mockProjectPermissionEnv).toHaveBeenCalledWith('development');
     expect(mockOtherPermission).not.toHaveBeenCalled();
+  });
+
+  it('reloads the revisions when the panel is refreshed', async () => {
+    const listProjectReleaseBindingRevisions = jest
+      .fn()
+      .mockResolvedValue(history());
+    const { refresh } = setup({ listProjectReleaseBindingRevisions });
+    await expectActiveRevision('shop-r2');
+    const reads = listProjectReleaseBindingRevisions.mock.calls.length;
+
+    refresh(1);
+    await waitFor(() =>
+      expect(
+        listProjectReleaseBindingRevisions.mock.calls.length,
+      ).toBeGreaterThan(reads),
+    );
   });
 
   it('previews the ResourcesRemoved warning and applies the rollback with a reason', async () => {

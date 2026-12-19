@@ -10,11 +10,14 @@ import { useProjectEnvironmentsContext } from './ProjectEnvironmentsContext';
 
 export interface ProjectRevisionHistoryProviderProps {
   env: ProjectEnvironment;
+  /** Changed by the panel's Refresh action to reload the revision list. */
+  refreshKey?: number;
   children: ReactNode;
 }
 
 const BoundProjectRevisionHistoryProvider = ({
   env,
+  refreshKey,
   children,
 }: ProjectRevisionHistoryProviderProps) => {
   const { refetch } = useProjectEnvironmentsContext();
@@ -44,6 +47,7 @@ const BoundProjectRevisionHistoryProvider = ({
       canUpdateBinding={canUpdate && !updateLoading}
       updateDeniedTooltip={updateDeniedTooltip}
       onRolledBack={() => void refetch()}
+      refreshKey={refreshKey}
     >
       {children}
     </BindingRevisionHistoryProvider>
