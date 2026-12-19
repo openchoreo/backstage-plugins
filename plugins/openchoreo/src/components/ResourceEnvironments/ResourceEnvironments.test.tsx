@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
@@ -105,6 +106,17 @@ jest.mock('../Environments/components', () => ({
         {notification.message}
       </div>
     ) : null,
+}));
+
+// Covered by ResourceRevisionHistoryProvider.test; it fetches on its own.
+jest.mock('./ResourceRevisionHistoryProvider', () => ({
+  ResourceRevisionHistoryProvider: ({ children }: { children: ReactNode }) => (
+    <>{children}</>
+  ),
+}));
+jest.mock('../Environments/components/RevisionHistorySection', () => ({
+  RevisionInfoRow: () => null,
+  RollbackAction: () => null,
 }));
 
 jest.mock('../Environments/components/NoEnvironmentsEmptyState', () => ({

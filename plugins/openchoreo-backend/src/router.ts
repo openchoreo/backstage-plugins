@@ -33,6 +33,13 @@ import {
   ProjectReleaseInfoService,
   type ProjectReleaseSchemaSection,
 } from './services/ProjectReleaseService/ProjectReleaseInfoService';
+import { ReleaseBindingRevisionService } from './services/ReleaseBindingRevisionService/ReleaseBindingRevisionService';
+import {
+  parseBindingKind,
+  parseExpectedBindingGeneration,
+  parseHistoryLimit,
+  parseRollbackMessage,
+} from './utils/revisionRequestParsers';
 import { PlatformResourceService } from './services/PlatformResourceService/PlatformResourceService';
 import { WirelogsInfoService } from './services/WirelogsService/WirelogsInfoService';
 import { VersionService } from './services/VersionService/VersionService';
@@ -134,6 +141,7 @@ export async function createRouter({
   endpointInfoService,
   componentEndpointFollowService,
   projectReleaseInfoService,
+  releaseBindingRevisionService,
   secretReferencesInfoService,
   secretsService,
   authzService,
@@ -168,6 +176,7 @@ export async function createRouter({
   endpointInfoService: EndpointInfoService;
   componentEndpointFollowService: ComponentEndpointFollowService;
   projectReleaseInfoService: ProjectReleaseInfoService;
+  releaseBindingRevisionService: ReleaseBindingRevisionService;
   secretReferencesInfoService: SecretReferencesService;
   secretsService: SecretsService;
   authzService: AuthzService;
@@ -1964,6 +1973,278 @@ export async function createRouter({
       ),
     );
   });
+
+  router.get('/release-binding-revisions', async (req, res) => {
+    const { namespaceName, componentName, environment, bindingName } =
+      req.query;
+
+    if (!namespaceName || !componentName || !environment) {
+      throw new InputError(
+        'namespaceName, componentName and environment are required query parameters',
+      );
+    }
+
+    const userToken = getUserTokenFromRequest(req);
+
+    res.json(
+      await releaseBindingRevisionService.listRevisions(
+        {
+          namespaceName: namespaceName as string,
+          componentName: componentName as string,
+          environment: environment as string,
+          ...(typeof bindingName === 'string' && bindingName
+            ? { bindingName }
+            : {}),
+        },
+        userToken,
+      ),
+    );
+  });
+
+  router.post('/rollback-release-binding', requireAuth, async (req, res) => {
+    const {
+      namespaceName,
+      bindingName,
+      revision,
+      dryRun,
+      message,
+      expectedBindingGeneration,
+    } = req.body;
+
+    if (!namespaceName || !bindingName) {
+      throw new InputError(
+        'namespaceName and bindingName are required in request body',
+      );
+    }
+    if (!Number.isInteger(revision) || revision < 1) {
+      throw new InputError('revision must be a positive integer');
+    }
+    if (dryRun !== undefined && typeof dryRun !== 'boolean') {
+      throw new InputError('dryRun must be a boolean');
+    }
+    const rollbackMessage = parseRollbackMessage(message);
+    const expectedGeneration = parseExpectedBindingGeneration(
+      expectedBindingGeneration,
+    );
+
+    const userToken = getUserTokenFromRequest(req);
+
+    res.json(
+      await releaseBindingRevisionService.rollback(
+        {
+          namespaceName: namespaceName as string,
+          bindingName: bindingName as string,
+          revision,
+          dryRun: dryRun ?? false,
+          message: rollbackMessage,
+          expectedBindingGeneration: expectedGeneration,
+        },
+        userToken,
+      ),
+    );
+  });
+
+  router.post(
+    '/delete-release-binding-revision',
+    requireAuth,
+    async (req, res) => {
+      const { namespaceName, bindingName, revisionName, dryRun } = req.body;
+
+      if (!namespaceName || !bindingName || !revisionName) {
+        throw new InputError(
+          'namespaceName, bindingName and revisionName are required in request body',
+        );
+      }
+      if (dryRun !== undefined && typeof dryRun !== 'boolean') {
+        throw new InputError('dryRun must be a boolean');
+      }
+
+      const userToken = getUserTokenFromRequest(req);
+
+      res.json(
+        await releaseBindingRevisionService.deleteRevision(
+          {
+            namespaceName: namespaceName as string,
+            bindingName: bindingName as string,
+            revisionName: revisionName as string,
+            dryRun: dryRun ?? false,
+          },
+          userToken,
+        ),
+      );
+    },
+  );
+
+  router.get('/resource-release-binding-revisions', async (req, res) => {
+    const { namespaceName, resourceName, environment, bindingName } = req.query;
+
+    if (!namespaceName || !resourceName || !environment) {
+      throw new InputError(
+        'namespaceName, resourceName and environment are required query parameters',
+      );
+    }
+
+    const userToken = getUserTokenFromRequest(req);
+
+    res.json(
+      await releaseBindingRevisionService.listResourceRevisions(
+        {
+          namespaceName: namespaceName as string,
+          resourceName: resourceName as string,
+          environment: environment as string,
+          ...(typeof bindingName === 'string' && bindingName
+            ? { bindingName }
+            : {}),
+        },
+        userToken,
+      ),
+    );
+  });
+
+  router.post(
+    '/rollback-resource-release-binding',
+    requireAuth,
+    async (req, res) => {
+      const {
+        namespaceName,
+        bindingName,
+        revision,
+        dryRun,
+        message,
+        expectedBindingGeneration,
+      } = req.body;
+
+      if (!namespaceName || !bindingName) {
+        throw new InputError(
+          'namespaceName and bindingName are required in request body',
+        );
+      }
+      if (!Number.isInteger(revision) || revision < 1) {
+        throw new InputError('revision must be a positive integer');
+      }
+      if (dryRun !== undefined && typeof dryRun !== 'boolean') {
+        throw new InputError('dryRun must be a boolean');
+      }
+      const rollbackMessage = parseRollbackMessage(message);
+      const expectedGeneration = parseExpectedBindingGeneration(
+        expectedBindingGeneration,
+      );
+
+      const userToken = getUserTokenFromRequest(req);
+
+      res.json(
+        await releaseBindingRevisionService.rollbackResource(
+          {
+            namespaceName: namespaceName as string,
+            bindingName: bindingName as string,
+            revision,
+            dryRun: dryRun ?? false,
+            message: rollbackMessage,
+            expectedBindingGeneration: expectedGeneration,
+          },
+          userToken,
+        ),
+      );
+    },
+  );
+
+  router.post(
+    '/delete-resource-release-binding-revision',
+    requireAuth,
+    async (req, res) => {
+      const { namespaceName, bindingName, revisionName, dryRun } = req.body;
+
+      if (!namespaceName || !bindingName || !revisionName) {
+        throw new InputError(
+          'namespaceName, bindingName and revisionName are required in request body',
+        );
+      }
+      if (dryRun !== undefined && typeof dryRun !== 'boolean') {
+        throw new InputError('dryRun must be a boolean');
+      }
+
+      const userToken = getUserTokenFromRequest(req);
+
+      res.json(
+        await releaseBindingRevisionService.deleteResourceRevision(
+          {
+            namespaceName: namespaceName as string,
+            bindingName: bindingName as string,
+            revisionName: revisionName as string,
+            dryRun: dryRun ?? false,
+          },
+          userToken,
+        ),
+      );
+    },
+  );
+
+  // The revision history limit of a binding: how many old revisions it
+  // keeps for rollback. kind selects a Component's ReleaseBinding (the
+  // default) or a Resource's.
+  router.get('/binding-revision-history-limit', async (req, res) => {
+    const { namespaceName, bindingName, kind } = req.query;
+
+    if (!namespaceName || !bindingName) {
+      throw new InputError(
+        'namespaceName and bindingName are required query parameters',
+      );
+    }
+    const request = {
+      namespaceName: namespaceName as string,
+      bindingName: bindingName as string,
+    };
+    const userToken = getUserTokenFromRequest(req);
+
+    res.json(
+      parseBindingKind(kind) === 'resource'
+        ? await releaseBindingRevisionService.getResourceHistoryLimit(
+            request,
+            userToken,
+          )
+        : await releaseBindingRevisionService.getHistoryLimit(
+            request,
+            userToken,
+          ),
+    );
+  });
+
+  router.put(
+    '/binding-revision-history-limit',
+    requireAuth,
+    async (req, res) => {
+      const { namespaceName, bindingName, kind, limit } = req.body;
+
+      if (!namespaceName || !bindingName) {
+        throw new InputError(
+          'namespaceName and bindingName are required in request body',
+        );
+      }
+      if (limit === undefined) {
+        throw new InputError(
+          'limit is required in request body; send null to clear it',
+        );
+      }
+      const request = {
+        namespaceName: namespaceName as string,
+        bindingName: bindingName as string,
+        limit: parseHistoryLimit(limit),
+      };
+      const userToken = getUserTokenFromRequest(req);
+
+      res.json(
+        parseBindingKind(kind) === 'resource'
+          ? await releaseBindingRevisionService.setResourceHistoryLimit(
+              request,
+              userToken,
+            )
+          : await releaseBindingRevisionService.setHistoryLimit(
+              request,
+              userToken,
+            ),
+      );
+    },
+  );
 
   router.get('/component-releases', async (req, res) => {
     const { componentName, namespaceName } = req.query;
