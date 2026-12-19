@@ -146,6 +146,9 @@ export const DeleteRevisionDialog = ({
   }, [open, target, deleteRevision]);
 
   const handleDelete = async () => {
+    // The dialog keeps its last state while it closes: a click then has no
+    // revision to delete.
+    if (!open || !target) return;
     setDeleting(true);
     setDeleteError(null);
     try {
@@ -239,7 +242,9 @@ export const DeleteRevisionDialog = ({
               variant="contained"
               color="secondary"
               onClick={handleDelete}
-              disabled={check.state !== 'allowed' || deleting}
+              disabled={
+                !open || !target || check.state !== 'allowed' || deleting
+              }
               startIcon={
                 deleting ? (
                   <CircularProgress size={16} color="inherit" />

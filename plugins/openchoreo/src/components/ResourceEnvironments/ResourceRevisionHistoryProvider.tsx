@@ -10,11 +10,14 @@ import { useResourceEnvironmentsContext } from './ResourceEnvironmentsContext';
 
 export interface ResourceRevisionHistoryProviderProps {
   env: ResourceEnvironment;
+  /** Changed by the panel's Refresh action to reload the revision list. */
+  refreshKey?: number;
   children: ReactNode;
 }
 
 const BoundResourceRevisionHistoryProvider = ({
   env,
+  refreshKey,
   children,
 }: ResourceRevisionHistoryProviderProps) => {
   const { refetch } = useResourceEnvironmentsContext();
@@ -44,6 +47,7 @@ const BoundResourceRevisionHistoryProvider = ({
       canUpdateBinding={canUpdate && !updateLoading}
       updateDeniedTooltip={updateDeniedTooltip}
       onRolledBack={() => void refetch()}
+      refreshKey={refreshKey}
     >
       {children}
     </BindingRevisionHistoryProvider>

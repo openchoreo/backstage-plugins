@@ -90,6 +90,8 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
   } = useResourceEnvironmentsContext();
 
   const [outputsDialogOpen, setOutputsDialogOpen] = useState(false);
+  // Bumped by Refresh so the revision list reloads with the environment.
+  const [revisionRefreshKey, setRevisionRefreshKey] = useState(0);
   const [pendingRetainSwitchToDelete, setPendingRetainSwitchToDelete] =
     useState(false);
   const hasBinding = Boolean(env.bindingName);
@@ -181,7 +183,10 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
           <Box>
             <IconButton
               size="small"
-              onClick={() => void refetch()}
+              onClick={() => {
+                void refetch();
+                setRevisionRefreshKey(k => k + 1);
+              }}
               aria-label="Refresh environment status"
             >
               <RefreshIcon fontSize="small" />
@@ -210,7 +215,10 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
             </Typography>
           </Box>
         ) : (
-          <ResourceRevisionHistoryProvider env={env}>
+          <ResourceRevisionHistoryProvider
+            env={env}
+            refreshKey={revisionRefreshKey}
+          >
             <Box className={classes.section}>
               <Box className={classes.releaseNameRow}>
                 <Typography

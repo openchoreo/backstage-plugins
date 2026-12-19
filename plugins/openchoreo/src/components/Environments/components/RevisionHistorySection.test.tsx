@@ -176,18 +176,19 @@ function setup(
     [openChoreoClientApiRef, { ...historyLimitClient(), ...client }],
     [alertApiRef, alertApi],
   ]);
-  render(
+  const ui = (refreshKey: number) => (
     <RevisionHistoryProvider
       environment={opts.env ?? environment}
       releases={releases}
       releasesKnown={opts.releasesKnown ?? true}
+      refreshKey={refreshKey}
     >
       <RevisionInfoRow />
       <RollbackAction />
-    </RevisionHistoryProvider>,
-    { wrapper },
+    </RevisionHistoryProvider>
   );
-  return { alertApi };
+  const { rerender } = render(ui(0), { wrapper });
+  return { alertApi, refresh: (key: number) => rerender(ui(key)) };
 }
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -253,6 +254,25 @@ describe('RevisionHistorySection', () => {
 
     await user.click(within(row).getByLabelText('Copy revision name'));
     expect(await navigator.clipboard.readText()).toBe('frontend-r4');
+  });
+
+  it('reloads the revisions when the panel is refreshed', async () => {
+    // Another session deployed r5 since the list was read.
+    const listReleaseBindingRevisions = jest
+      .fn()
+      .mockResolvedValueOnce(history())
+      .mockResolvedValue([
+        makeRevision(5, { active: true }),
+        ...history().map(r => ({
+          ...r,
+          status: { ...r.status, active: false },
+        })),
+      ]);
+    const { refresh } = setup({ listReleaseBindingRevisions });
+    await expectActiveRevision('frontend-r4');
+
+    refresh(1);
+    await expectActiveRevision('frontend-r5');
   });
 
   it("views the active revision's manifest, like the release's", async () => {

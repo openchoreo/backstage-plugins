@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { alertApiRef, useApi } from '@backstage/core-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import type {
@@ -51,6 +51,11 @@ export interface UseBindingRevisionHistoryOptions {
    * again when the active revision or its health changes.
    */
   onRolledBack: () => void;
+  /**
+   * Changed by the panel's Refresh action: each new value reloads the
+   * revision list, which the environment refresh does not cover.
+   */
+  refreshKey?: number;
 }
 
 export interface BindingRevisionHistory {
@@ -101,6 +106,7 @@ export const useBindingRevisionHistory = ({
   canUpdateBinding = false,
   updateDeniedTooltip = '',
   onRolledBack,
+  refreshKey = 0,
 }: UseBindingRevisionHistoryOptions): BindingRevisionHistory => {
   const { entity } = useEntity();
   const alertApi = useApi(alertApiRef);
@@ -118,6 +124,15 @@ export const useBindingRevisionHistory = ({
   });
 
   const active = revisions.find(isActive);
+
+  // Refresh reloads the list too, so the Revision row and the browser show a
+  // deploy made elsewhere. Not on mount: the list is loading already.
+  const shownRefreshKey = useRef(refreshKey);
+  useEffect(() => {
+    if (shownRefreshKey.current === refreshKey) return;
+    shownRefreshKey.current = refreshKey;
+    refetch();
+  }, [refreshKey, refetch]);
 
   // Refresh the environment, whose "Deployed" time the controller updates
   // after it has applied a new spec (see useActiveRevisionChange).

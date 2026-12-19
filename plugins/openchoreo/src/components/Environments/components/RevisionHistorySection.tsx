@@ -44,6 +44,8 @@ export interface RevisionHistoryProviderProps {
   releases: ComponentRelease[];
   /** False while the releases are loading or failed to load. */
   releasesKnown: boolean;
+  /** Changed by the panel's Refresh action to reload the revision list. */
+  refreshKey?: number;
   children: ReactNode;
 }
 
@@ -75,6 +77,7 @@ const BoundRevisionHistoryProvider = ({
   environment,
   releases,
   releasesKnown,
+  refreshKey,
   children,
 }: RevisionHistoryProviderProps) => {
   const { refetch: refetchEnvironments } = useEnvironmentsContext();
@@ -113,6 +116,7 @@ const BoundRevisionHistoryProvider = ({
       canUpdateBinding={canUpdate && !updateLoading}
       updateDeniedTooltip={updateDeniedTooltip}
       onRolledBack={() => refetchEnvironments()}
+      refreshKey={refreshKey}
     >
       {children}
     </BindingRevisionHistoryProvider>

@@ -126,6 +126,9 @@ export function useEnvScopedPermission(
           return;
         }
         const body = (await res.json()) as { allowed: boolean };
+        // The environment can change while the body is read: a stale answer
+        // must not overwrite the current one.
+        if (cancelled) return;
         setEnvAllowed(body.allowed === true);
       } catch {
         if (!cancelled) setEnvAllowed(false);
