@@ -24,7 +24,11 @@ import type { ProjectEnvironment } from '../../api/OpenChoreoClientApi';
 import { useProjectEnvironmentDetailPanelStyles } from './styles';
 import { useProjectEnvironmentsContext } from './ProjectEnvironmentsContext';
 import { deriveProjectEnvBadgeStatus } from './badgeStatus';
-import { ProjectRevisionHistorySection } from './ProjectRevisionHistorySection';
+import { ProjectRevisionHistoryProvider } from './ProjectRevisionHistoryProvider';
+import {
+  RevisionInfoRow,
+  RollbackAction,
+} from '../Environments/components/RevisionHistorySection';
 
 interface ProjectEnvironmentDetailPanelProps {
   env: ProjectEnvironment | null;
@@ -178,7 +182,7 @@ function ProjectEnvironmentDetailContent({ env, onClose }: ContentProps) {
             </Typography>
           </Box>
         ) : (
-          <>
+          <ProjectRevisionHistoryProvider env={env}>
             <Box className={classes.section}>
               <Box className={classes.releaseNameRow}>
                 <Typography
@@ -212,6 +216,7 @@ function ProjectEnvironmentDetailContent({ env, onClose }: ContentProps) {
                   </Tooltip>
                 )}
               </Box>
+              <RevisionInfoRow />
               {env.lastDeployed && (
                 <Box className={classes.deployedRow}>
                   <Typography
@@ -263,14 +268,13 @@ function ProjectEnvironmentDetailContent({ env, onClose }: ContentProps) {
               )}
             </Box>
 
-            {env.bindingName && <ProjectRevisionHistorySection env={env} />}
-
             <Box className={classes.section}>
               <Box className={classes.sectionTitleRow}>
                 <Typography className={classes.sectionHeading}>
                   Actions
                 </Typography>
                 <Box className={classes.actionsRow}>
+                  <RollbackAction />
                   {showPromote &&
                     (allTargetsInSync ? (
                       <Button size="small" variant="contained" disabled>
@@ -323,7 +327,7 @@ function ProjectEnvironmentDetailContent({ env, onClose }: ContentProps) {
                 </Box>
               </Box>
             </Box>
-          </>
+          </ProjectRevisionHistoryProvider>
         )}
       </Box>
     </Box>

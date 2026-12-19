@@ -1,31 +1,22 @@
+import type { ReactNode } from 'react';
 import {
   useProjectReleaseBindingDeleteRevisionPermission,
   useProjectReleaseBindingRollbackPermission,
   useProjectUpdatePermission,
 } from '@openchoreo/backstage-plugin-react';
 import type { ProjectEnvironment } from '../../api/OpenChoreoClientApi';
-import { BindingRevisionHistory } from '../Environments/components/BindingRevisionHistory';
-import { useProjectEnvironmentDetailPanelStyles } from './styles';
+import { BindingRevisionHistoryProvider } from '../Environments/components/RevisionHistorySection';
 import { useProjectEnvironmentsContext } from './ProjectEnvironmentsContext';
 
-export interface ProjectRevisionHistorySectionProps {
+export interface ProjectRevisionHistoryProviderProps {
   env: ProjectEnvironment;
+  children: ReactNode;
 }
 
-/**
- * The revision history of the environment's ProjectReleaseBinding in the
- * Project deploy view, sharing the Component view's picker, Revision Browser
- * and rollback confirmation.
- *
- * Rolling a project back re-applies an older ProjectRelease to the project's
- * namespace, so the rollback preview warns (ResourcesRemoved) about resources
- * only the current release declares. A revision whose ProjectRelease was
- * deleted is reported by the preview (RELEASE_DELETED) rather than up front.
- */
-export const ProjectRevisionHistorySection = ({
+const BoundProjectRevisionHistoryProvider = ({
   env,
-}: ProjectRevisionHistorySectionProps) => {
-  const classes = useProjectEnvironmentDetailPanelStyles();
+  children,
+}: ProjectRevisionHistoryProviderProps) => {
   const { refetch } = useProjectEnvironmentsContext();
   // ABAC env-aware perms key on the K8s resource name, as elsewhere here.
   const envResourceName = env.resourceName ?? env.name;
@@ -40,7 +31,7 @@ export const ProjectRevisionHistorySection = ({
   } = useProjectUpdatePermission();
 
   return (
-    <BindingRevisionHistory
+    <BindingRevisionHistoryProvider
       kind="project"
       environmentName={env.name}
       envResourceName={envResourceName}
@@ -53,7 +44,32 @@ export const ProjectRevisionHistorySection = ({
       canUpdateBinding={canUpdate && !updateLoading}
       updateDeniedTooltip={updateDeniedTooltip}
       onRolledBack={() => void refetch()}
-      className={classes.section}
-    />
+    >
+      {children}
+    </BindingRevisionHistoryProvider>
   );
 };
+
+/**
+ * Provides the revision history of the environment's ProjectReleaseBinding
+ * to the Project deploy panel's Revision row and Roll back action, as the
+ * Component and Resource panels do. An environment without a binding has no
+ * history: children render without it.
+ *
+ * Rolling a project back re-applies an older ProjectRelease to the project's
+ * namespace, so the rollback preview warns (ResourcesRemoved) about resources
+ * only the current release declares. A revision whose ProjectRelease was
+ * deleted is reported by the preview (RELEASE_DELETED) rather than up front.
+ */
+export const ProjectRevisionHistoryProvider = (
+  props: ProjectRevisionHistoryProviderProps,
+) =>
+  props.env.bindingName ? (
+    // Keyed by binding so another environment starts from fresh dialogs.
+    <BoundProjectRevisionHistoryProvider
+      key={props.env.bindingName}
+      {...props}
+    />
+  ) : (
+    <>{props.children}</>
+  );

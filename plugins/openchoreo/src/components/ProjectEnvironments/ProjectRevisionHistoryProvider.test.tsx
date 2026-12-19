@@ -11,7 +11,11 @@ import {
   openChoreoClientApiRef,
   type ProjectEnvironment,
 } from '../../api/OpenChoreoClientApi';
-import { ProjectRevisionHistorySection } from './ProjectRevisionHistorySection';
+import { ProjectRevisionHistoryProvider } from './ProjectRevisionHistoryProvider';
+import {
+  RevisionInfoRow,
+  RollbackAction,
+} from '../Environments/components/RevisionHistorySection';
 
 const entity = {
   apiVersion: 'backstage.io/v1alpha1',
@@ -133,22 +137,38 @@ function setup(client: Record<string, jest.Mock>) {
     ],
     [alertApiRef, alertApi],
   ]);
-  render(<ProjectRevisionHistorySection env={env} />, { wrapper });
+  render(
+    <ProjectRevisionHistoryProvider env={env}>
+      <RevisionInfoRow />
+      <RollbackAction />
+    </ProjectRevisionHistoryProvider>,
+    { wrapper },
+  );
   return { alertApi };
 }
 
 type User = ReturnType<typeof userEvent.setup>;
 
-const pickerInput = () => screen.findByRole('textbox', { name: 'Revision' });
+// The panel's Roll back action, in the Actions section.
+const rollbackAction = () =>
+  screen.getByRole('button', { name: /^Roll back$/ });
 
-const openPicker = async (user: User) => {
-  await user.click(await pickerInput());
-  await screen.findByRole('listbox', { name: 'Revisions' });
+const expectActiveRevision = async (name: string) => {
+  await waitFor(() =>
+    expect(screen.getByTestId('active-revision-name')).toHaveTextContent(name),
+  );
+};
+
+// Opens the Revision Browser from Roll back once the revisions are loaded.
+const openBrowser = async (user: User) => {
+  await waitFor(() => expect(rollbackAction()).toBeEnabled());
+  await user.click(rollbackAction());
+  return screen.findByRole('dialog', { name: /Select revision/ });
 };
 
 jest.setTimeout(15000);
 
-describe('ProjectRevisionHistorySection', () => {
+describe('ProjectRevisionHistoryProvider', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockPermission.canRollback = true;
@@ -161,8 +181,7 @@ describe('ProjectRevisionHistorySection', () => {
       .mockResolvedValue(history());
     setup({ listProjectReleaseBindingRevisions });
 
-    const input = await pickerInput();
-    await waitFor(() => expect(input).toHaveValue('shop-r2'));
+    await expectActiveRevision('shop-r2');
     expect(listProjectReleaseBindingRevisions).toHaveBeenCalledWith(
       entity,
       'development',
@@ -187,12 +206,12 @@ describe('ProjectRevisionHistorySection', () => {
       rollbackProjectReleaseBinding,
     });
 
-    await openPicker(user);
-    await user.click(screen.getByTestId('revision-row-1'));
-    await user.click(
-      await screen.findByRole('button', { name: 'Roll back to r1' }),
-    );
-    const dialog = await screen.findByRole('dialog');
+    await openBrowser(user);
+    await user.click(await screen.findByTestId('browser-revision-1'));
+    await user.click(screen.getByRole('button', { name: 'Roll back to r1' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: /^Roll back Development to/,
+    });
 
     expect(rollbackProjectReleaseBinding).toHaveBeenCalledWith(
       entity,
@@ -230,8 +249,7 @@ describe('ProjectRevisionHistorySection', () => {
         .mockResolvedValue(history()),
     });
 
-    await openPicker(user);
-    await user.click(screen.getByText('Open Revision Browser'));
+    await openBrowser(user);
 
     const view = YAML.parse(
       (await screen.findByTestId('yaml-viewer')).textContent!,
@@ -251,10 +269,11 @@ describe('ProjectRevisionHistorySection', () => {
         .mockResolvedValue(history()),
     });
 
-    await openPicker(user);
-    await user.click(screen.getByTestId('revision-row-1'));
-    expect(
-      await screen.findByRole('button', { name: /^Roll back/ }),
-    ).toBeDisabled();
+    await expectActiveRevision('shop-r2');
+    expect(rollbackAction()).toBeDisabled();
+    await user.hover(rollbackAction().parentElement!);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'You do not have permission to roll back the project in development',
+    );
   });
 });
