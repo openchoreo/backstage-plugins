@@ -65,7 +65,7 @@ describe('useWorkflowRetention', () => {
     );
   });
 
-  it('uses the openchoreo-cluster namespace for a ClusterWorkflow', async () => {
+  it('uses the openriti-cluster namespace for a ClusterWorkflow', async () => {
     mockCatalogApi.getEntityByRef.mockResolvedValueOnce({
       spec: { ttlAfterCompletion: '2h30m' },
     });
@@ -74,7 +74,7 @@ describe('useWorkflowRetention', () => {
 
     await waitFor(() => expect(result.current).toBe('2h30m'));
     expect(mockCatalogApi.getEntityByRef).toHaveBeenCalledWith(
-      'clusterworkflow:openchoreo-cluster/cw-1',
+      'clusterworkflow:openriti-cluster/cw-1',
     );
   });
 

@@ -20,8 +20,8 @@ const baseMeta = {
   creationTimestamp: '2025-01-06T10:00:00Z',
   labels: {},
   annotations: {
-    'openchoreo.dev/display-name': 'Ingress',
-    'openchoreo.dev/description': 'Ingress trait for services',
+    'openriti.dev/display-name': 'Ingress',
+    'openriti.dev/description': 'Ingress trait for services',
   },
 };
 

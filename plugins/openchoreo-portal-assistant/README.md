@@ -1,19 +1,19 @@
 # @openchoreo/backstage-plugin-openchoreo-portal-assistant
 
-The Backstage frontend for the **Portal Assistant** — the OpenChoreo AI assistant. Provides
+The Backstage frontend for the **Portal Assistant** — the OpenRiti AI assistant. Provides
 the chat drawer and the contextual launchers mounted on component pages
 (failed-build snackbar, deploy-panel and log-row "investigate" actions). There
 is no global FAB — see "Status" below.
 
 ## Requirements
 
-Requires [`@openchoreo/backstage-plugin`](../openchoreo) (the OpenChoreo
+Requires [`@openchoreo/backstage-plugin`](../openchoreo) (the OpenRiti
 core plugin) to be installed in the same Backstage app. The core plugin
 provides the fetch / permission / auth APIs this plugin uses.
 
 ## Status: internal plugin
 
-This plugin is part of the OpenChoreo Backstage app. It is **not** published
+This plugin is part of the OpenRiti Backstage app. It is **not** published
 as a standalone Backstage plugin and has no third-party consumers — there
 are no public extension points, no scaffolder actions, no permission rules.
 
@@ -82,8 +82,8 @@ renders nothing when no implementation is registered.
 `BuildPagePromptLauncher` and `LogsPageDebugPrompt` are exported but currently
 have no consumers — mount them yourself if you want those launchers.
 
-The plugin is feature-gated by `openchoreo.features.assistant.enabled`
-(env var `OPENCHOREO_FEATURES_ASSISTANT_ENABLED`); when disabled the
+The plugin is feature-gated by `openriti.features.assistant.enabled`
+(env var `OPENRITI_FEATURES_ASSISTANT_ENABLED`); when disabled the
 launchers render `null`. #559 renamed this plugin _from_ Perch _to_ Portal
 Assistant; the config key, plugin id and apiRef id read `portal-assistant`,
 and the TypeScript symbols now match it too (`portalAssistantApiRef`,
@@ -94,12 +94,12 @@ openchoreo repo), not to this plugin.
 
 ## Backend
 
-The frontend talks to the `portal-assistant` service in the OpenChoreo
+The frontend talks to the `portal-assistant` service in the OpenRiti
 control plane through the **`openchoreo-portal-assistant-backend`** Node plugin
 (see `plugins/openchoreo-portal-assistant-backend/`), which runs inside the
 Backstage backend Express process and forwards requests upstream.
 
-This matches the shape of the other OpenChoreo plugins
+This matches the shape of the other OpenRiti plugins
 (`openchoreo-ci`, `openchoreo-observability`, `openchoreo-workflows`)
 that all pair a frontend with a `*-backend` plugin resolved via
 `discoveryApi.getBaseUrl('openchoreo-*-backend')`.
@@ -107,8 +107,8 @@ that all pair a frontend with a `*-backend` plugin resolved via
 Configure the upstream in `app-config.yaml`:
 
 ```yaml
-openchoreo:
-  portalAssistantUrl: ${OPENCHOREO_PORTAL_ASSISTANT_URL}
+openriti:
+  portalAssistantUrl: ${OPENRITI_PORTAL_ASSISTANT_URL}
 ```
 
 The backend plugin self-disables when that key is unset.
@@ -120,7 +120,7 @@ validation and `assistant:invoke` authz check still gate access.
 
 ### Why a backend plugin (and not the proxy plugin)?
 
-A backend plugin gives a consistent shape with the other OpenChoreo
+A backend plugin gives a consistent shape with the other OpenRiti
 plugins and a real place to add Backstage-side logic when it becomes a
 product need. The current implementation is a thin forwarder; the
 slots that justify the plugin (vs. just a proxy entry) are:
@@ -145,7 +145,7 @@ change in `plugins/openchoreo-portal-assistant-backend/` rather than a refactor.
 
 ## Out of scope (V1)
 
-- Mutating tools — the agent is read-only. Use the OpenChoreo UI or
+- Mutating tools — the agent is read-only. Use the OpenRiti UI or
   CLI for writes.
 - Conversation persistence across page reloads.
 - Multiple concurrent chats.

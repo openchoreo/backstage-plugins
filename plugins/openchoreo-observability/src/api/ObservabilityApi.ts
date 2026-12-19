@@ -52,6 +52,8 @@ export interface ObservabilityApi {
     environmentName: string,
     componentName?: string,
     options?: {
+      /** Scopes the query to this Resource instead of a component. */
+      resource?: string;
       /** Restricts the result to this release line of the component. */
       releaseLine?: string;
       limit?: number;
@@ -96,6 +98,8 @@ export interface ObservabilityApi {
     environmentName: string,
     componentName?: string,
     options?: {
+      /** Scopes the query to this Resource instead of a component. */
+      resource?: string;
       /** Restricts the result to this release line of the component. */
       releaseLine?: string;
       limit?: number;
@@ -111,6 +115,8 @@ export interface ObservabilityApi {
     namespaceName: string,
     projectName: string,
     options?: {
+      /** Scopes the query to this Resource instead of a component. */
+      resource?: string;
       /** Restricts the result to this release line of the component. */
       releaseLine?: string;
       startTime?: string;
@@ -344,6 +350,44 @@ function releaseLineScope(
   return releaseLine ? { releaseLine } : { allReleaseLines: true };
 }
 
+/**
+ * The component or Resource part of a runtime search scope. A Resource scope
+ * names the Resource and has no release lines.
+ */
+function targetScope(
+  component: string | undefined,
+  options?: { resource?: string; releaseLine?: string },
+):
+  | { resource: string }
+  | { component?: string; releaseLine?: string; allReleaseLines?: boolean } {
+  if (options?.resource) return { resource: options.resource };
+  return {
+    ...(component ? { component } : {}),
+    ...releaseLineScope(component, options?.releaseLine),
+  };
+}
+
+/**
+ * The error for a failed runtime query. A `501` to a Resource scope means the
+ * installed observability module cannot query Resources.
+ */
+function runtimeQueryError(
+  status: number,
+  message: string,
+  signal: string,
+  resource: string | undefined,
+): Error {
+  if (resource && status === 501) {
+    return new Error(
+      `The installed observability module does not support ${signal} for Resources`,
+    );
+  }
+  if (message.includes('Observability is not configured for component')) {
+    return new Error('Observability is not enabled for this component');
+  }
+  return new Error(message);
+}
+
 /** Scopes a DORA query to its release line, or to every line of its component. */
 function withReleaseLineScope(scope: DoraSearchScope): DoraSearchScope {
   const { releaseLine, ...rest } = scope;
@@ -404,6 +448,8 @@ export class ObservabilityClient implements ObservabilityApi {
     namespaceName: string,
     projectName: string,
     options?: {
+      /** Scopes the query to this Resource instead of a component. */
+      resource?: string;
       /** Restricts the result to this release line of the component. */
       releaseLine?: string;
       startTime?: string;
@@ -421,8 +467,7 @@ export class ObservabilityClient implements ObservabilityApi {
       namespace: namespaceName,
       project: projectName,
       environment: environmentName,
-      ...(componentName ? { component: componentName } : {}),
-      ...releaseLineScope(componentName, options?.releaseLine),
+      ...targetScope(componentName, options),
     };
 
     const baseBody = {
@@ -450,11 +495,11 @@ export class ObservabilityClient implements ObservabilityApi {
 
     if (!response.ok) {
       const error = await this.parseError(response);
-      if (error.includes('Observability is not configured for component')) {
-        throw new Error('Observability is not enabled for this component');
-      }
-      throw new Error(
+      throw runtimeQueryError(
+        response.status,
         error || `Failed to fetch metrics: ${response.statusText}`,
+        'metrics',
+        options?.resource,
       );
     }
 
@@ -967,6 +1012,8 @@ export class ObservabilityClient implements ObservabilityApi {
     environmentName: string,
     componentName?: string,
     options?: {
+      /** Scopes the query to this Resource instead of a component. */
+      resource?: string;
       /** Restricts the result to this release line of the component. */
       releaseLine?: string;
       limit?: number;
@@ -1002,9 +1049,8 @@ export class ObservabilityClient implements ObservabilityApi {
           searchScope: {
             namespace: namespaceName,
             project: projectName,
-            ...(componentName ? { component: componentName } : {}),
             environment: environmentName,
-            ...releaseLineScope(componentName, options?.releaseLine),
+            ...targetScope(componentName, options),
           },
         }),
       },
@@ -1012,12 +1058,12 @@ export class ObservabilityClient implements ObservabilityApi {
 
     if (!response.ok) {
       const error = await this.parseError(response);
-      if (error.includes('Observability is not configured for component')) {
-        throw new Error('Observability is not enabled for this component');
-      }
-      throw new Error(
+      throw runtimeQueryError(
+        response.status,
         error ||
           `Failed to fetch runtime logs: ${response.status} ${response.statusText}`,
+        'logs',
+        options?.resource,
       );
     }
 
@@ -1135,6 +1181,8 @@ export class ObservabilityClient implements ObservabilityApi {
     environmentName: string,
     componentName?: string,
     options?: {
+      /** Scopes the query to this Resource instead of a component. */
+      resource?: string;
       /** Restricts the result to this release line of the component. */
       releaseLine?: string;
       limit?: number;
@@ -1163,9 +1211,8 @@ export class ObservabilityClient implements ObservabilityApi {
           searchScope: {
             namespace: namespaceName,
             project: projectName,
-            ...(componentName ? { component: componentName } : {}),
             environment: environmentName,
-            ...releaseLineScope(componentName, options?.releaseLine),
+            ...targetScope(componentName, options),
           },
         }),
       },
@@ -1173,12 +1220,12 @@ export class ObservabilityClient implements ObservabilityApi {
 
     if (!response.ok) {
       const error = await this.parseError(response);
-      if (error.includes('Observability is not configured for component')) {
-        throw new Error('Observability is not enabled for this component');
-      }
-      throw new Error(
+      throw runtimeQueryError(
+        response.status,
         error ||
           `Failed to fetch events: ${response.status} ${response.statusText}`,
+        'events',
+        options?.resource,
       );
     }
 

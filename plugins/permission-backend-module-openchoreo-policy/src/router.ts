@@ -45,7 +45,7 @@ function parseDualScopedAttr(
 }
 
 /**
- * Router options for the OpenChoreo permission policy module.
+ * Router options for the OpenRiti permission policy module.
  */
 export interface RouterOptions {
   /** The authz profile service for fetching and caching capabilities */
@@ -58,12 +58,12 @@ export interface RouterOptions {
   httpAuth: HttpAuthService;
   /** Catalog client used to resolve resourceRef → entity */
   catalogService: CatalogService;
-  /** Token service for extracting the user's OpenChoreo IDP token */
+  /** Token service for extracting the user's OpenRiti IDP token */
   tokenService: OpenChoreoTokenService;
 }
 
 /**
- * Creates the router for the OpenChoreo permission policy module.
+ * Creates the router for the OpenRiti permission policy module.
  *
  * Exposes:
  * - POST /cache-capabilities — sign-in pre-cache hook
@@ -78,7 +78,7 @@ export async function createRouter(
 
   const router = Router();
 
-  // Extract the OpenChoreo IDP token from request headers; downstream
+  // Extract the OpenRiti IDP token from request headers; downstream
   // handlers retrieve it via getUserTokenFromRequest().
   router.use(createUserTokenMiddleware(tokenService));
 
@@ -90,7 +90,7 @@ export async function createRouter(
    *
    * Request body:
    * - userEntityRef: string - The user's entity reference (e.g., "user:default/email@example.com")
-   * - accessToken: string - The user's OpenChoreo IDP token
+   * - accessToken: string - The user's OpenRiti IDP token
    *
    * Response:
    * - 200: { success: true }

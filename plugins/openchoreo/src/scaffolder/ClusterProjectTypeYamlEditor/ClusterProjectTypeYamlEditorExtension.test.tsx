@@ -154,7 +154,7 @@ describe('clusterProjectTypeYamlEditorValidation', () => {
   });
 
   it('passes for a valid ClusterProjectType definition', () => {
-    const yaml = `apiVersion: openchoreo.dev/v1alpha1
+    const yaml = `apiVersion: openriti.dev/v1alpha1
 kind: ClusterProjectType
 metadata:
   name: standard
@@ -169,7 +169,7 @@ metadata:
   });
 
   it('rejects a wrong kind', () => {
-    const yaml = `apiVersion: openchoreo.dev/v1alpha1
+    const yaml = `apiVersion: openriti.dev/v1alpha1
 kind: ProjectType
 metadata:
   name: standard
@@ -183,11 +183,11 @@ kind: ClusterProjectType
 metadata:
   name: standard
 `;
-    expect(run(yaml)).toContain("apiVersion must be 'openchoreo.dev/v1alpha1'");
+    expect(run(yaml)).toContain("apiVersion must be 'openriti.dev/v1alpha1'");
   });
 
   it('requires metadata.name', () => {
-    const yaml = `apiVersion: openchoreo.dev/v1alpha1
+    const yaml = `apiVersion: openriti.dev/v1alpha1
 kind: ClusterProjectType
 metadata: {}
 `;

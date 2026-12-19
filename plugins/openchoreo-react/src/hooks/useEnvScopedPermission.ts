@@ -9,7 +9,7 @@ import type {
 import { useAuthzEnabled } from './useOpenChoreoFeatures';
 
 interface UseEnvScopedPermissionOptions {
-  /** Backstage permission to evaluate (must map to an OpenChoreo action). */
+  /** Backstage permission to evaluate (must map to an OpenRiti action). */
   permission: Permission | ResourcePermission;
   /** Entity ref the action targets. */
   resourceRef: string;
@@ -43,14 +43,14 @@ interface UseEnvScopedPermissionResult {
  * The combined `allowed` is the AND of both checks: visibility must pass
  * AND (no environment specified OR env-specific evaluation passed).
  *
- * **Disabled-authz path.** When `openchoreo.features.authz.enabled = false`,
+ * **Disabled-authz path.** When `openriti.features.authz.enabled = false`,
  * the policy module installs `AllowAllPolicy` and does NOT mount the
  * `/evaluate-with-context` route (see
  * `permission-backend-module-openchoreo-policy/src/module.ts`). Firing the
  * fetch anyway would 404 and fail closed to "denied" on every env tile.
  * Degrade gracefully: skip the env-eval entirely and return whatever
  * `usePermission` reports (which is `allowed: true` under AllowAllPolicy
- * for OpenChoreo resource permissions). This keeps the chokepoint in one
+ * for OpenRiti resource permissions). This keeps the chokepoint in one
  * place so every consumer hook (`useDeployPermission`, …) inherits the
  * correct behavior without each repeating the guard.
  */

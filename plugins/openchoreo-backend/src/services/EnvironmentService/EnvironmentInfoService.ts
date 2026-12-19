@@ -34,6 +34,9 @@ import {
 import { scopedName } from '../releaseLineNames';
 import { toEndpointInvokeURLs } from './endpointUrls';
 
+import { applyComponentEndpointUrls } from './componentEndpointUrls';
+import { listComponentEndpoints } from '../EndpointService/componentEndpoints';
+
 type ModelsEnvironment = EnvironmentResponse;
 
 type NewReleaseBinding = OpenChoreoComponents['schemas']['ReleaseBinding'];
@@ -99,7 +102,7 @@ function getSourceEnvName(ref: unknown): string {
 }
 
 /**
- * Name a new ReleaseBinding of a component gets in an environment, as OpenChoreo
+ * Name a new ReleaseBinding of a component gets in an environment, as OpenRiti
  * names it. Existing bindings are found by owner instead, since bindings created
  * elsewhere may be named otherwise.
  */
@@ -120,7 +123,7 @@ function describeOwner(componentName: string, releaseLine?: string): string {
 
 /**
  * Service for managing and retrieving environment-related information for deployments.
- * This service handles fetching environment details from the OpenChoreo API.
+ * This service handles fetching environment details from the OpenRiti API.
  * All methods require a user token to be passed for authentication.
  */
 export class EnvironmentInfoService implements EnvironmentService {
@@ -361,13 +364,21 @@ export class EnvironmentInfoService implements EnvironmentService {
 
       // Transform environment data with bindings and promotion information
       const transformStart = Date.now();
-      const result = this.transformEnvironmentDataWithBindings(
+      const transformed = this.transformEnvironmentDataWithBindings(
         environments,
         bindings,
         deploymentPipeline,
         projectBindings,
       );
       const transformEnd = Date.now();
+
+      // Workload endpoints the line's own Endpoints expose take their URLs
+      // from those Endpoints; everything else keeps the ReleaseBinding's.
+      const result = await this.overlayComponentEndpointUrls(
+        client,
+        request,
+        transformed,
+      );
 
       const totalTime = Date.now() - startTime;
       this.logger.debug(
@@ -797,7 +808,7 @@ export class EnvironmentInfoService implements EnvironmentService {
 
   /**
    * Deletes a ReleaseBinding from an environment (unpromote).
-   * Uses the OpenChoreo API DELETE endpoint to remove the ReleaseBinding resource.
+   * Uses the OpenRiti API DELETE endpoint to remove the ReleaseBinding resource.
    *
    * @param {Object} request - The delete request parameters
    * @param {string} request.componentName - Name of the component
@@ -816,6 +827,12 @@ export class EnvironmentInfoService implements EnvironmentService {
       environment: string;
     },
     token?: string,
+    /**
+     * Runs once the binding is known to exist, before it's deleted: the
+     * component's Endpoints are taken out here, so a request for a binding
+     * that isn't there changes nothing.
+     */
+    beforeDelete?: () => Promise<void>,
   ): Promise<Environment[]> {
     const startTime = Date.now();
     try {
@@ -838,6 +855,7 @@ export class EnvironmentInfoService implements EnvironmentService {
           )} in environment ${request.environment}`,
         );
       }
+      await beforeDelete?.();
 
       const { error, response } = await client.DELETE(
         '/api/v1/namespaces/{namespaceName}/releasebindings/{releaseBindingName}',
@@ -889,7 +907,7 @@ export class EnvironmentInfoService implements EnvironmentService {
 
   /**
    * Updates a component binding's release state (Active, Suspend, or Undeploy).
-   * Uses the OpenChoreo API client to update the binding and returns updated environment data.
+   * Uses the OpenRiti API client to update the binding and returns updated environment data.
    *
    * @param {Object} request - The update request parameters
    * @param {string} request.componentName - Name of the component
@@ -1008,7 +1026,7 @@ export class EnvironmentInfoService implements EnvironmentService {
 
   /**
    * Triggers a rolling restart of the workloads owned by a ReleaseBinding
-   * by stamping `openchoreo.dev/restartedAt` on the binding's metadata.
+   * by stamping `openriti.dev/restartedAt` on the binding's metadata.
    * The controller (openchoreo#3301) propagates the annotation into the
    * dataplane Deployment's pod template, which rolls the pods the same
    * way `kubectl rollout restart deployment` would.
@@ -1075,7 +1093,7 @@ export class EnvironmentInfoService implements EnvironmentService {
           ...existing!.metadata,
           annotations: {
             ...(existing!.metadata.annotations ?? {}),
-            'openchoreo.dev/restartedAt': restartedAt,
+            'openriti.dev/restartedAt': restartedAt,
           },
         },
       };
@@ -1137,7 +1155,7 @@ export class EnvironmentInfoService implements EnvironmentService {
    * @param {string} request.projectName - Name of the project containing the component
    * @param {string} request.namespaceName - Name of the namespace
    * @param {string} [request.releaseName] - Optional release name (auto-generated if omitted)
-   * @returns {Promise<any>} Response from the OpenChoreo API
+   * @returns {Promise<any>} Response from the OpenRiti API
    */
   async createComponentRelease(
     request: {
@@ -2243,6 +2261,50 @@ export class EnvironmentInfoService implements EnvironmentService {
   }
 
   /**
+   * Puts the URLs of the component line's own Endpoints over the deploy
+   * page's ReleaseBinding URLs; see applyComponentEndpointUrls. Never throws:
+   * any failure leaves the ReleaseBinding URLs, which is all a component
+   * without Endpoints ever shows.
+   */
+  private async overlayComponentEndpointUrls(
+    client: OpenChoreoApiClient,
+    request: {
+      componentName: string;
+      projectName: string;
+      namespaceName: string;
+      releaseLine?: string;
+    },
+    environments: Environment[],
+  ): Promise<Environment[]> {
+    if (environments.length === 0) return environments;
+    try {
+      const endpoints = await listComponentEndpoints(client, request);
+      if (endpoints.length === 0) return environments;
+      const withBindings = await Promise.all(
+        endpoints.map(async endpoint => ({
+          endpoint,
+          bindings: await this.listEndpointBindings(
+            client,
+            request.namespaceName,
+            endpoint.metadata.name,
+            request.projectName,
+          ),
+        })),
+      );
+      return applyComponentEndpointUrls(environments, withBindings, request);
+    } catch (error) {
+      const forbidden =
+        error instanceof Error &&
+        (error.name === 'NotAllowedError' ||
+          error.name === 'AuthenticationError');
+      const message = `Could not read the Endpoints of component ${request.componentName}; showing ReleaseBinding URLs: ${error}`;
+      if (forbidden) this.logger.debug(message);
+      else this.logger.warn(message);
+      return environments;
+    }
+  }
+
+  /**
    * Finds the binding that pins an Endpoint to one environment. Bindings are
    * looked up by owner and environment rather than by name, because bindings
    * created outside the portal (occ, MCP) need not follow the
@@ -2294,9 +2356,10 @@ export class EnvironmentInfoService implements EnvironmentService {
       (error.name === 'NotAllowedError' ||
         error.name === 'AuthenticationError');
 
-    // Bindings and the Endpoint soft-fail: the view still renders the
-    // pipeline when either is unavailable. Environments and the pipeline
-    // are required.
+    // Environments, bindings and the pipeline are required. The bindings say
+    // where the Endpoint is deployed, so a failed list fails the request:
+    // read as no bindings, it would show a deployed Endpoint as undeployed.
+    // Only the Endpoint soft-fails, which leaves out its latest release.
     const [environments, bindings, pipeline, endpoint] = await Promise.all([
       fetchAllPages(cursor =>
         client
@@ -2316,13 +2379,7 @@ export class EnvironmentInfoService implements EnvironmentService {
         request.namespaceName,
         request.endpointName,
         request.projectName,
-      ).catch(error => {
-        if (isAuthError(error)) throw error;
-        this.logger.warn(
-          `Failed to fetch endpoint bindings for ${request.endpointName}: ${error}`,
-        );
-        return [] as NewEndpointReleaseBinding[];
-      }),
+      ),
       this.fetchProjectPipeline(
         client,
         request.namespaceName,
@@ -3980,6 +4037,134 @@ export class EnvironmentInfoService implements EnvironmentService {
       const totalTime = Date.now() - startTime;
       this.logger.error(
         `Error fetching resource events for ${request.kind}/${request.name} in release binding ${request.releaseBindingName} (${totalTime}ms):`,
+        error as Error,
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Fetches the live resource tree of an endpoint release binding: the
+   * Kubernetes resources its rendered releases deploy, such as routes and
+   * policies, in the same shape as a release binding's tree.
+   */
+  async fetchEndpointResourceTree(
+    request: {
+      namespaceName: string;
+      endpointReleaseBindingName: string;
+    },
+    token?: string,
+  ) {
+    const startTime = Date.now();
+    this.logger.debug(
+      `Fetching resource tree for endpoint release binding ${request.endpointReleaseBindingName} in namespace ${request.namespaceName}`,
+    );
+
+    try {
+      const client = createOpenChoreoApiClient({
+        baseUrl: this.baseUrl,
+        token,
+        logger: this.logger,
+      });
+
+      const { data, error, response } = await client.GET(
+        '/api/v1/namespaces/{namespaceName}/endpointreleasebindings/{endpointReleaseBindingName}/k8sresources/tree',
+        {
+          params: {
+            path: {
+              namespaceName: request.namespaceName,
+              endpointReleaseBindingName: request.endpointReleaseBindingName,
+            },
+          },
+        },
+      );
+
+      assertApiResponse(
+        { data, error, response },
+        'fetch endpoint resource tree',
+      );
+
+      this.logger.debug(
+        `Resource tree fetched for endpoint release binding ${
+          request.endpointReleaseBindingName
+        }: Total: ${Date.now() - startTime}ms`,
+      );
+
+      return data;
+    } catch (error: unknown) {
+      this.logger.error(
+        `Error fetching resource tree for endpoint release binding ${
+          request.endpointReleaseBindingName
+        } (${Date.now() - startTime}ms):`,
+        error as Error,
+      );
+      throw error;
+    }
+  }
+
+  /** Fetches the events of one resource in an endpoint release binding's tree. */
+  async fetchEndpointResourceEvents(
+    request: {
+      namespaceName: string;
+      endpointReleaseBindingName: string;
+      group: string;
+      version: string;
+      kind: string;
+      name: string;
+    },
+    token?: string,
+  ) {
+    const startTime = Date.now();
+    this.logger.debug(
+      `Fetching resource events for ${request.kind}/${request.name} in endpoint release binding ${request.endpointReleaseBindingName}`,
+    );
+
+    try {
+      const client = createOpenChoreoApiClient({
+        baseUrl: this.baseUrl,
+        token,
+        logger: this.logger,
+      });
+
+      const { data, error, response } = await client.GET(
+        '/api/v1/namespaces/{namespaceName}/endpointreleasebindings/{endpointReleaseBindingName}/k8sresources/events',
+        {
+          params: {
+            path: {
+              namespaceName: request.namespaceName,
+              endpointReleaseBindingName: request.endpointReleaseBindingName,
+            },
+            query: {
+              ...(request.group ? { group: request.group } : {}),
+              version: request.version,
+              kind: request.kind,
+              name: request.name,
+            },
+          },
+        },
+      );
+
+      assertApiResponse(
+        { data, error, response },
+        'fetch endpoint resource events',
+      );
+
+      this.logger.debug(
+        `Resource events fetched for ${request.kind}/${
+          request.name
+        } in endpoint release binding ${
+          request.endpointReleaseBindingName
+        }: Total: ${Date.now() - startTime}ms`,
+      );
+
+      return data;
+    } catch (error: unknown) {
+      this.logger.error(
+        `Error fetching resource events for ${request.kind}/${
+          request.name
+        } in endpoint release binding ${request.endpointReleaseBindingName} (${
+          Date.now() - startTime
+        }ms):`,
         error as Error,
       );
       throw error;

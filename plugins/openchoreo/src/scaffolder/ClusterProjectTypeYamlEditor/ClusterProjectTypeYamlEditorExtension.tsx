@@ -6,13 +6,13 @@ import YAML from 'yaml';
 import { useStyles } from './styles';
 
 const DEFAULT_CLUSTER_PROJECT_TYPE_TEMPLATE = {
-  apiVersion: 'openchoreo.dev/v1alpha1',
+  apiVersion: 'openriti.dev/v1alpha1',
   kind: 'ClusterProjectType',
   metadata: {
     name: '',
     annotations: {
-      'openchoreo.dev/display-name': '',
-      'openchoreo.dev/description': '',
+      'openriti.dev/display-name': '',
+      'openriti.dev/description': '',
     },
   },
   spec: {
@@ -60,8 +60,8 @@ function generateInitialYaml(formData: Record<string, unknown>): string {
 
   const template = structuredClone(DEFAULT_CLUSTER_PROJECT_TYPE_TEMPLATE);
   template.metadata.name = name;
-  template.metadata.annotations['openchoreo.dev/display-name'] = displayName;
-  template.metadata.annotations['openchoreo.dev/description'] = description;
+  template.metadata.annotations['openriti.dev/display-name'] = displayName;
+  template.metadata.annotations['openriti.dev/description'] = description;
 
   return YAML.stringify(template, { indent: 2 });
 }
@@ -121,7 +121,7 @@ export const ClusterProjectTypeYamlEditorExtension = ({
           . For available fields and configuration options, see the{' '}
           <a
             className={classes.helpLink}
-            href="https://openchoreo.dev/docs/reference/api/platform/clusterprojecttype/"
+            href="https://openriti.dev/docs/reference/api/platform/clusterprojecttype/"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -162,8 +162,8 @@ export const clusterProjectTypeYamlEditorValidation = (
     if (parsed.kind !== 'ClusterProjectType') {
       validation.addError('Kind must be ClusterProjectType');
     }
-    if (parsed.apiVersion !== 'openchoreo.dev/v1alpha1') {
-      validation.addError("apiVersion must be 'openchoreo.dev/v1alpha1'");
+    if (parsed.apiVersion !== 'openriti.dev/v1alpha1') {
+      validation.addError("apiVersion must be 'openriti.dev/v1alpha1'");
     }
     if (!parsed.metadata?.name) {
       validation.addError('metadata.name is required');

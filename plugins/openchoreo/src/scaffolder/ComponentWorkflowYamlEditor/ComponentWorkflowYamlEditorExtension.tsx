@@ -6,7 +6,7 @@ import YAML from 'yaml';
 import { useStyles } from './styles';
 
 const DEFAULT_WORKFLOW_TEMPLATE = {
-  apiVersion: 'openchoreo.dev/v1alpha1',
+  apiVersion: 'openriti.dev/v1alpha1',
   kind: 'Workflow',
   metadata: {
     name: '',
@@ -58,13 +58,13 @@ function generateInitialYaml(formData: Record<string, unknown>): string {
   template.metadata.name = name;
   template.metadata.namespace = extractName(namespaceName);
   if (displayName) {
-    template.metadata.annotations['openchoreo.dev/display-name'] = displayName;
+    template.metadata.annotations['openriti.dev/display-name'] = displayName;
   }
   if (description) {
-    template.metadata.annotations['openchoreo.dev/description'] = description;
+    template.metadata.annotations['openriti.dev/description'] = description;
   }
   if (isComponentWorkflow) {
-    template.metadata.labels['openchoreo.dev/workflow-type'] = 'component';
+    template.metadata.labels['openriti.dev/workflow-type'] = 'component';
   }
 
   return YAML.stringify(template, { indent: 2 });
@@ -106,13 +106,13 @@ export const ComponentWorkflowYamlEditorExtension = ({
       }
 
       const hasLabel =
-        parsed.metadata.labels['openchoreo.dev/workflow-type'] === 'component';
+        parsed.metadata.labels['openriti.dev/workflow-type'] === 'component';
 
       if (isComponentWorkflow && !hasLabel) {
-        parsed.metadata.labels['openchoreo.dev/workflow-type'] = 'component';
+        parsed.metadata.labels['openriti.dev/workflow-type'] = 'component';
         onChange(YAML.stringify(parsed, { indent: 2 }));
       } else if (!isComponentWorkflow && hasLabel) {
-        delete parsed.metadata.labels['openchoreo.dev/workflow-type'];
+        delete parsed.metadata.labels['openriti.dev/workflow-type'];
         onChange(YAML.stringify(parsed, { indent: 2 }));
       }
     } catch {
@@ -146,7 +146,7 @@ export const ComponentWorkflowYamlEditorExtension = ({
           configuration options, see the{' '}
           <a
             className={classes.helpLink}
-            href="https://openchoreo.dev/docs/reference/api/platform/workflow/"
+            href="https://openriti.dev/docs/reference/api/platform/workflow/"
             target="_blank"
             rel="noopener noreferrer"
           >

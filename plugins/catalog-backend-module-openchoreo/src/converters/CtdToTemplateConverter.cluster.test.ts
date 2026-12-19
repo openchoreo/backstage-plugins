@@ -37,10 +37,10 @@ describe('CtdToTemplateConverter – convertClusterCtdToTemplateEntity', () => {
     expect(result.kind).toBe('Template');
   });
 
-  it('uses openchoreo-cluster namespace instead of a user namespace', () => {
+  it('uses openriti-cluster namespace instead of a user namespace', () => {
     const result = converter.convertClusterCtdToTemplateEntity(baseCtd);
 
-    expect(result.metadata.namespace).toBe('openchoreo-cluster');
+    expect(result.metadata.namespace).toBe('openriti-cluster');
   });
 
   it('sets CTD_KIND annotation to ClusterComponentType', () => {

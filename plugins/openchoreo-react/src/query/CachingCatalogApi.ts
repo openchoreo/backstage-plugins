@@ -69,13 +69,13 @@ const CATALOG_STALE_TIME_MS = 5_000;
 const CATALOG_RETRY = 0;
 
 /**
- * A {@link CatalogApi} that routes catalog READS through the shared OpenChoreo
+ * A {@link CatalogApi} that routes catalog READS through the shared OpenRiti
  * `queryClient`, so the repeat reads of a single navigation collapse to one
  * request instead of re-fetching from scratch.
  *
  * Backstage's own catalog hooks (`useEntityList` → `getEntities`/`queryEntities`,
  * the entity page → `getEntityByRef`) call this API directly, so wrapping it is
- * the only way to bring the catalog under the same cache as the OpenChoreo BFF
+ * the only way to bring the catalog under the same cache as the OpenRiti BFF
  * hooks. All other methods delegate straight through to the real client.
  *
  * IMPORTANT — this layer does NOT do stale-while-revalidate, and must not. SWR

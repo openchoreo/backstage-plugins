@@ -775,7 +775,7 @@ const TemplateListContent = (props: TemplateListPageProps) => {
         <Typography
           className={`${classes.sectionTitle} ${classes.sectionTitleFirst}`}
         >
-          Create an OpenChoreo Resource
+          Create an OpenRiti Resource
         </Typography>
 
         {/* Application Resources */}

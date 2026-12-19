@@ -620,3 +620,117 @@ describe('ObservabilityClient release line scoping', () => {
     },
   );
 });
+
+describe('ObservabilityClient Resource scoping', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    resolveUrls.mockResolvedValue({ observerUrl: 'http://observer' });
+  });
+
+  const lastBody = () =>
+    JSON.parse(mockFetchApi.fetch.mock.calls[0][1].body as string);
+
+  const resourceScope = {
+    namespace: 'ns',
+    project: 'proj',
+    resource: 'cache',
+    environment: 'dev',
+  };
+
+  function mockNotImplemented(message: string) {
+    return {
+      ok: false,
+      status: 501,
+      statusText: 'Not Implemented',
+      json: () => Promise.resolve({ title: 'notImplemented', message }),
+    };
+  }
+
+  it('scopes a logs query to the Resource, with no release line', async () => {
+    mockFetchApi.fetch.mockResolvedValueOnce(
+      mockOkResponse({ logs: [], total: 0 }),
+    );
+
+    await createClient().getRuntimeLogs('ns', 'proj', 'dev', undefined, {
+      resource: 'cache',
+      releaseLine: 'next',
+    });
+
+    expect(mockFetchApi.fetch.mock.calls[0][0]).toBe(
+      'http://observer/api/v1/logs/query',
+    );
+    expect(lastBody().searchScope).toEqual(resourceScope);
+  });
+
+  it('scopes an events query to the Resource', async () => {
+    mockFetchApi.fetch.mockResolvedValueOnce(
+      mockOkResponse({ events: [], total: 0 }),
+    );
+
+    await createClient().getRuntimeEvents('ns', 'proj', 'dev', undefined, {
+      resource: 'cache',
+    });
+
+    expect(lastBody().searchScope).toEqual(resourceScope);
+  });
+
+  it('scopes a resource metrics query to the Resource', async () => {
+    mockFetchApi.fetch.mockResolvedValueOnce(mockOkResponse({}));
+
+    await createClient().getMetrics('dev', undefined, 'ns', 'proj', {
+      resource: 'cache',
+    });
+
+    const body = lastBody();
+    expect(body.metric).toBe('resource');
+    expect(body.searchScope).toEqual(resourceScope);
+  });
+
+  it.each([
+    ['getRuntimeLogs', 'logs'],
+    ['getRuntimeEvents', 'events'],
+  ] as const)(
+    '%s explains a 501 to a Resource scope',
+    async (method, signal) => {
+      mockFetchApi.fetch.mockResolvedValueOnce(
+        mockNotImplemented('the adapter does not support resource scopes'),
+      );
+
+      await expect(
+        createClient()[method]('ns', 'proj', 'dev', undefined, {
+          resource: 'cache',
+        }),
+      ).rejects.toThrow(
+        `The installed observability module does not support ${signal} for Resources`,
+      );
+    },
+  );
+
+  it('explains a 501 to a Resource metrics query', async () => {
+    mockFetchApi.fetch.mockResolvedValueOnce(
+      mockNotImplemented('the adapter does not support resource scopes'),
+    );
+
+    await expect(
+      createClient().getMetrics('dev', undefined, 'ns', 'proj', {
+        resource: 'cache',
+      }),
+    ).rejects.toThrow(
+      'The installed observability module does not support metrics for Resources',
+    );
+  });
+
+  it('keeps the observer message for a 501 to a component scope', async () => {
+    mockFetchApi.fetch.mockResolvedValueOnce(
+      mockNotImplemented(
+        'the adapter does not support filtering by release line',
+      ),
+    );
+
+    await expect(
+      createClient().getRuntimeLogs('ns', 'proj', 'dev', 'comp', {
+        releaseLine: 'next',
+      }),
+    ).rejects.toThrow('the adapter does not support filtering by release line');
+  });
+});

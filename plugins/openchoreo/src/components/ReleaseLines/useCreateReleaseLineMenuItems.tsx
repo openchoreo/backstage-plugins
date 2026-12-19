@@ -1,4 +1,4 @@
-// Copyright 2026 The OpenChoreo Authors
+// Copyright 2026 The OpenRiti Authors
 // SPDX-License-Identifier: Apache-2.0
 
 import { useCallback, useMemo, useState, type ReactElement } from 'react';
@@ -23,7 +23,7 @@ interface CreateReleaseLineMenuItem {
 }
 
 /**
- * The component context menu's Create Release Line item, offered on OpenChoreo
+ * The component context menu's Create Release Line item, offered on OpenRiti
  * components. A created line opens the component's Overview, which then lists
  * its lines.
  */

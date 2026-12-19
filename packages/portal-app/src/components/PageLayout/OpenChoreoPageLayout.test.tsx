@@ -85,17 +85,17 @@ describe('OpenChoreoPageLayout', () => {
   // parameter names — so a round trip between them must not discard them.
   it('carries the query string across a tab switch', async () => {
     await renderLayout(
-      '/platform-overview/overview?labels=openchoreo.dev%2Fplane%3Ddataplane',
+      '/platform-overview/overview?labels=openriti.dev%2Fplane%3Ddataplane',
     );
 
     await userEvent.click(screen.getByRole('tab', { name: 'Logs' }));
 
     expect(screen.getByTestId('location')).toHaveTextContent(
-      'labels=openchoreo.dev%2Fplane%3Ddataplane',
+      'labels=openriti.dev%2Fplane%3Ddataplane',
     );
   });
 
-  // Every OpenChoreo page sets `noHeader` and mounts its own <Page><Header>.
+  // Every OpenRiti page sets `noHeader` and mounts its own <Page><Header>.
   it('renders nothing but the children when noHeader is set', async () => {
     await renderInTestApp(
       <OpenChoreoPageLayout title="Platform" noHeader tabs={TABS}>

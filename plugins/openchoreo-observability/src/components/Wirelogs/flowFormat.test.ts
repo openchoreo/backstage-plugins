@@ -191,12 +191,12 @@ describe('parseLabels', () => {
   it('drops source prefix and parses key=value pairs', () => {
     expect(
       parseLabels([
-        'k8s:openchoreo.dev/component=api',
+        'k8s:openriti.dev/component=api',
         'reserved:remote-node',
         'reserved:foo=bar',
       ]),
     ).toEqual({
-      'openchoreo.dev/component': 'api',
+      'openriti.dev/component': 'api',
       foo: 'bar',
     });
   });
@@ -217,8 +217,8 @@ describe('endpointReleaseLine', () => {
     expect(
       endpointReleaseLine(
         pod([
-          'k8s:openchoreo.dev/component=api',
-          'k8s:openchoreo.dev/release-line=canary',
+          'k8s:openriti.dev/component=api',
+          'k8s:openriti.dev/release-line=canary',
         ]),
         'api',
       ),
@@ -227,7 +227,7 @@ describe('endpointReleaseLine', () => {
 
   it('returns main for a pod of the component without a release line', () => {
     expect(
-      endpointReleaseLine(pod(['k8s:openchoreo.dev/component=api']), 'api'),
+      endpointReleaseLine(pod(['k8s:openriti.dev/component=api']), 'api'),
     ).toBe('main');
   });
 
@@ -235,8 +235,8 @@ describe('endpointReleaseLine', () => {
     expect(
       endpointReleaseLine(
         pod([
-          'k8s:openchoreo.dev/component=web',
-          'k8s:openchoreo.dev/release-line=canary',
+          'k8s:openriti.dev/component=web',
+          'k8s:openriti.dev/release-line=canary',
         ]),
         'api',
       ),
@@ -268,7 +268,7 @@ describe('endpointMeta', () => {
         namespace: 'ns',
         pod_name: 'pod-1',
         workloads: [{ name: 'svc', kind: 'Deployment' }],
-        labels: ['k8s:openchoreo.dev/component=comp'],
+        labels: ['k8s:openriti.dev/component=comp'],
       }),
     ).toEqual({
       name: 'svc',
@@ -282,14 +282,14 @@ describe('endpointMeta', () => {
       endpointMeta({
         namespace: 'ns',
         pod_name: 'pod-1',
-        labels: ['k8s:openchoreo.dev/component=comp'],
+        labels: ['k8s:openriti.dev/component=comp'],
       }).name,
     ).toBe('pod-1');
 
     expect(
       endpointMeta({
         namespace: 'ns',
-        labels: ['k8s:openchoreo.dev/component=comp'],
+        labels: ['k8s:openriti.dev/component=comp'],
       }).name,
     ).toBe('comp');
 
@@ -302,8 +302,8 @@ describe('endpointMeta', () => {
         namespace: 'ns',
         pod_name: 'pod-1',
         labels: [
-          'k8s:openchoreo.dev/project=proj',
-          'k8s:openchoreo.dev/environment=dev',
+          'k8s:openriti.dev/project=proj',
+          'k8s:openriti.dev/environment=dev',
         ],
       }),
     ).toMatchObject({ project: 'proj', environment: 'dev' });
@@ -314,15 +314,15 @@ describe('endpointMeta', () => {
       endpointMeta({
         pod_name: 'api-canary-pod',
         labels: [
-          'k8s:openchoreo.dev/component=api',
-          'k8s:openchoreo.dev/release-line=canary',
+          'k8s:openriti.dev/component=api',
+          'k8s:openriti.dev/release-line=canary',
         ],
       }).releaseLine,
     ).toBe('canary');
     expect(
       endpointMeta({
         pod_name: 'api-pod',
-        labels: ['k8s:openchoreo.dev/component=api'],
+        labels: ['k8s:openriti.dev/component=api'],
       }).releaseLine,
     ).toBeUndefined();
   });

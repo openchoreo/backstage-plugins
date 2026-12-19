@@ -67,7 +67,7 @@ export function ReleaseLineYamlPanel({
         <Box>
           <Typography className={classes.panelTitle}>Release line</Typography>
           <Typography variant="caption" className={classes.panelCaption}>
-            Edit its annotations (e.g. openchoreo.dev/description), labels and
+            Edit its annotations (e.g. openriti.dev/description), labels and
             overrides: autoDeploy, parameters, traits and workflow parameters.
             Parameters are deep-merged onto the component's; traits are merged
             by kind, name and instance name.

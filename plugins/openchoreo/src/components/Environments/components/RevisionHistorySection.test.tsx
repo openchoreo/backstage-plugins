@@ -89,7 +89,7 @@ const makeRevision = (
       ...(opts.previous
         ? {
             annotations: {
-              'openchoreo.dev/previous-revision': String(opts.previous),
+              'openriti.dev/previous-revision': String(opts.previous),
             },
           }
         : {}),

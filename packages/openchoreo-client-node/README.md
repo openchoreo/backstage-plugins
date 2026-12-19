@@ -1,9 +1,9 @@
 # @openchoreo/openchoreo-client-node
 
-Node.js client for the [OpenChoreo](https://openchoreo.dev) control plane API, with
-TypeScript types generated from the OpenChoreo OpenAPI specification.
+Node.js client for the [OpenRiti](https://openriti.dev) control plane API, with
+TypeScript types generated from the OpenRiti OpenAPI specification.
 
-The OpenChoreo Backstage backend plugins use it to talk to the control plane, and they
+The OpenRiti Backstage backend plugins use it to talk to the control plane, and they
 depend on it directly — so a Backstage host does not need to install it explicitly. It
 is also usable on its own in any Node service that needs typed access to the same API.
 
@@ -18,7 +18,7 @@ Types are regenerated from the upstream OpenAPI spec via
 client tracks the control plane API rather than being hand-maintained.
 
 **Backstage setup instructions**:
-[Installing into an existing Backstage app](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/).
+[Installing into an existing Backstage app](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/).
 
 ## License
 

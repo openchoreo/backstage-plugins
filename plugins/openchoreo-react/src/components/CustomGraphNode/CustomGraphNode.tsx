@@ -70,7 +70,7 @@ const useStyles = makeStyles(
 
 /**
  * Custom render node component for the EntityCatalogGraphCard.
- * Applies kind-based colors and adds prefixes to labels for OpenChoreo entity kinds.
+ * Applies kind-based colors and adds prefixes to labels for OpenRiti entity kinds.
  */
 export function CustomGraphNode({
   node: { id, entity, focused, onClick },

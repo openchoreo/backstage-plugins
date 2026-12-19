@@ -9,7 +9,7 @@ import { transformDataPlane } from '../transformers';
 
 /**
  * Service for managing and retrieving data plane information.
- * This service handles fetching data plane details from the OpenChoreo API.
+ * This service handles fetching data plane details from the OpenRiti API.
  * All methods require a user token to be passed for authentication.
  */
 export class DataPlaneInfoService {

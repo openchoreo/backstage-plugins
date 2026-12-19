@@ -316,13 +316,21 @@ export interface components {
       project?: string;
       component?: string;
       environment?: string;
-      /** @description Restricts the result to one release line of the component, and main to its main line. Omitted covers every line of the component. Requires component. Logs, events, metrics and traces also require environment. */
+      /** @description Restricts the result to one release line of the component, and main to its main line. Omitted covers the component's main line, unless allReleaseLines is set. Requires component. Logs, events, metrics and traces also require environment. */
       releaseLine?: string;
+      /** @description Covers every line of the component, its main line and its release lines. Can't be combined with releaseLine. Has no effect without component, since a project or environment scope already covers every line. */
+      allReleaseLines?: boolean;
     };
     WorkflowSearchScope: {
       namespace: string;
       workflowRunName?: string;
       taskName?: string;
+    };
+    ResourceSearchScope: {
+      namespace: string;
+      project: string;
+      resource: string;
+      environment: string;
     };
     LogsQueryRequest: {
       /**
@@ -346,9 +354,11 @@ export interface components {
        * @enum {string}
        */
       sortOrder: 'asc' | 'desc';
+      /** @description The fields decide the scope kind. A scope that names a resource is a resource scope, one that names a workflowRunName is a workflow scope, and any other is a component scope. */
       searchScope:
         | components['schemas']['ComponentSearchScope']
-        | components['schemas']['WorkflowSearchScope'];
+        | components['schemas']['WorkflowSearchScope']
+        | components['schemas']['ResourceSearchScope'];
       logLevels?: ('DEBUG' | 'INFO' | 'WARN' | 'ERROR')[];
       searchPhrase?: string;
     };
@@ -364,27 +374,27 @@ export interface components {
       level?: string;
       /** @description The metadata of the log entry */
       metadata?: {
-        /** @description The OpenChoreo component name that generated the log */
+        /** @description The OpenRiti component name that generated the log */
         componentName?: string;
-        /** @description The OpenChoreo project name that generated the log */
+        /** @description The OpenRiti project name that generated the log */
         projectName?: string;
-        /** @description The OpenChoreo environment name that generated the log */
+        /** @description The OpenRiti environment name that generated the log */
         environmentName?: string;
-        /** @description The OpenChoreo namespace name that generated the log */
+        /** @description The OpenRiti namespace name that generated the log */
         namespaceName?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo component UID that generated the log
+         * @description The OpenRiti component UID that generated the log
          */
         componentUid?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo project UID that generated the log
+         * @description The OpenRiti project UID that generated the log
          */
         projectUid?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo environment UID that generated the log
+         * @description The OpenRiti environment UID that generated the log
          */
         environmentUid?: string;
         /** @description The component's release line that generated the log. Absent for its main line. */
@@ -394,6 +404,10 @@ export interface components {
          * @description The UID of the component's release line that generated the log. Absent for its main line.
          */
         releaseLineUid?: string;
+        /** @description The OpenRiti Resource name that generated the log. Present for resource-scoped queries. */
+        resourceName?: string;
+        /** @description The OpenRiti Resource UID that generated the log. Present for resource-scoped queries. */
+        resourceUid?: string;
         /** @description The container name that generated the log */
         containerName?: string;
         /** @description The Kubernetes pod name that generated the log */
@@ -443,9 +457,11 @@ export interface components {
        * @enum {string}
        */
       sortOrder: 'asc' | 'desc';
+      /** @description The fields decide the scope kind. A scope that names a resource is a resource scope, one that names a workflowRunName is a workflow scope, and any other is a component scope. */
       searchScope:
         | components['schemas']['ComponentSearchScope']
-        | components['schemas']['WorkflowSearchScope'];
+        | components['schemas']['WorkflowSearchScope']
+        | components['schemas']['ResourceSearchScope'];
     };
     EventEntry: {
       /**
@@ -461,29 +477,33 @@ export interface components {
       reason?: string;
       /** @description The metadata of the event */
       metadata?: {
-        /** @description The OpenChoreo component name the event is associated with */
+        /** @description The OpenRiti component name the event is associated with */
         componentName?: string;
-        /** @description The OpenChoreo project name the event is associated with */
+        /** @description The OpenRiti project name the event is associated with */
         projectName?: string;
-        /** @description The OpenChoreo environment name the event is associated with */
+        /** @description The OpenRiti environment name the event is associated with */
         environmentName?: string;
-        /** @description The OpenChoreo namespace name the event is associated with */
+        /** @description The OpenRiti namespace name the event is associated with */
         namespaceName?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo component UID the event is associated with
+         * @description The OpenRiti component UID the event is associated with
          */
         componentUid?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo project UID the event is associated with
+         * @description The OpenRiti project UID the event is associated with
          */
         projectUid?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo environment UID the event is associated with
+         * @description The OpenRiti environment UID the event is associated with
          */
         environmentUid?: string;
+        /** @description The OpenRiti Resource name the event is associated with. Present for resource-scoped queries. */
+        resourceName?: string;
+        /** @description The OpenRiti Resource UID the event is associated with. Present for resource-scoped queries. */
+        resourceUid?: string;
         /** @description The kind of the Kubernetes object the event involves (e.g. CronJob) */
         objectKind?: string;
         /** @description The name of the Kubernetes object the event involves */
@@ -518,7 +538,10 @@ export interface components {
       endTime: string;
       /** @description The step of the query to determine the number of points to return. E.g. 1m, 5m, 15m, 30m, 1h */
       step?: string;
-      searchScope: components['schemas']['ComponentSearchScope'];
+      /** @description A resource scope accepts only metric resource. */
+      searchScope:
+        | components['schemas']['ComponentSearchScope']
+        | components['schemas']['ResourceSearchScope'];
     };
     MetricsTimeSeriesItem: {
       /**
@@ -639,7 +662,7 @@ export interface components {
       component?: string;
       /**
        * Format: uuid
-       * @description OpenChoreo component UID. Populated from the metrics backend; useful
+       * @description OpenRiti component UID. Populated from the metrics backend; useful
        *     for stable matching when the human-readable name is unavailable.
        */
       componentUid?: string;
@@ -653,7 +676,7 @@ export interface components {
       project?: string;
       /**
        * Format: uuid
-       * @description OpenChoreo project UID.
+       * @description OpenRiti project UID.
        */
       projectUid?: string;
       /** @description Namespace the node lives in. */
@@ -706,7 +729,7 @@ export interface components {
      * @description The runtime topology response. Nodes and edges contain only entities for
      *     which traffic was observed during the requested time window. Static topology
      *     (workload dependency graph) is NOT included in this response; it must be
-     *     fetched separately from the OpenChoreo API.
+     *     fetched separately from the OpenRiti API.
      */
     RuntimeTopologyResponse: {
       nodes?: components['schemas']['RuntimeTopologyNode'][];
@@ -868,17 +891,17 @@ export interface components {
         namespace: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo project UID to query
+         * @description The OpenRiti project UID to query
          */
         projectUid: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo environment UID to query
+         * @description The OpenRiti environment UID to query
          */
         environmentUid: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo component UID to query
+         * @description The OpenRiti component UID to query
          */
         componentUid: string;
       };
@@ -920,17 +943,17 @@ export interface components {
         namespace?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo project UID to query
+         * @description The OpenRiti project UID to query
          */
         projectUid?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo environment UID to query
+         * @description The OpenRiti environment UID to query
          */
         environmentUid?: string;
         /**
          * Format: uuid
-         * @description The OpenChoreo component UID to query
+         * @description The OpenRiti component UID to query
          */
         componentUid?: string;
       };

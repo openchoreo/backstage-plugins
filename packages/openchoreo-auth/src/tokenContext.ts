@@ -1,12 +1,12 @@
 import { AsyncLocalStorage } from 'async_hooks';
 
 /**
- * Context for storing OpenChoreo user token during async operations.
+ * Context for storing OpenRiti user token during async operations.
  * This allows the token to be accessed anywhere in the request lifecycle
  * without explicitly passing it through every function call.
  */
 export interface OpenChoreoTokenContext {
-  /** The user's OpenChoreo IDP token */
+  /** The user's OpenRiti IDP token */
   userToken?: string;
 }
 
@@ -47,7 +47,7 @@ export function runWithTokenContext<T>(
  * Retrieves the current token context.
  *
  * This can be called from anywhere during a request to get the user's
- * OpenChoreo token without needing direct access to the Express request.
+ * OpenRiti token without needing direct access to the Express request.
  *
  * Returns undefined if called outside of a token context (e.g., during
  * background tasks or before middleware has run).
@@ -71,7 +71,7 @@ export function getTokenContext(): OpenChoreoTokenContext | undefined {
 /**
  * Convenience function to get just the user token from the current context.
  *
- * @returns The user's OpenChoreo token, or undefined if not available
+ * @returns The user's OpenRiti token, or undefined if not available
  *
  * @example
  * ```typescript

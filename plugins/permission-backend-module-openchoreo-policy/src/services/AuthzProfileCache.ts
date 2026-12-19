@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import type { UserCapabilitiesResponse } from './types';
 
 /**
- * Cache for user capabilities from the OpenChoreo /authz/profile API.
+ * Cache for user capabilities from the OpenRiti /authz/profile API.
  *
  * Caches capabilities keyed by a hash of the user token and scope,
  * preventing excessive API calls while maintaining security by not
@@ -45,7 +45,7 @@ export class AuthzProfileCache {
   /**
    * Retrieves cached capabilities for the given user and scope.
    *
-   * @param userToken - The user's OpenChoreo token
+   * @param userToken - The user's OpenRiti token
    * @param org - Namespace name
    * @param project - Optional project name
    * @param component - Optional component name
@@ -64,7 +64,7 @@ export class AuthzProfileCache {
   /**
    * Stores capabilities in the cache.
    *
-   * @param userToken - The user's OpenChoreo token
+   * @param userToken - The user's OpenRiti token
    * @param org - Namespace name
    * @param capabilities - The capabilities response to cache
    * @param ttlMs - TTL in milliseconds (derived from token expiration)
@@ -86,7 +86,7 @@ export class AuthzProfileCache {
   /**
    * Deletes cached capabilities for the given user and scope.
    *
-   * @param userToken - The user's OpenChoreo token
+   * @param userToken - The user's OpenRiti token
    * @param org - Namespace name
    * @param project - Optional project name
    * @param component - Optional component name

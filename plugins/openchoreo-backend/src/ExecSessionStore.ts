@@ -16,7 +16,7 @@
 const SESSION_TTL_MS = 30_000; // 30 seconds
 
 export interface ExecSession {
-  /** User's IDP token (x-openchoreo-token) forwarded to OpenChoreo API */
+  /** User's IDP token (x-openchoreo-token) forwarded to OpenRiti API */
   token: string;
   namespaceName: string;
   projectName: string;

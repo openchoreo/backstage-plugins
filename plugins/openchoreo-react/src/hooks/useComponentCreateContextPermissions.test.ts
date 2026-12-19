@@ -23,7 +23,7 @@ jest.mock('@backstage/core-plugin-api', () => {
     useApi: (apiRef: any) => {
       if (apiRef === discoveryRef) return mockDiscoveryApi;
       if (apiRef === fetchRef) return mockFetchApi;
-      // the OpenChoreo-scoped fetch API the hooks now depend on
+      // the OpenRiti-scoped fetch API the hooks now depend on
       if (apiRef?.id === 'openchoreo.fetch') return mockFetchApi;
       return {};
     },
@@ -265,7 +265,7 @@ describe('useComponentCreateContextPermissions', () => {
 
     const items: ComponentCreateContextItem[] = [
       {
-        key: 'template:openchoreo-cluster/cluster-service',
+        key: 'template:openriti-cluster/cluster-service',
         componentType: { name: 'service', kind: 'ClusterComponentType' },
       },
     ];

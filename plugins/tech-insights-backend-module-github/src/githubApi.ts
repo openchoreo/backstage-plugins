@@ -38,6 +38,16 @@ export function isRateLimited(
 export interface GithubApiResponse {
   status: number;
   body: any;
+  /** The `rel="next"` URL of the `Link` header, on a page of a listing. */
+  next?: string;
+}
+
+/**
+ * The `rel="next"` URL of a `Link` header, in GitHub's format:
+ * `<https://api.github.com/...>; rel="next", <...>; rel="last"`.
+ */
+export function nextLink(link: string | null): string | undefined {
+  return link?.match(/<([^>]+)>\s*;\s*rel="next"/)?.[1];
 }
 
 export interface GithubApi {
@@ -105,7 +115,10 @@ export function createGithubApi(
     if (isRateLimited(response.status, response.headers, body)) {
       throw new GithubRateLimitError(response.status);
     }
-    return { status: response.status, body };
+    const next = nextLink(response.headers.get('link'));
+    return next
+      ? { status: response.status, body, next }
+      : { status: response.status, body };
   }
 
   return {

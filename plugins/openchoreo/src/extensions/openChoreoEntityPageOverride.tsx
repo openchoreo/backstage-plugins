@@ -40,7 +40,7 @@ function buildFilterFn(
   return entity => matchers.every(fn => fn(entity));
 }
 
-// Overrides `page:catalog/entity` with the OpenChoreo chrome
+// Overrides `page:catalog/entity` with the OpenRiti chrome
 // (`OpenChoreoEntityLayout`). Adopters opt in via `createApp({ features })`.
 // Mutually exclusive with `openChoreoEntityGroupsModule`.
 //
@@ -85,6 +85,10 @@ export const openChoreoEntityPageOverride = createFrontendModule({
 
         return originalFactory({
           params: {
+            // OpenChoreoEntityLayout renders its own header. Upstream's entity
+            // page set this itself until Backstage 1.53, so without it the app
+            // stacks a plugin header ("Catalog") on top of ours.
+            noHeader: true,
             loader: async () => {
               const { OpenChoreoCatalogEntityPageContent } = await import(
                 './OpenChoreoCatalogEntityPageContent'

@@ -51,7 +51,7 @@ describe('ReleaseManifestDialog', () => {
     mockFetchComponentRelease.mockResolvedValue({
       success: true,
       data: {
-        apiVersion: 'openchoreo.dev/v1alpha1',
+        apiVersion: 'openriti.dev/v1alpha1',
         kind: 'ComponentRelease',
         metadata: { name: 'my-comp-rel-7' },
       },

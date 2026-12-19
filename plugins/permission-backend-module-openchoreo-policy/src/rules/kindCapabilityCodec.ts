@@ -17,7 +17,7 @@
 /** Capability data for a single entity kind. */
 export interface KindCapability {
   /**
-   * The OpenChoreo action this kind resolves to (e.g. `component:view`).
+   * The OpenRiti action this kind resolves to (e.g. `component:view`).
    *
    * @deprecated Informational only — never read when evaluating the rule, and
    * omitted from the serialized form to keep the condition payload small.

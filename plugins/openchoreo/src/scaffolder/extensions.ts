@@ -1,6 +1,6 @@
 import { makeFormFieldExtension } from './makeFormFieldExtension';
 
-// Single source of truth for OpenChoreo scaffolder field extensions.
+// Single source of truth for OpenRiti scaffolder field extensions.
 // Blueprint names here MUST stay in lockstep with the entries listed in
 // plugins/openchoreo/src/alpha.test.tsx (ALPHA_EXTENSION_NAMES).
 export const scaffolderFieldExtensions = [

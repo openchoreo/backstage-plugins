@@ -8,7 +8,7 @@ export interface ComponentTypeMapping {
 }
 
 /**
- * Utilities for handling OpenChoreo component types and their mapping to Backstage page variants.
+ * Utilities for handling OpenRiti component types and their mapping to Backstage page variants.
  *
  * Component types follow the format: {workloadType}/{componentTypeName}
  * Examples: deployment/service, deployment/web-application, cronjob/scheduled-task
@@ -24,11 +24,11 @@ export class ComponentTypeUtils {
 
   /**
    * Creates ComponentTypeUtils from Backstage configuration.
-   * Reads optional custom mappings from openchoreo.componentTypes.mappings
+   * Reads optional custom mappings from openriti.componentTypes.mappings
    * and combines them with default mappings (custom mappings take precedence).
    */
   static fromConfig(config: Config): ComponentTypeUtils {
-    const ctConfig = config.getOptionalConfig('openchoreo.componentTypes');
+    const ctConfig = config.getOptionalConfig('openriti.componentTypes');
     const customMappings = ctConfig?.getOptionalConfigArray('mappings') || [];
 
     const mappings: ComponentTypeMapping[] = [
@@ -78,7 +78,7 @@ export class ComponentTypeUtils {
    * Determines the page variant for a given component type.
    * The first matching pattern in the mappings list determines the variant.
    *
-   * @param componentType - OpenChoreo component type (e.g., "deployment/service")
+   * @param componentType - OpenRiti component type (e.g., "deployment/service")
    * @returns Page variant ('service', 'website', 'scheduled-task', or 'default')
    */
   getPageVariant(componentType: string): PageVariant {
@@ -92,7 +92,7 @@ export class ComponentTypeUtils {
   }
 
   /**
-   * Parses OpenChoreo component type format into workload type and type name.
+   * Parses OpenRiti component type format into workload type and type name.
    *
    * @param componentType - Format: "workloadType/componentTypeName"
    * @returns Object with workloadType and typeName
@@ -118,7 +118,7 @@ export class ComponentTypeUtils {
    * Generates Backstage tags for a component type.
    * Tags include: openchoreo, component, workload type, type name, and full type.
    *
-   * @param componentType - OpenChoreo component type
+   * @param componentType - OpenRiti component type
    * @returns Array of tags for the component
    *
    * @example

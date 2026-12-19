@@ -38,10 +38,10 @@ describe('PtdToTemplateConverter – convertClusterPtdToTemplateEntity', () => {
     expect(result.kind).toBe('Template');
   });
 
-  it('uses openchoreo-cluster namespace instead of a user namespace', () => {
+  it('uses openriti-cluster namespace instead of a user namespace', () => {
     const result = converter.convertClusterPtdToTemplateEntity(baseCpt);
 
-    expect(result.metadata.namespace).toBe('openchoreo-cluster');
+    expect(result.metadata.namespace).toBe('openriti-cluster');
   });
 
   it('sets PTD_KIND annotation to ClusterProjectType', () => {

@@ -31,28 +31,28 @@ jest.mock('@openchoreo/openchoreo-client-node', () => ({
 const k8sNamespace = {
   metadata: {
     name: 'org-1',
-    annotations: { 'openchoreo.dev/display-name': 'Org 1' },
+    annotations: { 'openriti.dev/display-name': 'Org 1' },
   },
 };
 
 const k8sNamespace2 = {
   metadata: {
     name: 'org-2',
-    annotations: { 'openchoreo.dev/display-name': 'Org 2' },
+    annotations: { 'openriti.dev/display-name': 'Org 2' },
   },
 };
 
 const k8sProject = {
   metadata: {
     name: 'proj-1',
-    annotations: { 'openchoreo.dev/display-name': 'Project 1' },
+    annotations: { 'openriti.dev/display-name': 'Project 1' },
   },
 };
 
 const k8sComponent = {
   metadata: {
     name: 'comp-1',
-    annotations: { 'openchoreo.dev/display-name': 'Component 1' },
+    annotations: { 'openriti.dev/display-name': 'Component 1' },
   },
 };
 

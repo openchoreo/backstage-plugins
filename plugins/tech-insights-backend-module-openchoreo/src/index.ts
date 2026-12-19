@@ -1,5 +1,5 @@
 /**
- * Tech Insights fact retrievers for OpenChoreo.
+ * Tech Insights fact retrievers for OpenRiti.
  *
  * @packageDocumentation
  */

@@ -1,8 +1,8 @@
-# Contributing to OpenChoreo Backstage Plugins
+# Contributing to OpenRiti Backstage Plugins
 
 Thanks for taking the time to contribute. This guide covers the day-to-day development workflow, the changeset conventions every PR must follow, and the release process for maintainers.
 
-For first-time setup (installing dependencies, configuring `/etc/hosts`, connecting to a local OpenChoreo control plane, and starting the app), see the [README](README.md). The sections below assume you can already run `yarn start` successfully.
+For first-time setup (installing dependencies, configuring `/etc/hosts`, connecting to a local OpenRiti control plane, and starting the app), see the [README](README.md). The sections below assume you can already run `yarn start` successfully.
 
 ## Development workflow
 
@@ -105,11 +105,11 @@ The `Changeset Check` workflow ([`.github/workflows/changeset-check.yml`](.githu
 
 Releases are tag-driven. Pushing a `v*.*.*` tag triggers the [release workflow](.github/workflows/release.yml), which publishes every public `@openchoreo/*` package to the **public npm registry** and then retags the Docker image in GHCR.
 
-**There are no publish secrets.** Authentication is [npm trusted publishing](https://docs.npmjs.com/trusted-publishers): the workflow mints a short-lived OIDC token (`id-token: write`) that npm exchanges for a publish credential. npm only accepts it from `openchoreo/backstage-plugins`, from `release.yml`, in the `npm-publish` environment — a trusted publisher is configured per package with those exact claims. As a side effect every published version gets a signed [provenance attestation](https://docs.npmjs.com/generating-provenance-statements).
+**There are no publish secrets.** Authentication is [npm trusted publishing](https://docs.npmjs.com/trusted-publishers): the workflow mints a short-lived OIDC token (`id-token: write`) that npm exchanges for a publish credential. npm only accepts it from `openriti-platform/backstage-plugins`, from `release.yml`, in the `npm-publish` environment — a trusted publisher is configured per package with those exact claims. As a side effect every published version gets a signed [provenance attestation](https://docs.npmjs.com/generating-provenance-statements).
 
 Two consequences worth knowing:
 
-- **Renaming `release.yml`, or the `npm-publish` environment, breaks publishing** until every package's trusted publisher is reconfigured (`npm trust github @openchoreo/<pkg> --repository openchoreo/backstage-plugins --file release.yml --environment npm-publish --allow-publish`). npm does not validate the config when it is saved, and a mismatch surfaces as a misleading `404` on publish, not an auth error.
+- **Moving the repository, renaming `release.yml`, or renaming the `npm-publish` environment breaks publishing** until every package's trusted publisher is reconfigured (`npm trust github @openchoreo/<pkg> --repository openriti-platform/backstage-plugins --file release.yml --environment npm-publish --allow-publish`). npm does not validate the config when it is saved, and a mismatch surfaces as a misleading `404` on publish, not an auth error.
 - **The publish job never installs dependencies.** `yarn install` executes lifecycle scripts from the whole transitive tree, so running it alongside `id-token: write` would let a compromised dependency mint a publish credential. The environment approval does not help — it gates job _start_, so scripts would still run after approval. Hence the build/publish split described below, and hence the publish job runs on Node 24 (whose bundled npm already supports OIDC) rather than installing an npm from the registry.
 
 ### Cutting a release

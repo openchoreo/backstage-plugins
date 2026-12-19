@@ -1,5 +1,5 @@
 /**
- * Configuration for OpenChoreo authentication using OAuth2 client credentials grant.
+ * Configuration for OpenRiti authentication using OAuth2 client credentials grant.
  * Used for background tasks like Catalog Provider that don't have a user context.
  */
 export interface OpenChoreoAuthConfig {

@@ -1,5 +1,5 @@
 /**
- * Frontend-discovery entry point for the OpenChoreo Portal shell.
+ * Frontend-discovery entry point for the OpenRiti Portal shell.
  *
  * The default export is a feature loader carrying every feature the portal is
  * made of, in a load-bearing order (see `portalFeatures`). Because it is the
@@ -55,8 +55,14 @@ import githubActionsPluginAlpha from '@backstage-community/plugin-github-actions
 import gitlabPluginAlpha from '@immobiliarelabs/backstage-plugin-gitlab/alpha';
 import homePluginAlpha from '@backstage/plugin-home/alpha';
 
+// The GitLab plugin is still built against a frontend-plugin-api release that
+// predates the `pluginId` property, which 1.57 types as required. The app still
+// reads its legacy `id` at runtime, so only the type is stale. Drop the cast
+// once it ships a build against a newer frontend-plugin-api.
+const legacyIdPlugin = (plugin: unknown) => plugin as FrontendFeature;
+
 /**
- * Every feature the OpenChoreo Portal is composed of, in registration order.
+ * Every feature the OpenRiti Portal is composed of, in registration order.
  *
  * The order is load-bearing in three places, each asserted by `alpha.test.ts`
  * so a future reshuffle fails a test rather than a page:
@@ -94,7 +100,7 @@ export const portalFeatures: (FrontendFeature | FrontendFeatureLoader)[] = [
   searchPluginAlpha,
   jenkinsPluginAlpha,
   githubActionsPluginAlpha,
-  gitlabPluginAlpha,
+  legacyIdPlugin(gitlabPluginAlpha),
   userSettingsPluginAlpha,
   techDocsReportIssueAddonModule,
   // Constraint 2 — see above.
@@ -114,7 +120,7 @@ export const portalFeatures: (FrontendFeature | FrontendFeatureLoader)[] = [
 ];
 
 /**
- * The whole OpenChoreo Portal shell as a single discoverable feature.
+ * The whole OpenRiti Portal shell as a single discoverable feature.
  *
  * `openchoreoPluginAlpha` is itself a feature loader, so this nests one level —
  * well inside Backstage's recursion limit of 5.

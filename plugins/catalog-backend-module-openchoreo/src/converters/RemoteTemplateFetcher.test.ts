@@ -80,7 +80,7 @@ describe('RemoteTemplateFetcher', () => {
 
     const entity = await fetcher.fetch(URL, {
       ctdName: 'cluster-agent',
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       ctdKind: 'ClusterComponentType',
     });
 
@@ -88,7 +88,7 @@ describe('RemoteTemplateFetcher', () => {
       'ClusterComponentType',
     );
     expect(entity.metadata.name).toBe('template-cluster-agent');
-    expect(entity.metadata.namespace).toBe('openchoreo-cluster');
+    expect(entity.metadata.namespace).toBe('openriti-cluster');
   });
 
   it('forces the ComponentType name and namespace over the authored ones', async () => {

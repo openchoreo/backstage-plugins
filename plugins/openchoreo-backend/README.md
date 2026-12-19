@@ -1,9 +1,9 @@
 # @openchoreo/backstage-plugin-backend
 
-The core Backstage **backend** plugin for [OpenChoreo](https://openchoreo.dev).
+The core Backstage **backend** plugin for [OpenRiti](https://openriti.dev).
 
-It mounts at `/api/openchoreo` and serves the OpenChoreo control plane to the
-OpenChoreo frontend plugins — projects, components, environments, deployments,
+It mounts at `/api/openchoreo` and serves the OpenRiti control plane to the
+OpenRiti frontend plugins — projects, components, environments, deployments,
 promotions, workload configuration, secrets, and access control — attaching the
 caller's identity provider token to each upstream call.
 
@@ -26,18 +26,18 @@ want `@openchoreo/openchoreo-auth` in your backend, because the IDP token middle
 provides has to be wired into the root router by hand.
 
 Configuration lives in two places, and they are not interchangeable. The control plane
-URL goes in `openchoreo.baseUrl`, and `openchoreo.auth` holds the **service** client
+URL goes in `openriti.baseUrl`, and `openriti.auth` holds the **service** client
 credentials used for background work such as the catalog entity provider. The
-**sign-in** client is separate, under `auth.providers.openchoreo-auth` — see
+**sign-in** client is separate, under `auth.providers.openriti-auth` — see
 [`@openchoreo/backstage-plugin-auth-backend-module-openchoreo-auth`](https://www.npmjs.com/package/@openchoreo/backstage-plugin-auth-backend-module-openchoreo-auth).
 
 **Full setup instructions** — including the IDP token middleware the plugin depends on:
-[Installing into an existing Backstage app](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/).
+[Installing into an existing Backstage app](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/).
 
 ## Documentation
 
-- [Backstage plugins overview](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/overview/)
-- [Troubleshooting](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/troubleshooting/)
+- [Backstage plugins overview](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/overview/)
+- [Troubleshooting](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/troubleshooting/)
 
 ## License
 

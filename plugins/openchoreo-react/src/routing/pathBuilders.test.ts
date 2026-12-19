@@ -212,13 +212,13 @@ describe('buildCreateResourcePath', () => {
   it('includes the cluster namespace when provided so cluster resource types show', () => {
     const url = buildCreateResourcePath('proj', [
       'proj-ns',
-      'openchoreo-cluster',
+      'openriti-cluster',
     ]);
     const params = new URLSearchParams(url.split('?')[1]);
 
     expect(params.getAll('filters[namespace]')).toEqual([
       'proj-ns',
-      'openchoreo-cluster',
+      'openriti-cluster',
     ]);
     // First namespace is the form's pre-selected default.
     expect(params.get('namespace')).toBe('proj-ns');
@@ -227,10 +227,7 @@ describe('buildCreateResourcePath', () => {
 
 describe('buildCreateEndpointPath', () => {
   it('opens the endpoints view scoped to the project and namespaces', () => {
-    const url = buildCreateEndpointPath('store', [
-      'acme',
-      'openchoreo-cluster',
-    ]);
+    const url = buildCreateEndpointPath('store', ['acme', 'openriti-cluster']);
     const params = new URLSearchParams(url.split('?')[1]);
 
     expect(url.startsWith('/create?')).toBe(true);
@@ -238,7 +235,7 @@ describe('buildCreateEndpointPath', () => {
     expect(params.getAll('filters[type]')).toEqual(['endpoint']);
     expect(params.getAll('filters[namespace]')).toEqual([
       'acme',
-      'openchoreo-cluster',
+      'openriti-cluster',
     ]);
     expect(params.get('project')).toBe('store');
     expect(params.get('namespace')).toBe('acme');

@@ -15,7 +15,7 @@ function resolveTabHref(href: string, parentPath: string) {
  * The app's `core.page-layout`.
  *
  * Upstream's implementation renders `@backstage/ui`'s `PluginHeader` — a BUI
- * toolbar — whenever a page asks for a header. Every OpenChoreo page sets
+ * toolbar — whenever a page asks for a header. Every OpenRiti page sets
  * `noHeader: true` and mounts its own MUI `<Page><Header>` instead, so that BUI
  * chrome was never on screen until the Platform section started using Backstage's
  * sub-page tabs: a tabbed page gets its header from here, and `noHeader` is not

@@ -13,7 +13,7 @@ import { ResourceDetailTabs } from './ResourceDetailTabs';
 import { ReleaseDetailTabs } from './ReleaseDetailTabs';
 import { ReleaseBindingDetailTabs } from './ReleaseBindingDetailTabs';
 import { useTreeStyles } from './treeStyles';
-import type { ExecContext, LayoutNode } from './treeTypes';
+import type { ExecContext, LayoutNode, TreeBindingKind } from './treeTypes';
 import { getHealthChipClass } from '../utils';
 import { useReleaseInfoStyles } from '../styles';
 
@@ -30,6 +30,8 @@ interface ResourceDetailPanelProps {
    * falls back to the ReleaseBinding (root) drawer.
    */
   hasPodNode?: boolean;
+  /** The kind of binding the tree belongs to. Defaults to a ReleaseBinding. */
+  bindingKind?: TreeBindingKind;
 }
 
 export const ResourceDetailPanel: FC<ResourceDetailPanelProps> = ({
@@ -40,6 +42,7 @@ export const ResourceDetailPanel: FC<ResourceDetailPanelProps> = ({
   releaseBindingName,
   execContext,
   hasPodNode,
+  bindingKind = 'ReleaseBinding',
 }) => {
   const classes = useTreeStyles();
   const releaseClasses = useReleaseInfoStyles();
@@ -109,6 +112,7 @@ export const ResourceDetailPanel: FC<ResourceDetailPanelProps> = ({
               namespaceName={namespaceName}
               releaseBindingName={releaseBindingName}
               execContext={execContext}
+              bindingKind={bindingKind}
             />
           )}
         </Box>

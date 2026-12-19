@@ -1,30 +1,30 @@
 export interface Config {
   app?: {
     /**
-     * Branding overrides for the OpenChoreo themes — re-brand via config,
+     * Branding overrides for the OpenRiti themes — re-brand via config,
      * without a fork or rebuild. All values are optional; omitting the whole
-     * block yields the stock OpenChoreo look. Unrelated to `app.title`
+     * block yields the stock OpenRiti look. Unrelated to `app.title`
      * (browser/window title) and `organization.name` (Backstage org
      * components) — there is deliberately no fallback chaining between them.
      *
-     * `theme.*.primaryColor` applies anywhere the OpenChoreo themes are
+     * `theme.*.primaryColor` applies anywhere the OpenRiti themes are
      * registered, including an external Backstage app that installs the
-     * OpenChoreo plugins. `name`, `iconLogo`, and `fullLogo` drive the
-     * OpenChoreo portal's own sidebar and sign-in card, so they have no
+     * OpenRiti plugins. `name`, `iconLogo`, and `fullLogo` drive the
+     * OpenRiti portal's own sidebar and sign-in card, so they have no
      * effect in a host that supplies its own app shell.
      * @deepVisibility frontend
      */
     branding?: {
       /**
        * Product name shown as the sidebar wordmark and on the sign-in card.
-       * Defaults to "OpenChoreo".
+       * Defaults to "OpenRiti".
        * @visibility frontend
        */
       name?: string;
       /**
        * Square logo for the collapsed sidebar. Absolute URL or data URI, used
        * verbatim as an img src (rendered at 24px height). Defaults to the
-       * OpenChoreo mark. Data URIs are recommended: remote URLs may require
+       * OpenRiti mark. Data URIs are recommended: remote URLs may require
        * extending `backend.csp` img-src in production.
        * @visibility frontend
        */

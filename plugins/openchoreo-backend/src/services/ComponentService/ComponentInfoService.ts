@@ -2,6 +2,7 @@ import { LoggerService } from '@backstage/backend-plugin-api';
 import {
   createOpenChoreoApiClient,
   assertApiResponse,
+  requireApiResponse,
   fetchAllPages,
   getDescription,
 } from '@openchoreo/openchoreo-client-node';
@@ -28,7 +29,7 @@ export class ComponentInfoService {
   }
 
   /**
-   * Fetches component details from OpenChoreo API.
+   * Fetches component details from OpenRiti API.
    *
    * @param namespaceName - Namespace name
    * @param projectName - Project name
@@ -300,7 +301,7 @@ export class ComponentInfoService {
   }
 
   /**
-   * Patches a component in OpenChoreo API.
+   * Patches a component in OpenRiti API.
    *
    * @param namespaceName - Namespace name
    * @param projectName - Project name
@@ -370,7 +371,7 @@ export class ComponentInfoService {
   }
 
   /**
-   * Deletes a component in OpenChoreo API.
+   * Deletes a component in OpenRiti API.
    *
    * @param namespaceName - Namespace name
    * @param projectName - Project name
@@ -400,22 +401,15 @@ export class ComponentInfoService {
       });
 
       // Fetch the current component
-      const {
-        data: component,
-        error: getError,
-        response: getResponse,
-      } = await client.GET(
-        '/api/v1/namespaces/{namespaceName}/components/{componentName}',
-        {
-          params: { path: { namespaceName, componentName } },
-        },
+      const component = requireApiResponse(
+        await client.GET(
+          '/api/v1/namespaces/{namespaceName}/components/{componentName}',
+          {
+            params: { path: { namespaceName, componentName } },
+          },
+        ),
+        'fetch component',
       );
-
-      if (getError || !getResponse.ok) {
-        throw new Error(
-          `Failed to fetch component: ${getResponse.status} ${getResponse.statusText}`,
-        );
-      }
 
       if (!component.spec?.owner) {
         throw new Error(`Component ${componentName} is missing spec.owner`);
@@ -432,19 +426,16 @@ export class ComponentInfoService {
         },
       } as typeof component;
 
-      const { data, error, response } = await client.PUT(
-        '/api/v1/namespaces/{namespaceName}/components/{componentName}',
-        {
-          params: { path: { namespaceName, componentName } },
-          body: updatedComponent,
-        },
+      const data = requireApiResponse(
+        await client.PUT(
+          '/api/v1/namespaces/{namespaceName}/components/{componentName}',
+          {
+            params: { path: { namespaceName, componentName } },
+            body: updatedComponent,
+          },
+        ),
+        'update component config',
       );
-
-      if (error || !response.ok) {
-        throw new Error(
-          `Failed to update component config: ${response.status} ${response.statusText}`,
-        );
-      }
 
       this.logger.debug(
         `Successfully updated component config for: ${componentName}`,

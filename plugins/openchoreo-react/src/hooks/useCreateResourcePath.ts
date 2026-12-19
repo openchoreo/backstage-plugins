@@ -5,7 +5,7 @@ import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { buildCreateResourcePath } from '../routing/pathBuilders';
 import { useOpenChoreoQuery } from './useOpenChoreoQuery';
 
-const CLUSTER_NAMESPACE = 'openchoreo-cluster';
+const CLUSTER_NAMESPACE = 'openriti-cluster';
 
 export interface UseCreateResourcePathResult {
   /** The fully-built scaffolder URL with namespace filters pre-applied. */
@@ -21,7 +21,7 @@ export interface UseCreateResourcePathResult {
  * given project entity.
  *
  * Pre-selects the project's namespace in the namespace filter. If cluster-level
- * resource templates exist (templates in the `openchoreo-cluster` namespace
+ * resource templates exist (templates in the `openriti-cluster` namespace
  * with spec.type === 'Resource', generated from ClusterResourceTypes), the
  * cluster namespace is also pre-selected so those resource types are visible.
  * If no such templates exist, the cluster namespace is omitted so the filter

@@ -19,7 +19,7 @@
   ],
   "versionField": "openChoreoVersion",
   "versionFile": "src/version.ts",
-  "lastSyncCommit": "8ceb8773",
-  "lastSyncDate": "2026-11-11T13:52:39+05:30",
-  "lastSyncDescription": "feat: add allowedEndpoints to ComponentTypes and deprecate workload endpoint visibility (#5383)"
+  "lastSyncCommit": "12dce69e",
+  "lastSyncDate": "2026-11-19T13:26:45+05:30",
+  "lastSyncDescription": "feat: make the Backstage portal excludable at install time (#5200)"
 }

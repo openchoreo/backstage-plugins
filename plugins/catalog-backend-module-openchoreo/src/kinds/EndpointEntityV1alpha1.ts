@@ -15,12 +15,14 @@ export type EndpointBackendV1alpha1 = {
   component?: string;
   /** Workload endpoint name on the backend component. */
   endpoint?: string;
+  /** The backend component's release line; absent for its main line. */
+  releaseLine?: string;
   /** Relative share of traffic. */
   weight?: number;
 };
 
 /**
- * Backstage catalog Endpoint kind Entity. Represents an OpenChoreo Endpoint:
+ * Backstage catalog Endpoint kind Entity. Represents an OpenRiti Endpoint:
  * a project-scoped route to one or more component workload endpoints,
  * rendered through an (Cluster)EndpointType template.
  *

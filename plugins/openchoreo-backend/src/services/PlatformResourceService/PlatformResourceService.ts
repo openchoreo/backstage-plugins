@@ -1691,7 +1691,7 @@ export class PlatformResourceService {
         method: 'DELETE',
         headers: this.buildHeaders(token),
         body: JSON.stringify({
-          apiVersion: 'openchoreo.dev/v1alpha1',
+          apiVersion: 'openriti.dev/v1alpha1',
           kind: crdKind,
           metadata: {
             name: resourceName,

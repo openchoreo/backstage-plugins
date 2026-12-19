@@ -75,7 +75,7 @@ const makeRevision = (
   opts: { active?: boolean; knownGood?: boolean; health?: string } = {},
 ): ProjectReleaseBindingRevision =>
   ({
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'ProjectReleaseBindingRevision',
     metadata: {
       name: `shop-development-r${n}`,

@@ -36,11 +36,15 @@ export const useMetricsPermission = (
     environment,
   });
 
+  const scope =
+    entity.kind === 'System'
+      ? 'project'
+      : entity.kind.toLocaleLowerCase('en-US');
   let deniedTooltip = '';
   if (!allowed && !loading) {
     deniedTooltip = environment
       ? `You do not have permission to view metrics in ${environment}.`
-      : 'You do not have permission to view metrics of this component.';
+      : `You do not have permission to view metrics of this ${scope}.`;
   }
 
   return {

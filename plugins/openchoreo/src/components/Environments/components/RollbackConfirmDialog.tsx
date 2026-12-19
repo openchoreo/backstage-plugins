@@ -31,7 +31,7 @@ import {
 } from '../utils/revisionUtils';
 import { RollbackAutoDeployToggle } from './RollbackAutoDeployToggle';
 
-/** The longest rollback reason the OpenChoreo API accepts, in characters. */
+/** The longest rollback reason the OpenRiti API accepts, in characters. */
 const MAX_MESSAGE_LENGTH = 1024;
 
 const useStyles = makeStyles(theme => ({

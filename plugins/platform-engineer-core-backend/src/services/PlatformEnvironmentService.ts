@@ -588,7 +588,7 @@ export class PlatformEnvironmentInfoService
   }
 
   /**
-   * Fetches the list of namespace names from the OpenChoreo API.
+   * Fetches the list of namespace names from the OpenRiti API.
    */
   private async fetchNamespaceNames(userToken?: string): Promise<string[]> {
     const client = createOpenChoreoApiClient({

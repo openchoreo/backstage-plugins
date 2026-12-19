@@ -82,7 +82,7 @@ export class ComponentTypeEntityProcessor implements CatalogProcessor {
           const cwRef = {
             kind: workflowKind,
             namespace: isClusterWorkflow
-              ? 'openchoreo-cluster'
+              ? 'openriti-cluster'
               : entity.metadata.namespace || 'default',
             name: workflowName,
           };

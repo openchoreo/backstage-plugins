@@ -129,14 +129,32 @@ export function useReleaseBindingRevisions(
       environment ?? '',
       bindingName ?? '',
     ],
-    async () =>
-      sortNewestFirst(
-        await {
-          component: client.listReleaseBindingRevisions,
-          resource: client.listResourceReleaseBindingRevisions,
-          project: client.listProjectReleaseBindingRevisions,
-        }[kind].call(client, entity, environment!, bindingName),
-      ),
+    async (): Promise<BindingRevision[]> => {
+      // One call per kind: the three list methods return different revision
+      // types, so they cannot be called through one union-typed function.
+      const env = environment!;
+      if (kind === 'resource') {
+        return sortNewestFirst(
+          await client.listResourceReleaseBindingRevisions(
+            entity,
+            env,
+            bindingName,
+          ),
+        );
+      }
+      if (kind === 'project') {
+        return sortNewestFirst(
+          await client.listProjectReleaseBindingRevisions(
+            entity,
+            env,
+            bindingName,
+          ),
+        );
+      }
+      return sortNewestFirst(
+        await client.listReleaseBindingRevisions(entity, env, bindingName),
+      );
+    },
     {
       enabled: !!environment,
       refetchInterval: query => {

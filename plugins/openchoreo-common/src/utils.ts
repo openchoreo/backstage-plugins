@@ -30,7 +30,7 @@ export interface RepositoryInfo {
  * follow this convention. Different workflow types (e.g., docker, nodejs) may have
  * different schema structures, but most workflows follow the repository pattern above.
  *
- * @param component - The component response from the OpenChoreo API
+ * @param component - The component response from the OpenRiti API
  * @returns Repository URL, branch, and path if available in the workflow schema
  */
 export function getRepositoryInfo(
@@ -82,7 +82,7 @@ function treeSegment(repository: string): string | undefined {
  * The branch is never guessed: without one the repository URL is returned
  * as is, so a consumer falls back to the repository's default branch.
  *
- * @param component - The component response from the OpenChoreo API
+ * @param component - The component response from the OpenRiti API
  * @returns `<repo>/tree/<branch>/<path>` on GitHub and
  * `<repo>/-/tree/<branch>/<path>` on GitLab when the branch is known (without
  * `/<path>` when the component sits at the repository root), the repository

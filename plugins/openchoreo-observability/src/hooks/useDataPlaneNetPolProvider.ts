@@ -10,7 +10,7 @@ export interface UseDataPlaneNetPolProviderResult {
 }
 
 /**
- * Fetches the `openchoreo.dev/networkpolicyprovider` annotation from the
+ * Fetches the `openriti.dev/networkpolicyprovider` annotation from the
  * DataPlane or ClusterDataPlane CR referenced by the given dataPlaneRef.
  *
  * @param namespaceName - The namespace of the DataPlane/ClusterDataPlane

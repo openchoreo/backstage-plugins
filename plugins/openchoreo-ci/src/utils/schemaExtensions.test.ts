@@ -92,7 +92,7 @@ describe('walkSchemaForGitFields', () => {
     const properties = {
       repoUrl: {
         type: 'string',
-        'x-openchoreo-component-parameter-repository-url': true,
+        'x-openriti-component-parameter-repository-url': true,
       },
     };
     expect(walkSchemaForGitFields(properties, '')).toEqual({
@@ -107,18 +107,18 @@ describe('walkSchemaForGitFields', () => {
         properties: {
           url: {
             type: 'string',
-            'x-openchoreo-component-parameter-repository-url': true,
+            'x-openriti-component-parameter-repository-url': true,
           },
           revision: {
             type: 'object',
             properties: {
               branch: {
                 type: 'string',
-                'x-openchoreo-component-parameter-repository-branch': true,
+                'x-openriti-component-parameter-repository-branch': true,
               },
               commit: {
                 type: 'string',
-                'x-openchoreo-component-parameter-repository-commit': true,
+                'x-openriti-component-parameter-repository-commit': true,
               },
             },
           },
@@ -139,7 +139,7 @@ describe('walkSchemaForGitFields', () => {
       bad: null,
       good: {
         type: 'string',
-        'x-openchoreo-component-parameter-repository-url': true,
+        'x-openriti-component-parameter-repository-url': true,
       },
     };
     expect(walkSchemaForGitFields(properties as any, '')).toEqual({
@@ -151,7 +151,7 @@ describe('walkSchemaForGitFields', () => {
     const properties = {
       url: {
         type: 'string',
-        'x-openchoreo-component-parameter-repository-url': true,
+        'x-openriti-component-parameter-repository-url': true,
       },
     };
     expect(walkSchemaForGitFields(properties, 'spec')).toEqual({

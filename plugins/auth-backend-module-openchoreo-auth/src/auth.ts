@@ -14,10 +14,10 @@ import { openChoreoAuthenticator } from './oidcAuthenticator';
 import { decodeJwtUnsafe } from './jwtUtils';
 
 /**
- * OpenChoreo authentication backend module for Backstage.
+ * OpenRiti authentication backend module for Backstage.
  *
- * This module provides OAuth authentication for OpenChoreo.
- * It works with any OAuth2/OIDC-compliant identity provider configured in OpenChoreo.
+ * This module provides OAuth authentication for OpenRiti.
+ * It works with any OAuth2/OIDC-compliant identity provider configured in OpenRiti.
  *
  * Features:
  * - Uses OAuth2 with explicit authorizationUrl and tokenUrl
@@ -29,24 +29,24 @@ import { decodeJwtUnsafe } from './jwtUtils';
  * ```yaml
  * auth:
  *   providers:
- *     openchoreo-auth:
+ *     openriti-auth:
  *       development:
- *         clientId: ${OPENCHOREO_AUTH_CLIENT_ID}
- *         clientSecret: ${OPENCHOREO_AUTH_CLIENT_SECRET}
- *         authorizationUrl: ${OPENCHOREO_AUTH_AUTHORIZATION_URL}
- *         tokenUrl: ${OPENCHOREO_AUTH_TOKEN_URL}
+ *         clientId: ${OPENRITI_AUTH_CLIENT_ID}
+ *         clientSecret: ${OPENRITI_AUTH_CLIENT_SECRET}
+ *         authorizationUrl: ${OPENRITI_AUTH_AUTHORIZATION_URL}
+ *         tokenUrl: ${OPENRITI_AUTH_TOKEN_URL}
  *         scope: 'openid profile email'
  * ```
  *
  * Background tasks (Catalog Provider) use a separate service client configured under
- * `openchoreo.auth` with `OPENCHOREO_SERVICE_CLIENT_ID` / `OPENCHOREO_SERVICE_CLIENT_SECRET`.
+ * `openriti.auth` with `OPENRITI_SERVICE_CLIENT_ID` / `OPENRITI_SERVICE_CLIENT_SECRET`.
  *
- * This provider checks the openchoreo.features.auth.enabled config flag.
+ * This provider checks the openriti.features.auth.enabled config flag.
  * When disabled (false), this provider skips registration to allow guest mode.
  */
 export const OpenChoreoAuthModule = createBackendModule({
   pluginId: 'auth',
-  moduleId: 'openchoreo-auth',
+  moduleId: 'openriti-auth',
   register(reg) {
     reg.registerInit({
       deps: {
@@ -59,17 +59,17 @@ export const OpenChoreoAuthModule = createBackendModule({
       async init({ providers, logger, config, discovery, auth }) {
         // Check if auth feature is enabled (defaults to true)
         const authEnabled =
-          config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+          config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
         if (!authEnabled) {
           logger.info(
-            'OpenChoreo auth provider disabled via openchoreo.features.auth.enabled=false',
+            'OpenChoreo auth provider disabled via openriti.features.auth.enabled=false',
           );
           return;
         }
 
         providers.registerProvider({
-          providerId: 'openchoreo-auth',
+          providerId: 'openriti-auth',
           factory: createOAuthProviderFactory({
             authenticator: openChoreoAuthenticator,
             signInResolver: async (info, ctx) => {

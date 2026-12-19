@@ -16,7 +16,7 @@ export const createClusterComponentTypeDefinitionAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:clustercomponenttype-definition:create',
-    description: 'Create OpenChoreo ClusterComponentType',
+    description: 'Create OpenRiti ClusterComponentType',
     schema: {
       input: {
         yamlContent: z =>
@@ -68,11 +68,11 @@ export const createClusterComponentTypeDefinitionAction = (
       }
 
       // Get the base URL from configuration
-      const baseUrl = config.getString('openchoreo.baseUrl');
+      const baseUrl = config.getString('openriti.baseUrl');
 
       // Check if authorization is enabled (defaults to true)
       const authzEnabled =
-        config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+        config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
       // Get user token from secrets (injected by form decorator) when authz is enabled
       const token = authzEnabled
@@ -156,8 +156,8 @@ export const createClusterComponentTypeDefinitionAction = (
           const entity = translateClusterComponentTypeToEntity(
             {
               name: resultName || (yamlMetadata?.name as string),
-              displayName: annotations['openchoreo.dev/display-name'],
-              description: annotations['openchoreo.dev/description'],
+              displayName: annotations['openriti.dev/display-name'],
+              description: annotations['openriti.dev/description'],
               workloadType: spec.workloadType as string,
               allowedWorkflows: spec.allowedWorkflows as string[] | undefined,
               allowedTraits: spec.allowedTraits as
@@ -166,7 +166,7 @@ export const createClusterComponentTypeDefinitionAction = (
               createdAt: new Date().toISOString(),
             },
             {
-              locationKey: 'OpenChoreoEntityProvider',
+              locationKey: 'OpenRitiEntityProvider',
             },
           );
 
@@ -186,7 +186,7 @@ export const createClusterComponentTypeDefinitionAction = (
         ctx.output('clusterComponentTypeName', resultName);
         ctx.output(
           'entityRef',
-          `clustercomponenttype:openchoreo-cluster/${resultName}`,
+          `clustercomponenttype:openriti-cluster/${resultName}`,
         );
       } catch (err) {
         ctx.logger.error(`Error creating ClusterComponentType: ${err}`);

@@ -1,5 +1,5 @@
 /**
- * Shared utilities for parsing and comparing OpenChoreo capability paths.
+ * Shared utilities for parsing and comparing OpenRiti capability paths.
  *
  * Path format: "ns/{namespaceName}/project/{projectName}/component/{componentName}"
  * Wildcards: "*" at any segment means "match everything at this level and below".

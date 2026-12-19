@@ -26,7 +26,7 @@ export interface DynamicCheckInput {
 
 /** Why a check can't be evaluated against the facts collected now. */
 export interface CheckProblem {
-  code: 'unknown-retriever' | 'unknown-fact' | 'invalid-rule';
+  code: 'unknown-retriever' | 'unknown-fact' | 'invalid-rule' | 'kind-mismatch';
   message: string;
   factRetrieverId?: string;
   /** JSON pointer into the rule at the condition an invalid rule fails on. */
@@ -49,11 +49,47 @@ export interface DynamicCheck extends DynamicCheckInput {
 export interface FactSchemaField {
   type: string;
   description?: string;
+  /**
+   * Retriever-defined details. A `set` fact whose items are objects lists
+   * their fields in `entries`, keyed by field name.
+   */
+  metadata?: Record<string, unknown>;
+}
+
+/** A field of the objects a `set` fact holds. */
+export interface FactEntryField {
+  type: string;
+  description?: string;
 }
 
 /**
- * One registered fact retriever's schema, as returned by the host
- * tech-insights plugin's own `/fact-schemas` endpoint. Fact names are
+ * The entry fields a fact's schema declares in `metadata.entries`, or
+ * undefined when it declares none. Fields without a string `type` are left
+ * out, since the schema comes from whichever retrievers are installed.
+ */
+export function factEntryFieldsOf(
+  field: FactSchemaField,
+): Record<string, FactEntryField> | undefined {
+  const entries = field.metadata?.entries;
+  if (!entries || typeof entries !== 'object' || Array.isArray(entries)) {
+    return undefined;
+  }
+  const fields: Record<string, FactEntryField> = {};
+  for (const [name, value] of Object.entries(entries)) {
+    if (!value || typeof value !== 'object') continue;
+    const { type, description } = value as Record<string, unknown>;
+    if (typeof type !== 'string') continue;
+    fields[name] = {
+      type,
+      ...(typeof description === 'string' && { description }),
+    };
+  }
+  return Object.keys(fields).length > 0 ? fields : undefined;
+}
+
+/**
+ * One registered fact retriever's schema, as returned by the dynamic-checks
+ * `/dynamic-checks/fact-schemas` endpoint. Fact names are
  * dynamic keys alongside the fixed `id`/`version`/`entityFilter` fields —
  * see `factFieldsOf` for how callers pull just the fact names back out.
  */
@@ -105,12 +141,14 @@ export interface DryRunReason {
     | 'unknown-retriever'
     | 'unknown-fact'
     | 'invalid-rule'
+    | 'kind-mismatch'
     | 'evaluation-error'
     | 'entity-filtered'
     | 'retriever-not-covering'
     | 'no-facts'
     | 'missing-fact-values'
-    | 'no-result';
+    | 'no-result'
+    | 'empty-selection';
   message: string;
   factRetrieverId?: string;
 }
@@ -121,7 +159,10 @@ export interface DryRunResult {
   reasons: DryRunReason[];
   /**
    * The rule's conditions as evaluated: `all`/`any`/`not` nodes, with each
-   * leaf condition carrying its `factResult` and `result`.
+   * leaf condition carrying its `factResult` and `result`. A leaf with a
+   * `path` has the value the path selected as `factResult`, the start of the
+   * fact's JSON as `factPreview` (with `factPreviewTruncated` when it was
+   * cut), and `selectedNothing` when the path matched nothing.
    */
   conditions?: unknown;
   /** Latest collection time per selected fact retriever, ISO 8601. */

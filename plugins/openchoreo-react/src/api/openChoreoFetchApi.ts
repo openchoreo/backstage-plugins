@@ -7,13 +7,13 @@ import type { OpenChoreoTokenApi } from './openChoreoTokenApiRef';
 
 /**
  * A {@link @backstage/core-plugin-api#FetchApi} that additionally carries the
- * user's OpenChoreo IDP token.
+ * user's OpenRiti IDP token.
  *
  * Use this — never the app-wide `fetchApiRef` — for every request bound for an
- * OpenChoreo backend plugin. It wraps the host's own fetch API, so the host
+ * OpenRiti backend plugin. It wraps the host's own fetch API, so the host
  * keeps its middleware (`plugin://` resolution, Backstage identity injection
- * scoped to its own backend, failure clarification) and the OpenChoreo token
- * is attached only to OpenChoreo-bound calls.
+ * scoped to its own backend, failure clarification) and the OpenRiti token
+ * is attached only to OpenRiti-bound calls.
  */
 export const openChoreoFetchApiRef = createApiRef<FetchApi>({
   id: 'openchoreo.fetch',
@@ -25,9 +25,9 @@ export const openChoreoFetchApiRef = createApiRef<FetchApi>({
 export interface OpenChoreoScopedFetchApiOptions {
   /** The host app's fetch API, which this one decorates. */
   baseFetchApi: FetchApi;
-  /** Supplies the user's OpenChoreo token. */
+  /** Supplies the user's OpenRiti token. */
   tokenApi: OpenChoreoTokenApi;
-  /** Whether OpenChoreo authentication is enabled (`false` = guest mode). */
+  /** Whether OpenRiti authentication is enabled (`false` = guest mode). */
   authEnabled: boolean;
   /**
    * Absolute URL of the Backstage backend (config `backend.baseUrl`).
@@ -46,14 +46,14 @@ export interface OpenChoreoScopedFetchApiOptions {
  *
  * - **Normal** — the base API authenticates the call to the Backstage backend;
  *   this wrapper adds the IDP token in `x-openchoreo-token` for the backend to
- *   forward to OpenChoreo. Attached only for `backendBaseUrl` destinations.
+ *   forward to OpenRiti. Attached only for `backendBaseUrl` destinations.
  * - **Direct** (request carries `x-openchoreo-direct`) — the call goes to an
- *   external OpenChoreo service that knows nothing about Backstage, so the IDP
+ *   external OpenRiti service that knows nothing about Backstage, so the IDP
  *   token goes in `Authorization` and credentials are included. The signal
  *   header is stripped before the request is sent. The destination is chosen
  *   by the caller, which opts in explicitly by setting the signal header.
  *
- * When OpenChoreo authentication is disabled (guest mode) no token is
+ * When OpenRiti authentication is disabled (guest mode) no token is
  * requested, which keeps guest sessions from triggering a login prompt.
  */
 export class OpenChoreoScopedFetchApi implements FetchApi {
@@ -133,7 +133,7 @@ export class OpenChoreoScopedFetchApi implements FetchApi {
   /**
    * Whether the destination is the Backstage backend this app talks to.
    *
-   * Every normal-mode OpenChoreo call resolves its URL through
+   * Every normal-mode OpenRiti call resolves its URL through
    * `discoveryApi.getBaseUrl(...)`, so it always is; anything else is a
    * caller mistake and must not receive the token.
    */

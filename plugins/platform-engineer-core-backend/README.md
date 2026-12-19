@@ -28,7 +28,7 @@ backend.add(platformEngineerViewPlugin);
 3. Configure the plugin in your `app-config.yaml`:
 
 ```yaml
-openchoreo:
+openriti:
   baseUrl: 'https://your-openchoreo-instance.com'
   token: 'your-api-token' # optional
 ```

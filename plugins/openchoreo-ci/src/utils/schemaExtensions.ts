@@ -2,15 +2,15 @@
  * Schema extension keys for git-related workflow fields.
  *
  * These are set to `true` on individual properties in the workflow JSON Schema
- * by the OpenChoreo platform. The walker detects them to map semantic keys
+ * by the OpenRiti platform. The walker detects them to map semantic keys
  * (repoUrl, branch, commit, etc.) to their dot-delimited paths in the schema.
  */
 export const REPOSITORY_EXTENSIONS: Record<string, string> = {
-  'x-openchoreo-component-parameter-repository-url': 'repoUrl',
-  'x-openchoreo-component-parameter-repository-branch': 'branch',
-  'x-openchoreo-component-parameter-repository-commit': 'commit',
-  'x-openchoreo-component-parameter-repository-app-path': 'appPath',
-  'x-openchoreo-component-parameter-repository-secret-ref': 'secretRef',
+  'x-openriti-component-parameter-repository-url': 'repoUrl',
+  'x-openriti-component-parameter-repository-branch': 'branch',
+  'x-openriti-component-parameter-repository-commit': 'commit',
+  'x-openriti-component-parameter-repository-app-path': 'appPath',
+  'x-openriti-component-parameter-repository-secret-ref': 'secretRef',
 };
 
 /** Semantic keys for git-related fields detected from schema extensions. */

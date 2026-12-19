@@ -1,7 +1,7 @@
 import { Entity } from '@backstage/catalog-model';
 
 /**
- * Backstage catalog ClusterResourceType kind Entity. Represents an OpenChoreo cluster-scoped resource type definition.
+ * Backstage catalog ClusterResourceType kind Entity. Represents an OpenRiti cluster-scoped resource type definition.
  *
  * @public
  */

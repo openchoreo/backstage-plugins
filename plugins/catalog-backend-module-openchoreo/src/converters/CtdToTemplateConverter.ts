@@ -6,7 +6,7 @@ import { CHOREO_ANNOTATIONS } from '@openchoreo/backstage-plugin-common';
  * Namespace used for cluster-scoped resources such as ClusterWorkflows
  * and ClusterComponentType templates.
  */
-const CLUSTER_WORKFLOW_NAMESPACE = 'openchoreo-cluster';
+const CLUSTER_WORKFLOW_NAMESPACE = 'openriti-cluster';
 
 /**
  * ComponentType CRD structure as returned by the Kubernetes API.
@@ -39,7 +39,7 @@ export interface CtdConverterConfig {
 }
 
 /**
- * Converts OpenChoreo Component Types to Backstage Template entities
+ * Converts OpenRiti Component Types to Backstage Template entities
  */
 export class CtdToTemplateConverter {
   private readonly defaultOwner: string;
@@ -82,7 +82,7 @@ export class CtdToTemplateConverter {
       spec: {
         owner: this.defaultOwner,
         type: 'Component', // All component type templates use 'Component Type' type
-        // Enable user token injection for user-based authorization at OpenChoreo API
+        // Enable user token injection for user-based authorization at OpenRiti API
         EXPERIMENTAL_formDecorators: [{ id: 'openchoreo:inject-user-token' }],
         parameters: this.generateParameters(componentType, namespaceName),
         steps: this.generateSteps(componentType),
@@ -135,7 +135,7 @@ export class CtdToTemplateConverter {
    * Structure: 3 sections
    *   1. Component Metadata (project, name, description)
    *   2. Build & Deploy (deployment source + CI/CD)
-   *   3. Workload Details (CTD params + endpoints + env vars + file mounts + traits)
+   *   3. Workload Details (CTD params + env vars + file mounts + traits)
    */
   private generateParameters(
     componentType: ComponentType,
@@ -189,7 +189,7 @@ export class CtdToTemplateConverter {
       this.generateCISetupSection(componentType, namespaceName, ctdKind),
     );
 
-    // Workload Details (CTD params, endpoints, env vars, file mounts, traits)
+    // Workload Details (CTD params, env vars, file mounts, traits)
     parameters.push(
       this.generateWorkloadDetailsSection(componentType, namespaceName),
     );
@@ -199,8 +199,9 @@ export class CtdToTemplateConverter {
 
   /**
    * Generate Workload Details section
-   * Consolidates CTD parameters, endpoints, env vars, file mounts, and traits
-   * into a single composite field extension
+   * Consolidates CTD parameters, env vars, file mounts, and traits into a
+   * single composite field extension. Endpoints are not asked for here: they
+   * are defined on the component's configure page.
    */
   private generateWorkloadDetailsSection(
     componentType: ComponentType,
@@ -386,7 +387,7 @@ export class CtdToTemplateConverter {
   /**
    * Convert a ClusterComponentType to a Backstage Template entity.
    * Unlike namespace-scoped templates, cluster templates:
-   * - Use 'openchoreo-cluster' namespace
+   * - Use 'openriti-cluster' namespace
    * - Add CTD_KIND annotation to identify the source as ClusterComponentType
    * - Pass component_type_kind: 'ClusterComponentType' to the scaffolder action
    * - Pass empty namespaceName (ProjectNamespaceField renders a namespace dropdown)
@@ -460,7 +461,7 @@ export class CtdToTemplateConverter {
     return [
       {
         id: 'create-component',
-        name: 'Create OpenChoreo Component',
+        name: 'Create OpenRiti Component',
         action: 'openchoreo:component:create',
         input: {
           // Component Metadata (from section 3)

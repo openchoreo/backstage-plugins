@@ -1,7 +1,7 @@
 /**
- * OpenChoreo authentication service package.
+ * OpenRiti authentication service package.
  *
- * Provides token management for OpenChoreo API integration:
+ * Provides token management for OpenRiti API integration:
  * - User token extraction from request headers
  * - Service token acquisition via OAuth2 client credentials
  * - Middleware for automatic token extraction

@@ -13,4 +13,4 @@ export interface WorkflowSelection {
  * Namespace used for cluster-scoped resources such as ClusterWorkflows
  * and ClusterComponentType templates.
  */
-export const CLUSTER_WORKFLOW_NAMESPACE = 'openchoreo-cluster';
+export const CLUSTER_WORKFLOW_NAMESPACE = 'openriti-cluster';

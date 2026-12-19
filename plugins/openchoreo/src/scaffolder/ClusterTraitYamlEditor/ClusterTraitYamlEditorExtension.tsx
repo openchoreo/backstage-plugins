@@ -10,13 +10,13 @@ function generateInitialYaml(formData: Record<string, unknown>): string {
   const displayName = (formData?.displayName as string) || '';
   const description = (formData?.description as string) || '';
 
-  return `apiVersion: openchoreo.dev/v1alpha1
+  return `apiVersion: openriti.dev/v1alpha1
 kind: ClusterTrait
 metadata:
   name: ${name}
   annotations:
-    openchoreo.dev/display-name: ${JSON.stringify(displayName)}
-    openchoreo.dev/description: ${JSON.stringify(description)}
+    openriti.dev/display-name: ${JSON.stringify(displayName)}
+    openriti.dev/description: ${JSON.stringify(description)}
 spec:
   schema:
     parameters: {}
@@ -72,7 +72,7 @@ export const ClusterTraitYamlEditorExtension = ({
           and configuration options, see the{' '}
           <a
             className={classes.helpLink}
-            href="https://openchoreo.dev/docs/reference/api/platform/clustertrait/"
+            href="https://openriti.dev/docs/reference/api/platform/clustertrait/"
             target="_blank"
             rel="noopener noreferrer"
           >

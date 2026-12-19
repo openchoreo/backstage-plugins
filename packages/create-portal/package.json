@@ -1,11 +1,11 @@
 {
   "name": "@openchoreo/create-portal",
-  "version": "1.4.0-m.2",
-  "description": "CLI that scaffolds a custom OpenChoreo Portal on the published @openchoreo/* portal packages",
+  "version": "1.4.0-m.3",
+  "description": "CLI that scaffolds a custom OpenRiti Portal on the published @openchoreo/* portal packages",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/openchoreo/backstage-plugins.git",
+    "url": "https://github.com/openriti-platform/backstage-plugins.git",
     "directory": "packages/create-portal"
   },
   "backstage": {
@@ -38,7 +38,7 @@
     "inquirer": "^8.2.6"
   },
   "devDependencies": {
-    "@backstage/cli": "^0.36.2",
+    "@backstage/cli": "^0.36.8",
     "@types/fs-extra": "^11.0.4",
     "@types/inquirer": "^8.2.10"
   }

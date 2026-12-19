@@ -22,7 +22,7 @@ export interface WorkflowContext {
 }
 
 interface UseWorkflowScopedPermissionOptions {
-  /** Backstage permission to evaluate (must map to an OpenChoreo action). */
+  /** Backstage permission to evaluate (must map to an OpenRiti action). */
   permission: Permission | ResourcePermission;
   /** Entity ref the action targets. */
   resourceRef: string;

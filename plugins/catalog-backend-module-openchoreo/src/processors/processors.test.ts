@@ -163,7 +163,7 @@ describe('EnvironmentEntityProcessor', () => {
           source: { kind: 'environment', namespace: 'my-ns', name: 'dev' },
           target: {
             kind: 'clusterdataplane',
-            namespace: 'openchoreo-cluster',
+            namespace: 'openriti-cluster',
             name: 'cdp-1',
           },
           type: RELATION_HOSTED_ON,
@@ -379,7 +379,7 @@ describe('ComponentEntityProcessor', () => {
         source: { kind: 'component', namespace: 'my-ns', name: 'my-comp' },
         target: {
           kind: 'clustercomponenttype',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'scheduled-task',
         },
         type: RELATION_INSTANCE_OF,
@@ -543,7 +543,7 @@ describe('ClusterComponentTypeEntityProcessor', () => {
     const emit = jest.fn();
     const entity = {
       kind: 'ClusterComponentType',
-      metadata: { name: 'svc', namespace: 'openchoreo-cluster' },
+      metadata: { name: 'svc', namespace: 'openriti-cluster' },
       spec: {},
     } as any;
     await processor.postProcessEntity(entity, mockLocation, emit);
@@ -554,7 +554,7 @@ describe('ClusterComponentTypeEntityProcessor', () => {
     const emit = jest.fn();
     const entity = {
       kind: 'ClusterComponentType',
-      metadata: { name: 'svc', namespace: 'openchoreo-cluster' },
+      metadata: { name: 'svc', namespace: 'openriti-cluster' },
       spec: { allowedWorkflows: ['cluster-build'] },
     } as any;
     await processor.postProcessEntity(entity, mockLocation, emit);
@@ -562,12 +562,12 @@ describe('ClusterComponentTypeEntityProcessor', () => {
       processingResult.relation({
         source: {
           kind: 'clustercomponenttype',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'svc',
         },
         target: {
           kind: 'clusterworkflow',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'cluster-build',
         },
         type: RELATION_USES_WORKFLOW,
@@ -595,7 +595,7 @@ describe('ClusterDataplaneEntityProcessor', () => {
     const emit = jest.fn();
     const entity = {
       kind: 'ClusterDataplane',
-      metadata: { name: 'cdp', namespace: 'openchoreo-cluster' },
+      metadata: { name: 'cdp', namespace: 'openriti-cluster' },
       spec: { observabilityPlaneRef: 'cop' },
     } as any;
     await processor.postProcessEntity(entity, mockLocation, emit);
@@ -603,12 +603,12 @@ describe('ClusterDataplaneEntityProcessor', () => {
       processingResult.relation({
         source: {
           kind: 'clusterdataplane',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'cdp',
         },
         target: {
           kind: 'clusterobservabilityplane',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'cop',
         },
         type: RELATION_OBSERVED_BY,
@@ -618,12 +618,12 @@ describe('ClusterDataplaneEntityProcessor', () => {
       processingResult.relation({
         source: {
           kind: 'clusterobservabilityplane',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'cop',
         },
         target: {
           kind: 'clusterdataplane',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'cdp',
         },
         type: RELATION_OBSERVES,
@@ -992,7 +992,7 @@ describe('ClusterWorkflowEntityProcessor', () => {
     await processor.postProcessEntity(
       {
         kind: 'ClusterWorkflow',
-        metadata: { name: 'wf', namespace: 'openchoreo-cluster' },
+        metadata: { name: 'wf', namespace: 'openriti-cluster' },
         spec: {},
       } as any,
       mockLocation,
@@ -1007,7 +1007,7 @@ describe('ClusterWorkflowEntityProcessor', () => {
       kind: 'ClusterWorkflow',
       metadata: {
         name: 'wf',
-        namespace: 'openchoreo-cluster',
+        namespace: 'openriti-cluster',
         annotations: {
           'openchoreo.io/workflow-plane-ref': 'cwp-1',
         },
@@ -1019,12 +1019,12 @@ describe('ClusterWorkflowEntityProcessor', () => {
       processingResult.relation({
         source: {
           kind: 'clusterworkflow',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'wf',
         },
         target: {
           kind: 'clusterworkflowplane',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'cwp-1',
         },
         type: RELATION_BUILDS_ON,
@@ -1034,12 +1034,12 @@ describe('ClusterWorkflowEntityProcessor', () => {
       processingResult.relation({
         source: {
           kind: 'clusterworkflowplane',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'cwp-1',
         },
         target: {
           kind: 'clusterworkflow',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'wf',
         },
         type: RELATION_BUILDS,
@@ -1069,7 +1069,7 @@ describe('ClusterWorkflowPlaneEntityProcessor', () => {
     const emit = jest.fn();
     const entity = {
       kind: 'ClusterWorkflowPlane',
-      metadata: { name: 'cwp', namespace: 'openchoreo-cluster' },
+      metadata: { name: 'cwp', namespace: 'openriti-cluster' },
       spec: { observabilityPlaneRef: 'cop' },
     } as any;
     await processor.postProcessEntity(entity, mockLocation, emit);
@@ -1077,12 +1077,12 @@ describe('ClusterWorkflowPlaneEntityProcessor', () => {
       processingResult.relation({
         source: {
           kind: 'clusterworkflowplane',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'cwp',
         },
         target: {
           kind: 'clusterobservabilityplane',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'cop',
         },
         type: RELATION_OBSERVED_BY,
@@ -1092,12 +1092,12 @@ describe('ClusterWorkflowPlaneEntityProcessor', () => {
       processingResult.relation({
         source: {
           kind: 'clusterobservabilityplane',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'cop',
         },
         target: {
           kind: 'clusterworkflowplane',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'cwp',
         },
         type: RELATION_OBSERVES,
@@ -1484,7 +1484,7 @@ describe('WorkflowEntityProcessor', () => {
         source: { kind: 'workflow', namespace: 'my-ns', name: 'wf' },
         target: {
           kind: 'clusterworkflowplane',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'cwp-1',
         },
         type: RELATION_BUILDS_ON,
@@ -1660,7 +1660,7 @@ describe('SystemEntityProcessor', () => {
     expect(emit).toHaveBeenCalledTimes(2);
   });
 
-  it('targets the openchoreo-cluster namespace for a ClusterProjectType ref', async () => {
+  it('targets the openriti-cluster namespace for a ClusterProjectType ref', async () => {
     const emit = jest.fn();
     const entity = {
       kind: 'System',
@@ -1680,7 +1680,7 @@ describe('SystemEntityProcessor', () => {
         source: { kind: 'system', namespace: 'my-ns', name: 'proj-1' },
         target: {
           kind: 'clusterprojecttype',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'global-project',
         },
         type: RELATION_INSTANCE_OF,
@@ -1781,7 +1781,7 @@ describe('ResourceEntityProcessor', () => {
         source: { kind: 'resource', namespace: 'sales', name: 'orders-cache' },
         target: {
           kind: 'clusterresourcetype',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'valkey',
         },
         type: RELATION_INSTANCE_OF,
@@ -1791,7 +1791,7 @@ describe('ResourceEntityProcessor', () => {
       processingResult.relation({
         source: {
           kind: 'clusterresourcetype',
-          namespace: 'openchoreo-cluster',
+          namespace: 'openriti-cluster',
           name: 'valkey',
         },
         target: { kind: 'resource', namespace: 'sales', name: 'orders-cache' },

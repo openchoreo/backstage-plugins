@@ -125,7 +125,7 @@ export interface AuditLogsResourceFilter {
   component?: string[];
   release_line?: string[];
   /**
-   * The OpenChoreo Resource in the hierarchy, the sibling of `component`. On a
+   * The OpenRiti Resource in the hierarchy, the sibling of `component`. On a
    * release or binding this is the parent Resource, not the object `name`
    * records.
    */

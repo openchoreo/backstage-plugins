@@ -6,7 +6,7 @@ import { OpenChoreoEventRouter } from './OpenChoreoEventRouter';
 class TestableRouter extends OpenChoreoEventRouter {
   callDetermineSubTopic(payload: unknown): string | undefined {
     return this.determineSubTopic({
-      topic: 'openchoreo',
+      topic: 'openriti',
       eventPayload: payload,
     });
   }
@@ -15,7 +15,7 @@ class TestableRouter extends OpenChoreoEventRouter {
 function newRouter(): TestableRouter {
   // The events service is unused by `determineSubTopic` itself, so a no-op
   // stub is sufficient for these unit tests. The real subscription path is
-  // exercised by the integration tests in OpenChoreoEntityProvider.
+  // exercised by the integration tests in OpenRitiEntityProvider.
   const events = {
     publish: jest.fn(),
     subscribe: jest.fn(),
@@ -24,7 +24,7 @@ function newRouter(): TestableRouter {
 }
 
 describe('OpenChoreoEventRouter.determineSubTopic', () => {
-  it('returns the lowercased kind so it composes to "openchoreo.<kind>"', () => {
+  it('returns the lowercased kind so it composes to "openriti.<kind>"', () => {
     const router = newRouter();
     expect(router.callDetermineSubTopic({ kind: 'Component' })).toBe(
       'component',

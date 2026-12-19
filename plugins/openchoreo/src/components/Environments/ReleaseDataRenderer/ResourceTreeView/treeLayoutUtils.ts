@@ -10,6 +10,7 @@ import type {
   TreeEdge,
   EdgeLine,
   TreeLayout,
+  TreeBindingKind,
 } from './treeTypes';
 
 export const NODE_WIDTH = 320;
@@ -50,6 +51,7 @@ function aggregateHealth(nodes: ResourceTreeNode[]): HealthStatus {
 export function buildTreeNodes(
   resourceTreeData: ResourceTreeData,
   releaseBindingData?: Record<string, unknown> | null,
+  rootKind: TreeBindingKind = 'ReleaseBinding',
 ): TreeNode[] {
   const nodes: TreeNode[] = [];
 
@@ -92,11 +94,11 @@ export function buildTreeNodes(
     ((releaseBindingData?.metadata as Record<string, unknown>)
       ?.name as string) ??
     undefined;
-  const rootName = bindingName ?? 'ReleaseBinding';
+  const rootName = bindingName ?? rootKind;
 
   nodes.push({
     id: ROOT_NODE_ID,
-    kind: 'ReleaseBinding',
+    kind: rootKind,
     name: rootName,
     isRoot: true,
     healthStatus: rootHealth,
@@ -113,7 +115,7 @@ export function buildTreeNodes(
       // Real GVK of the RenderedRelease CR. The target plane has its own field:
       // it is not a version, and the detail panel renders group/version as the GVK.
       kind: 'RenderedRelease',
-      group: 'openchoreo.dev',
+      group: 'openriti.dev',
       version: 'v1alpha1',
       name: release.name,
       targetPlane: release.targetPlane,

@@ -113,7 +113,7 @@ describe('translateNewEndpointToEntities', () => {
         metadata: {
           name: 'orders-api',
           namespace: 'acme',
-          annotations: { 'openchoreo.dev/display-name': 'Orders API' },
+          annotations: { 'openriti.dev/display-name': 'Orders API' },
         },
         spec: {
           owner: { projectName: 'store' },
@@ -149,6 +149,9 @@ describe('translateNewEndpointToEntities', () => {
     expect(
       endpoint.metadata.annotations?.['openchoreo.io/endpoint-owner-component'],
     ).toBeUndefined();
+    expect(endpoint.metadata.labels?.['openchoreo.io/endpoint-scope']).toBe(
+      'project',
+    );
   });
 
   it('records the owning component', () => {
@@ -177,6 +180,63 @@ describe('translateNewEndpointToEntities', () => {
     expect(
       endpoint.metadata.annotations?.['openchoreo.io/endpoint-owner-component'],
     ).toBe('orders');
+    expect(endpoint.metadata.labels?.['openchoreo.io/endpoint-scope']).toBe(
+      'component',
+    );
+    expect(
+      endpoint.metadata.annotations?.[
+        'openchoreo.io/endpoint-owner-release-line'
+      ],
+    ).toBeUndefined();
+  });
+
+  it("records the owning release line and each backend's line", () => {
+    const [endpoint] = translateNewEndpointToEntities(
+      {
+        metadata: { name: 'orders-canary', namespace: 'acme' },
+        spec: {
+          owner: {
+            projectName: 'store',
+            componentName: 'orders',
+            releaseLineName: 'next',
+          },
+          type: { name: 'http-route' },
+          visibility: ['external'],
+          backendRefs: [
+            {
+              name: 'next',
+              component: {
+                name: 'orders',
+                endpoint: 'http',
+                releaseLine: 'next',
+              },
+              weight: 1,
+            },
+          ],
+        },
+      } as any,
+      'acme',
+      {
+        providerName: 'openchoreo-provider',
+        defaultOwner: 'group:default/openchoreo',
+      } as any,
+    );
+
+    expect(
+      endpoint.metadata.annotations?.[
+        'openchoreo.io/endpoint-owner-release-line'
+      ],
+    ).toBe('next');
+    expect(endpoint.spec?.backends).toEqual([
+      {
+        name: 'next',
+        kind: 'Component',
+        component: 'orders',
+        endpoint: 'http',
+        releaseLine: 'next',
+        weight: 1,
+      },
+    ]);
   });
 });
 
@@ -197,13 +257,13 @@ describe('endpoint type translation', () => {
     });
   });
 
-  it('places cluster types in the openchoreo-cluster namespace', () => {
+  it('places cluster types in the openriti-cluster namespace', () => {
     const entity = translateClusterEndpointTypeToEntity(
       { name: 'http-route' },
       { locationKey: 'openchoreo-provider' },
     );
     expect(entity.kind).toBe('ClusterEndpointType');
-    expect(entity.metadata.namespace).toBe('openchoreo-cluster');
+    expect(entity.metadata.namespace).toBe('openriti-cluster');
     expect(entity.spec).toEqual({});
   });
 });

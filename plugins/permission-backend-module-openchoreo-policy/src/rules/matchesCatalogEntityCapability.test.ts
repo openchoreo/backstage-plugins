@@ -684,7 +684,7 @@ describe('matchesCatalogEntityCapability with compact params', () => {
     expect(matchesCatalogEntityCapability.apply(otherProject, params)).toBe(
       false,
     );
-    // A managed kind with no capability entry stays denied for OpenChoreo
+    // A managed kind with no capability entry stays denied for OpenRiti
     // entities, and unmanaged kinds stay allowed.
     expect(
       matchesCatalogEntityCapability.apply(

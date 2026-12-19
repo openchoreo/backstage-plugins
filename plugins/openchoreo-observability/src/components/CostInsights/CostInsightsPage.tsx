@@ -448,7 +448,7 @@ const CostAnalysisTab = () => {
             kind: 'System',
             metadata: {
               name: project.name,
-              // OpenChoreo catalog entities live in the default catalog namespace.
+              // OpenRiti catalog entities live in the default catalog namespace.
               namespace: 'default',
               annotations: {
                 [CHOREO_ANNOTATIONS.NAMESPACE]: project.namespace,

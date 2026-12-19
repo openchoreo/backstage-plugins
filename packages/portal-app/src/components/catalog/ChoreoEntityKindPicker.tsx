@@ -126,7 +126,7 @@ function useEntityKindFilter(opts: { initialFilter: string }): {
 }
 
 /**
- * Custom EntityKindPicker that displays OpenChoreo names for entity kinds
+ * Custom EntityKindPicker that displays OpenRiti names for entity kinds
  * Maps: Domain -> Namespace, System -> Project
  */
 export interface ChoreoEntityKindPickerProps {

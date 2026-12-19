@@ -160,7 +160,7 @@ export const PlatformLogsFilterRow: FC<PlatformLogsFilterRowProps> = ({
               variant="outlined"
               id="platform-logs-labels"
               label="Labels"
-              placeholder="openchoreo.dev/plane=controlplane"
+              placeholder="openriti.dev/plane=controlplane"
               error={Boolean(labelsError)}
               helperText={
                 labelsError ??

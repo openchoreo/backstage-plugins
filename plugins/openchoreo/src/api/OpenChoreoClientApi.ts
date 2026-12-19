@@ -14,6 +14,10 @@ import type {
   ReleaseLineOverrides,
   ReleaseLineResource,
   ResolvedEndpointBackend,
+  AllowedEndpointTypeEntry,
+  ComponentEndpointInput,
+  ComponentEndpointSummary,
+  EndpointTypeKind,
 } from '@openchoreo/backstage-plugin-common';
 import type { Environment } from '../components/RuntimeLogs/types';
 import type { BindingKind } from '../components/Environments/utils/revisionUtils';
@@ -600,7 +604,7 @@ export interface ComponentSummary {
   displayName?: string;
 }
 
-/** Deployed OpenChoreo platform version info (from the API server's /version) */
+/** Deployed OpenRiti platform version info (from the API server's /version) */
 export interface PlatformVersion {
   name: string;
   version: string;
@@ -701,11 +705,11 @@ export interface PodLogsResponse {
 }
 
 // ============================================
-// OpenChoreo Client API Interface
+// OpenRiti Client API Interface
 // ============================================
 
 /**
- * OpenChoreo Client API - provides all OpenChoreo backend operations.
+ * OpenRiti Client API - provides all OpenRiti backend operations.
  *
  * Usage:
  * ```typescript
@@ -734,7 +738,7 @@ export interface OpenChoreoClientApi {
     releaseLine?: string,
   ): Promise<any>;
 
-  /** Trigger a rolling restart of the binding's workloads via the openchoreo.dev/restartedAt annotation */
+  /** Trigger a rolling restart of the binding's workloads via the openriti.dev/restartedAt annotation */
   rolloutRestartReleaseBinding(
     entity: Entity,
     bindingName: string,
@@ -877,13 +881,20 @@ export interface OpenChoreoClientApi {
   ): Promise<{ success: boolean; data?: Record<string, unknown> }>;
 
   /**
-   * Add a backend to an Endpoint entity's Endpoint. When the backend is on
-   * another component than the one owning the Endpoint, the API moves the
-   * Endpoint to its project. Each change cuts a new EndpointRelease.
+   * Add a backend to an Endpoint entity's Endpoint, on a component's main line
+   * or, with `releaseLine`, on one of its release lines. The API widens the
+   * Endpoint's ownership to cover the backend: from a release line to its
+   * component, or from a component to its project. Each change cuts a new
+   * EndpointRelease.
    */
   addEndpointBackend(
     entity: Entity,
-    backend: { component: string; workloadEndpoint: string; weight?: number },
+    backend: {
+      component: string;
+      workloadEndpoint: string;
+      releaseLine?: string;
+      weight?: number;
+    },
   ): Promise<{ name: string; backendName: string }>;
 
   /** Set the weight of one of an Endpoint entity's backends. */
@@ -895,6 +906,85 @@ export interface OpenChoreoClientApi {
 
   /** Remove one of an Endpoint entity's backends; the last can't be removed. */
   removeEndpointBackend(entity: Entity, backendName: string): Promise<void>;
+
+  /**
+   * Fetch the parameters schema of a (Cluster)EndpointType by name, for the
+   * parameters of an Endpoint the configure page is about to create.
+   */
+  fetchEndpointTypeParametersSchema(
+    kind: 'EndpointType' | 'ClusterEndpointType',
+    name: string,
+    namespaceName?: string,
+  ): Promise<{ success: boolean; data?: Record<string, unknown> }>;
+
+  /**
+   * Fetch the Endpoints a component owns for its own workload endpoints, on
+   * its main line or on the given release line, with its ComponentType's
+   * endpoint policy: the allowedEndpoints, and whether the type stays on
+   * legacy endpoints (`openriti.dev/legacy-endpoints: "true"`).
+   */
+  fetchComponentEndpoints(
+    entity: Entity,
+    releaseLine?: string,
+  ): Promise<{
+    endpoints: ComponentEndpointSummary[];
+    allowedEndpoints: AllowedEndpointTypeEntry[];
+    /** Whether the ComponentType stays on legacy endpoints. */
+    legacyEndpoints: boolean;
+  }>;
+
+  /**
+   * Fetch drafts of a release line's Endpoints: copies of the component's
+   * main-line Endpoints for the line, less those the line already has.
+   * Nothing is created; the line's configure page creates the drafts kept.
+   */
+  fetchReleaseLineEndpointDrafts(
+    entity: Entity,
+    releaseLine: string,
+  ): Promise<ComponentEndpointInput[]>;
+
+  /**
+   * Create an Endpoint for one of a component's workload endpoints, on its
+   * main line or on the given release line.
+   */
+  createComponentEndpoint(
+    entity: Entity,
+    endpoint: {
+      workloadEndpoint: string;
+      typeKind: EndpointTypeKind;
+      typeName: string;
+      visibility: string[];
+      parameters?: Record<string, unknown>;
+      autoDeploy: boolean;
+    },
+    releaseLine?: string,
+  ): Promise<{ name: string }>;
+
+  /**
+   * Update the visibility and parameters of one of a component's Endpoints,
+   * and the workload endpoint it routes to when that was renamed. The
+   * Endpoint must belong to the given line (main when omitted).
+   */
+  updateComponentEndpoint(
+    entity: Entity,
+    endpointName: string,
+    update: {
+      visibility: string[];
+      parameters?: Record<string, unknown>;
+      workloadEndpoint?: string;
+    },
+    releaseLine?: string,
+  ): Promise<ComponentEndpointSummary>;
+
+  /**
+   * Delete one of a component's Endpoints. The Endpoint must belong to the
+   * given line (main when omitted).
+   */
+  deleteComponentEndpoint(
+    entity: Entity,
+    endpointName: string,
+    releaseLine?: string,
+  ): Promise<void>;
 
   /**
    * Fetch per-environment deploy info for a Project entity. Returns one entry
@@ -1093,7 +1183,12 @@ export interface OpenChoreoClientApi {
     limit: number | null,
   ): Promise<BindingRevisionHistoryLimit>;
 
-  /** Create or update a release binding for deploy/promote actions */
+  /**
+   * Deploys or promotes a component's release to an environment, creating or
+   * updating its binding there. The Endpoints the component's line owns
+   * follow it: from `sourceEnvironment` on a promotion. The result carries
+   * how they followed under `endpoints` (an EndpointFollowResult).
+   */
   updateReleaseBinding(
     entity: Entity,
     environment: string,
@@ -1102,6 +1197,7 @@ export interface OpenChoreoClientApi {
     traitEnvironmentConfigs?: unknown,
     workloadOverrides?: any,
     releaseLine?: string,
+    sourceEnvironment?: string,
   ): Promise<any>;
 
   /** Patch release binding overrides */
@@ -1125,6 +1221,24 @@ export interface OpenChoreoClientApi {
   fetchResourceEvents(
     namespaceName: string,
     releaseBindingName: string,
+    resourceParams: {
+      group: string;
+      version: string;
+      kind: string;
+      name: string;
+    },
+  ): Promise<ResourceEventsResponse>;
+
+  /** Fetch the live resource tree of an endpoint release binding */
+  fetchEndpointResourceTree(
+    namespaceName: string,
+    endpointReleaseBindingName: string,
+  ): Promise<any>;
+
+  /** Fetch Kubernetes events for a resource in an endpoint release binding's tree */
+  fetchEndpointResourceEvents(
+    namespaceName: string,
+    endpointReleaseBindingName: string,
     resourceParams: {
       group: string;
       version: string;
@@ -1265,7 +1379,7 @@ export interface OpenChoreoClientApi {
     entity: Entity,
     releaseLineName: string,
     overrides?: ReleaseLineOverrides,
-    /** Stored as the `openchoreo.dev/description` annotation, as for components */
+    /** Stored as the `openriti.dev/description` annotation, as for components */
     description?: string,
   ): Promise<ReleaseLineResource>;
 
@@ -1360,7 +1474,7 @@ export interface OpenChoreoClientApi {
 
   // === Platform Operations ===
 
-  /** Fetch the deployed OpenChoreo platform version */
+  /** Fetch the deployed OpenRiti platform version */
   getPlatformVersion(): Promise<PlatformVersion>;
 
   // === Hierarchy Data Operations ===
@@ -1606,7 +1720,7 @@ export interface OpenChoreoClientApi {
 // ============================================
 
 /**
- * ApiRef for the OpenChoreo client.
+ * ApiRef for the OpenRiti client.
  *
  * Usage:
  * ```typescript

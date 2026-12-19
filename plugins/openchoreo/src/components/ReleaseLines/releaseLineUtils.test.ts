@@ -58,7 +58,7 @@ describe('pickOverridableProperties', () => {
 });
 
 const current = {
-  apiVersion: 'openchoreo.dev/v1alpha1',
+  apiVersion: 'openriti.dev/v1alpha1',
   kind: 'ReleaseLine',
   metadata: {
     name: 'next',
@@ -77,7 +77,7 @@ const current = {
 describe('toEditableReleaseLine', () => {
   it('leaves out server-managed metadata and the status', () => {
     expect(toEditableReleaseLine(current)).toEqual({
-      apiVersion: 'openchoreo.dev/v1alpha1',
+      apiVersion: 'openriti.dev/v1alpha1',
       kind: 'ReleaseLine',
       metadata: { name: 'next', namespace: 'default' },
       spec: current.spec,
@@ -97,7 +97,7 @@ describe('parseReleaseLineYaml', () => {
         edited({
           metadata: {
             name: 'next',
-            annotations: { 'openchoreo.dev/description': 'Next branch' },
+            annotations: { 'openriti.dev/description': 'Next branch' },
           },
           spec: {
             owner: { projectName: 'default', componentName: 'hello' },
@@ -108,12 +108,12 @@ describe('parseReleaseLineYaml', () => {
         current,
       ),
     ).toEqual({
-      apiVersion: 'openchoreo.dev/v1alpha1',
+      apiVersion: 'openriti.dev/v1alpha1',
       kind: 'ReleaseLine',
       metadata: {
         name: 'next',
         namespace: 'default',
-        annotations: { 'openchoreo.dev/description': 'Next branch' },
+        annotations: { 'openriti.dev/description': 'Next branch' },
       },
       spec: {
         owner: { projectName: 'default', componentName: 'hello' },

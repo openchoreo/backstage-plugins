@@ -34,7 +34,7 @@ const renderSelect = (props: Partial<FacetSelectProps> = {}) => {
   render(
     <Harness
       label="Namespaces"
-      options={['cert-manager', 'openchoreo-control-plane']}
+      options={['cert-manager', 'openriti-control-plane']}
       selected={[]}
       onChange={onChange}
       onOpenChange={onOpenChange}
@@ -57,7 +57,7 @@ describe('FacetSelect', () => {
     await userEvent.click(screen.getByLabelText('Namespaces'));
 
     expect(
-      screen.getByRole('option', { name: 'openchoreo-control-plane' }),
+      screen.getByRole('option', { name: 'openriti-control-plane' }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('option', { name: 'cert-manager' }),
@@ -136,7 +136,7 @@ describe('FacetSelect', () => {
         <div>
           <Harness
             label="Namespaces"
-            options={['cert-manager', 'openchoreo-control-plane']}
+            options={['cert-manager', 'openriti-control-plane']}
             selected={[]}
             onChange={onChange}
           />
@@ -215,8 +215,8 @@ describe('FacetSelect', () => {
 describe('FacetSelect values from the observer', () => {
   it('shows how many records carry each value', async () => {
     renderSelect({
-      options: ['openchoreo-control-plane', 'cert-manager'],
-      counts: { 'openchoreo-control-plane': 412, 'cert-manager': 1088 },
+      options: ['openriti-control-plane', 'cert-manager'],
+      counts: { 'openriti-control-plane': 412, 'cert-manager': 1088 },
     });
 
     await userEvent.click(screen.getByLabelText('Namespaces'));
@@ -230,8 +230,8 @@ describe('FacetSelect values from the observer', () => {
   // be a lie, so nothing is shown at all.
   it('shows no count for a value that has none', async () => {
     renderSelect({
-      options: ['openchoreo-control-plane', 'cert-manager'],
-      counts: { 'openchoreo-control-plane': 412 },
+      options: ['openriti-control-plane', 'cert-manager'],
+      counts: { 'openriti-control-plane': 412 },
     });
 
     await userEvent.click(screen.getByLabelText('Namespaces'));

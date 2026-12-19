@@ -11,9 +11,9 @@ import { openChoreoCiClientApiRef } from './api/OpenChoreoCiClientApi';
 import { OpenChoreoCiClient } from './api/OpenChoreoCiClient';
 
 /**
- * OpenChoreo CI Plugin
+ * OpenRiti CI Plugin
  *
- * This plugin provides CI/Workflow functionality for OpenChoreo components.
+ * This plugin provides CI/Workflow functionality for OpenRiti components.
  * It includes workflow runs listing, build triggering, and configuration management.
  */
 export const openchoreoCiPlugin = createPlugin({

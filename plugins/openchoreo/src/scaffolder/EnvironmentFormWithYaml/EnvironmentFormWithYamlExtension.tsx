@@ -62,14 +62,14 @@ const DEFAULT_ENVIRONMENT_TEMPLATE: {
     isProduction: boolean;
   };
 } = {
-  apiVersion: 'openchoreo.dev/v1alpha1',
+  apiVersion: 'openriti.dev/v1alpha1',
   kind: 'Environment',
   metadata: {
     name: '',
     namespace: '',
     annotations: {
-      'openchoreo.dev/display-name': '',
-      'openchoreo.dev/description': '',
+      'openriti.dev/display-name': '',
+      'openriti.dev/description': '',
     },
   },
   spec: {
@@ -88,10 +88,8 @@ function formToYaml(data: EnvironmentFormData): string {
   const template = structuredClone(DEFAULT_ENVIRONMENT_TEMPLATE);
   template.metadata.name = data.environment_name;
   template.metadata.namespace = extractName(data.namespace_name);
-  template.metadata.annotations['openchoreo.dev/display-name'] =
-    data.displayName;
-  template.metadata.annotations['openchoreo.dev/description'] =
-    data.description;
+  template.metadata.annotations['openriti.dev/display-name'] = data.displayName;
+  template.metadata.annotations['openriti.dev/description'] = data.description;
   if (data.dataPlaneRef) {
     const isCluster = data.dataPlaneRef.startsWith('clusterdataplane:');
     template.spec.dataPlaneRef = {
@@ -143,9 +141,9 @@ function yamlToForm(
     environment_name: parsed.metadata?.name || '',
     namespace_name: matchedNamespace?.entityRef || '',
     displayName:
-      parsed.metadata?.annotations?.['openchoreo.dev/display-name'] || '',
+      parsed.metadata?.annotations?.['openriti.dev/display-name'] || '',
     description:
-      parsed.metadata?.annotations?.['openchoreo.dev/description'] || '',
+      parsed.metadata?.annotations?.['openriti.dev/description'] || '',
     dataPlaneRef: matchedDataplane?.entityRef || '',
     isProduction: parsed.spec?.isProduction ?? false,
   };
@@ -235,7 +233,7 @@ export const EnvironmentFormWithYamlExtension = ({
         const clusterList = clusterScoped.items.map(entity => ({
           name: entity.metadata.name,
           entityRef: `clusterdataplane:${
-            entity.metadata.namespace || 'openchoreo-cluster'
+            entity.metadata.namespace || 'openriti-cluster'
           }/${entity.metadata.name}`,
           kind: 'ClusterDataPlane' as const,
         }));
@@ -566,7 +564,7 @@ export const EnvironmentFormWithYamlExtension = ({
               configuration options, see the{' '}
               <a
                 className={classes.helpLink}
-                href="https://openchoreo.dev/docs/reference/api/platform/environment/"
+                href="https://openriti.dev/docs/reference/api/platform/environment/"
                 target="_blank"
                 rel="noopener noreferrer"
               >

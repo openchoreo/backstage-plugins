@@ -56,12 +56,12 @@ describe('useUrlFiltersForPlatformLogs', () => {
 
     it('reads comma-separated filter lists', () => {
       const { result } = renderFilters(
-        '/?cluster=c1,c2&ns=openchoreo-control-plane&pod=pod-a,pod-b&container=manager',
+        '/?cluster=c1,c2&ns=openriti-control-plane&pod=pod-a,pod-b&container=manager',
       );
 
       expect(result.current.filters.clusterInstances).toEqual(['c1', 'c2']);
       expect(result.current.filters.namespaces).toEqual([
-        'openchoreo-control-plane',
+        'openriti-control-plane',
       ]);
       expect(result.current.filters.podNames).toEqual(['pod-a', 'pod-b']);
       expect(result.current.filters.containerNames).toEqual(['manager']);

@@ -7,7 +7,7 @@ import { openChoreoTokenServiceRef } from '@openchoreo/openchoreo-auth';
 import { GenericWorkflowService } from './services/GenericWorkflowService';
 
 /**
- * OpenChoreo Generic Workflows Backend Plugin
+ * OpenRiti Generic Workflows Backend Plugin
  *
  * This plugin provides backend APIs for org-level generic workflows:
  * - Listing workflow templates
@@ -30,7 +30,7 @@ export const openchoreoWorkflowsBackendPlugin = createBackendPlugin({
         tokenService: openChoreoTokenServiceRef,
       },
       async init({ httpRouter, logger, config, tokenService }) {
-        const openchoreoConfig = config.getOptionalConfig('openchoreo');
+        const openchoreoConfig = config.getOptionalConfig('openriti');
 
         if (!openchoreoConfig) {
           logger.info(
@@ -44,7 +44,7 @@ export const openchoreoWorkflowsBackendPlugin = createBackendPlugin({
         // Check if auth feature is enabled (defaults to true)
         // When auth is enabled, mutating operations require a valid user token
         const authEnabled =
-          config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+          config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
         logger.info('Initializing OpenChoreo Workflows backend plugin');
 

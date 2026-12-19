@@ -5,7 +5,7 @@ import { PageLoader } from '@openchoreo/backstage-design-system';
 // feature discovery, which installs every dependency of this package that
 // default-exports a frontend feature from its root or `./alpha` entry point.
 // `@openchoreo/backstage-portal-app` is one of them: it carries the whole
-// OpenChoreo portal.
+// OpenRiti portal.
 //
 // Adding a plugin to your portal is therefore `yarn add` plus nothing. For
 // anything discovery cannot reach (a plugin with only named exports, or a

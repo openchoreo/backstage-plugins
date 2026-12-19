@@ -1,3 +1,7 @@
+import type {
+  CacheService,
+  LoggerService,
+} from '@backstage/backend-plugin-api';
 import { CatalogClient } from '@backstage/catalog-client';
 import { stringifyEntityRef, type Entity } from '@backstage/catalog-model';
 import { ScmIntegrations } from '@backstage/integration';
@@ -23,20 +27,63 @@ export interface CollectionCursor {
   set(entityRef: string | undefined): Promise<void>;
 }
 
+/**
+ * Keeps where a rate-limited run stopped in the plugin's cache under `key`,
+ * one per retriever. A cache that can't be reached never fails the run: a
+ * failed read starts the run from the first entity, while a failed write or
+ * delete can leave the previous position, so the next run may start from
+ * there again.
+ */
+export function cacheCursor(
+  cache: CacheService,
+  logger: LoggerService,
+  key: string,
+): CollectionCursor {
+  return {
+    async get() {
+      try {
+        return await cache.get<string>(key);
+      } catch (error) {
+        logger.warn(
+          `Couldn't read where the last run stopped, starting from the first entity: ${
+            (error as Error).message
+          }`,
+        );
+        return undefined;
+      }
+    },
+    async set(entityRef) {
+      try {
+        if (entityRef) {
+          await cache.set(key, entityRef, { ttl: { days: 30 } });
+        } else {
+          await cache.delete(key);
+        }
+      } catch (error) {
+        logger.warn(
+          `Couldn't record where this run stopped: ${(error as Error).message}`,
+        );
+      }
+    },
+  };
+}
+
 function compareRefs(a: string, b: string): number {
   if (a === b) return 0;
   return a < b ? -1 : 1;
 }
 
-/** Every fact in `schema` as null, with `resolvedFact` false. */
-export function unresolvedFacts(
-  schema: Record<string, unknown>,
-  resolvedFact: string,
-): TechInsightFact['facts'] {
-  return {
-    ...Object.fromEntries(Object.keys(schema).map(name => [name, null])),
-    [resolvedFact]: false,
-  };
+/**
+ * Whether `integrations.github` has a non-empty token or a GitHub App for
+ * `host`. Backstage adds a github.com entry without credentials when none is
+ * configured.
+ */
+function hasGithubCredentials(
+  integrations: ScmIntegrations,
+  host: string,
+): boolean {
+  const config = integrations.github.byHost(host)?.config;
+  return Boolean(config?.token) || (config?.apps?.length ?? 0) > 0;
 }
 
 export interface GithubFactCollectorInput {
@@ -50,6 +97,10 @@ export interface GithubFactCollectorInput {
  * Runs `collect` for every catalog entity matching the retriever's filter
  * that resolves to a GitHub repository. An entity that names no GitHub
  * repository gets `unresolvedFacts` when given, and is left out otherwise.
+ *
+ * With `requiresCredentials`, an entity whose repository host has no token or
+ * GitHub App gets no facts and costs no request, and the run warns once per
+ * such host that `requiresCredentials.facts` are left out.
  *
  * Failures are contained per entity: tech-insights stores nothing for a run
  * whose handler throws, so one unreachable repository must not discard the
@@ -69,9 +120,11 @@ export async function collectGithubFacts(
   {
     unresolvedFacts: unresolved,
     cursor,
+    requiresCredentials,
   }: {
     unresolvedFacts?: TechInsightFact['facts'];
     cursor?: CollectionCursor;
+    requiresCredentials?: { facts: string };
   } = {},
 ): Promise<TechInsightFact[]> {
   const { config, discovery, auth, logger, entityFilter } = context;
@@ -102,6 +155,7 @@ export async function collectGithubFacts(
   const ordered = [...entities.slice(start), ...entities.slice(0, start)];
 
   const results: TechInsightFact[] = [];
+  const hostsWithoutCredentials = new Set<string>();
   let stoppedAt: string | undefined;
   for (const { entity, entityRef } of ordered) {
     try {
@@ -110,6 +164,19 @@ export async function collectGithubFacts(
         integrations,
         options.repoAnnotations,
       );
+      if (
+        repository &&
+        requiresCredentials &&
+        !hasGithubCredentials(integrations, repository.host)
+      ) {
+        if (!hostsWithoutCredentials.has(repository.host)) {
+          hostsWithoutCredentials.add(repository.host);
+          logger.warn(
+            `GitHub host ${repository.host} has no token or GitHub App under integrations.github, so ${requiresCredentials.facts} are left out for its repositories. Configure a token or a GitHub App for the host to collect them.`,
+          );
+        }
+        continue;
+      }
       const facts = repository
         ? await collect({ entity, repository, api, options })
         : unresolved;

@@ -1,5 +1,5 @@
 /**
- * The OpenChoreo Portal's frontend shell as composable building blocks.
+ * The OpenRiti Portal's frontend shell as composable building blocks.
  *
  * This package is the agreed landing place for app-shell pieces as they are
  * migrated to the new frontend system: sign-in, navigation/layout, custom

@@ -31,7 +31,10 @@ import {
 import type { ResourceEnvironment } from '../../api/OpenChoreoClientApi';
 import { useResourceMiniEnvironmentNodeStyles } from './styles';
 import { useResourceEnvironmentsContext } from './ResourceEnvironmentsContext';
-import { deriveResourceEnvBadgeStatus } from './badgeStatus';
+import {
+  deriveResourceEnvBadgeLabel,
+  deriveResourceEnvBadgeStatus,
+} from './badgeStatus';
 
 interface ResourceMiniEnvironmentNodeProps {
   env: ResourceEnvironment;
@@ -53,6 +56,7 @@ export const ResourceMiniEnvironmentNode = ({
     onPromote,
     onViewReleaseManifest,
     driftByEnv,
+    resourceDeleting,
   } = useResourceEnvironmentsContext();
   const drift = driftByEnv.get(env.name);
   const isBehindUpstream = drift?.isBehind ?? false;
@@ -66,7 +70,8 @@ export const ResourceMiniEnvironmentNode = ({
   // CEL on the cluster matches the expected lowercase RFC 1123 form.
   const envResourceName = env.resourceName ?? env.name;
   const updatePerm = useResourceReleaseBindingUpdatePermission(envResourceName);
-  const badgeStatus = deriveResourceEnvBadgeStatus(env);
+  const badgeStatus = deriveResourceEnvBadgeStatus(env, resourceDeleting);
+  const badgeLabel = deriveResourceEnvBadgeLabel(env, resourceDeleting);
   const relativeDeployed = env.lastDeployed
     ? formatRelativeTime(env.lastDeployed)
     : null;
@@ -248,7 +253,7 @@ export const ResourceMiniEnvironmentNode = ({
 
           <Box className={classes.metaRow}>
             <span className={classes.meta}>STATUS:</span>
-            <StatusBadge status={badgeStatus} />
+            <StatusBadge status={badgeStatus} label={badgeLabel} />
             {isBehindUpstream && (
               <Tooltip
                 title={

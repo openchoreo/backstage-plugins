@@ -1,7 +1,7 @@
 # @openchoreo/openchoreo-auth
 
 Token management for Backstage backends that call the
-[OpenChoreo](https://openchoreo.dev) control plane.
+[OpenRiti](https://openriti.dev) control plane.
 
 It provides:
 
@@ -10,10 +10,10 @@ It provides:
   user rather than as the portal.
 - **Service tokens** — an OAuth2 client-credentials provider for calls with no user
   in the loop, such as the catalog entity provider's background sync.
-- **A no-op implementation** for deployments running with OpenChoreo authentication
+- **A no-op implementation** for deployments running with OpenRiti authentication
   disabled.
 
-The OpenChoreo Backstage backend plugins depend on it; you install it as part of the
+The OpenRiti Backstage backend plugins depend on it; you install it as part of the
 **Core** backend set and register its root-router middleware once.
 
 ## Installation
@@ -28,7 +28,7 @@ import { createIdpTokenHeaderMiddleware } from '@openchoreo/openchoreo-auth';
 
 **Full setup instructions** — the middleware must be registered on the backend root
 router for user-scoped calls to work:
-[Installing into an existing Backstage app](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/).
+[Installing into an existing Backstage app](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/).
 
 ## License
 
