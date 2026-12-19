@@ -274,6 +274,7 @@ export function translateComponentToEntity(
    */
   dependsOn?: string[],
 ): Entity {
+  const workflow = component.componentWorkflow;
   const componentEntity: Entity = {
     apiVersion: 'backstage.io/v1alpha1',
     kind: 'Component',
@@ -319,6 +320,9 @@ export function translateComponentToEntity(
       lifecycle: component.status?.toLowerCase() || 'unknown', // Map status to lifecycle
       owner: config.defaultOwner,
       system: projectName, // Link to the parent system (project)
+      ...(workflow?.name?.trim() && {
+        workflow: { name: workflow.name },
+      }),
       ...(providesApis && providesApis.length > 0 && { providesApis }),
       ...(consumesApis && consumesApis.length > 0 && { consumesApis }),
       ...(dependsOn && dependsOn.length > 0 && { dependsOn }),
