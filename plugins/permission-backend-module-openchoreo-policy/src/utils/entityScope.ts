@@ -8,7 +8,7 @@ export interface EntityScope {
 }
 
 /**
- * Extracts the OpenChoreo capability scope (namespace/project/component) from
+ * Extracts the OpenRiti capability scope (namespace/project/component) from
  * a catalog entity's annotations. System entities use the PROJECT_ID
  * annotation, other kinds use PROJECT — matching the convention in the
  * matchesCapability rule.
@@ -40,7 +40,7 @@ export function scopeToCapabilityPath(
 }
 
 /**
- * Builds the OpenChoreo capability path for a catalog entity, e.g.
+ * Builds the OpenRiti capability path for a catalog entity, e.g.
  * `ns/acme/project/payments/component/api`. Returns `undefined` when the
  * entity is missing the namespace annotation (no capability check possible).
  */

@@ -26,7 +26,7 @@ import type { AuthService } from '@backstage/backend-plugin-api';
 /**
  * Namespace used for cluster-scoped resources such as ClusterWorkflows.
  */
-const CLUSTER_WORKFLOW_NAMESPACE = 'openchoreo-cluster';
+const CLUSTER_WORKFLOW_NAMESPACE = 'openriti-cluster';
 
 /**
  * Maps CI platform identifier to the corresponding annotation key
@@ -60,7 +60,7 @@ export const createComponentAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:component:create',
-    description: 'Create OpenChoreo Component',
+    description: 'Create OpenRiti Component',
     // Note on .passthrough(): the legacy v2 input schema wrapped the
     // whole object in zImpl.object({...}).passthrough(), allowing CTD
     // params, workflow params, traits, etc. to pass through. The v4
@@ -157,7 +157,7 @@ export const createComponentAction = (
           z
             .record(z.unknown(), {
               description:
-                'Workload details (CTD parameters, endpoints, env vars, file mounts, traits) collected by WorkloadDetailsField',
+                'Workload details (CTD parameters, env vars, file mounts, traits) collected by WorkloadDetailsField',
             })
             .optional(),
         repo_url: z =>
@@ -327,8 +327,8 @@ export const createComponentAction = (
           config: trait.config,
         }));
 
-        // Extract workload data from workloadDetails
-        const workloadEndpoints = workloadDetails?.endpoints;
+        // Extract workload data from workloadDetails. Endpoints are not
+        // collected at creation; they are defined on the configure page.
         const workloadEnvVars = workloadDetails?.envVars;
         const workloadFileMounts = workloadDetails?.fileMounts;
 
@@ -481,11 +481,11 @@ export const createComponentAction = (
         });
 
         // Create the API client using the auto-generated client
-        const baseUrl = config.getString('openchoreo.baseUrl');
+        const baseUrl = config.getString('openriti.baseUrl');
 
         // Check if authorization is enabled (defaults to true)
         const authzEnabled =
-          config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+          config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
         // Get user token from secrets (injected by form decorator) when authz is enabled
         const token = authzEnabled
@@ -530,19 +530,13 @@ export const createComponentAction = (
         //
         // The Workload CRD requires `image` (Required, MinLength=1) on Container,
         // so env vars and file mounts can only be included when there's an image.
-        // Endpoints live at the spec level and don't require a container.
         const containerImage = (ctx.input as any).containerImage;
-        const hasEndpoints =
-          workloadEndpoints && Object.keys(workloadEndpoints).length > 0;
         const hasEnvVars = workloadEnvVars && workloadEnvVars.length > 0;
         const hasFileMounts =
           workloadFileMounts && workloadFileMounts.length > 0;
-        const hasWorkloadData = hasEndpoints || hasEnvVars || hasFileMounts;
+        const hasWorkloadData = hasEnvVars || hasFileMounts;
 
         if ((isFromImage && containerImage) || hasWorkloadData) {
-          // Extract port from CTD parameters if available (legacy fallback)
-          const port = ctdParameters.port as number | undefined;
-
           // For non-image deployments, only pass env vars and file mounts if
           // there's also an image, since the CRD requires image on Container.
           const effectiveContainerImage = isFromImage
@@ -553,8 +547,6 @@ export const createComponentAction = (
             namespaceName: namespaceName,
             projectName: projectName,
             containerImage: effectiveContainerImage,
-            port: port,
-            endpoints: workloadEndpoints,
             envVars: effectiveContainerImage ? workloadEnvVars : undefined,
             fileMounts: effectiveContainerImage
               ? workloadFileMounts
@@ -635,7 +627,7 @@ export const createComponentAction = (
             `Inserting component '${ctx.input.componentName}' into catalog immediately...`,
           );
 
-          // Build the full component type in OpenChoreo format: {workloadType}/{componentType}
+          // Build the full component type in OpenRiti format: {workloadType}/{componentType}
           const workloadType =
             (ctx.input as any).component_type_workload_type || 'deployment';
           const fullComponentType = `${workloadType}/${ctx.input.componentType}`;
@@ -644,7 +636,7 @@ export const createComponentAction = (
             `Component type for catalog: ${fullComponentType} (workloadType: ${workloadType}, componentType: ${ctx.input.componentType})`,
           );
 
-          // Build ModelsComponent object matching OpenChoreo API response structure
+          // Build ModelsComponent object matching OpenRiti API response structure
           const component: ModelsComponent = {
             uid: `temp-${ctx.input.componentName}`, // Temporary UID
             name: ctx.input.componentName,
@@ -674,7 +666,7 @@ export const createComponentAction = (
 
           // Get configuration values
           const defaultOwner =
-            config.getOptionalString('openchoreo.defaultOwner') || 'guests';
+            config.getOptionalString('openriti.defaultOwner') || 'guests';
           const componentTypeUtils = ComponentTypeUtils.fromConfig(config);
 
           // Use the shared translation utility for consistency with scheduled sync
@@ -685,7 +677,7 @@ export const createComponentAction = (
             {
               defaultOwner,
               componentTypeUtils,
-              locationKey: 'provider:OpenChoreoEntityProvider',
+              locationKey: 'provider:OpenRitiEntityProvider',
             },
           );
 

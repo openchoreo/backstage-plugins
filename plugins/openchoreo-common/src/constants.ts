@@ -30,7 +30,7 @@ export const CHOREO_ANNOTATIONS = {
   ENDPOINT_TYPE: 'openchoreo.io/endpoint-type',
   ENDPOINT_PORT: 'openchoreo.io/endpoint-port',
   ENDPOINT_VISIBILITY: 'openchoreo.io/endpoint-visibility',
-  // Endpoint entity (the OpenChoreo Endpoint CR). ENDPOINT carries the CR
+  // Endpoint entity (the OpenRiti Endpoint CR). ENDPOINT carries the CR
   // name; ENDPOINT_TYPE above is taken by a workload endpoint's protocol type
   // on API entities, so the (Cluster)EndpointType reference uses its own keys.
   ENDPOINT_UID: 'openchoreo.io/endpoint-uid',
@@ -39,6 +39,9 @@ export const CHOREO_ANNOTATIONS = {
   // The component owning an Endpoint (its spec.owner.componentName); absent
   // when the project owns it.
   ENDPOINT_OWNER_COMPONENT: 'openchoreo.io/endpoint-owner-component',
+  // The release line of that component owning the Endpoint (its
+  // spec.owner.releaseLineName); absent when the component or project owns it.
+  ENDPOINT_OWNER_RELEASE_LINE: 'openchoreo.io/endpoint-owner-release-line',
   // Component Type Definition (CTD) annotations
   CTD_NAME: 'openchoreo.io/ctd-name',
   CTD_DISPLAY_NAME: 'openchoreo.io/ctd-display-name',
@@ -89,20 +92,35 @@ export const CHOREO_ANNOTATIONS = {
   WORKFLOW_PLANE_REF: 'openchoreo.io/workflow-plane-ref',
   WORKFLOW_PLANE_REF_KIND: 'openchoreo.io/workflow-plane-ref-kind',
   // Workflow parameters schema
-  WORKFLOW_PARAMETERS: 'openchoreo.dev/component-workflow-parameters',
-  // Backstage ownership annotation (read from OpenChoreo CR annotations during catalog sync)
+  WORKFLOW_PARAMETERS: 'openriti.dev/component-workflow-parameters',
+  // Backstage ownership annotation (read from OpenRiti CR annotations during catalog sync)
   BACKSTAGE_OWNER: 'backstage.io/owner',
 } as const;
 
 export const CHOREO_LABELS = {
   MANAGED: 'openchoreo.io/managed',
-  SYSTEM: 'openchoreo.io/system',
-  WORKFLOW_PROJECT: 'openchoreo.dev/project',
-  WORKFLOW_COMPONENT: 'openchoreo.dev/component',
-  WORKFLOW_RELEASE_LINE: 'openchoreo.dev/release-line',
-  WORKFLOW_TYPE: 'openchoreo.dev/workflow-type',
+  SYSTEM: 'openriti.io/system',
+  WORKFLOW_PROJECT: 'openriti.dev/project',
+  WORKFLOW_COMPONENT: 'openriti.dev/component',
+  WORKFLOW_RELEASE_LINE: 'openriti.dev/release-line',
+  WORKFLOW_TYPE: 'openriti.dev/workflow-type',
   // Marks a SecretReference's category (e.g. git credentials).
-  SECRET_TYPE: 'openchoreo.dev/secret-type',
+  SECRET_TYPE: 'openriti.dev/secret-type',
+  // Set on catalog Endpoint entities: whether a component owns the Endpoint
+  // or its project does. See {@link ENDPOINT_SCOPE}.
+  ENDPOINT_SCOPE: 'openchoreo.io/endpoint-scope',
+} as const;
+
+/**
+ * Values of the {@link CHOREO_LABELS.ENDPOINT_SCOPE} label. A component-scoped
+ * Endpoint is owned by a component (`spec.owner.componentName`), shows on its
+ * configure page and is deleted with it; a project-scoped one is managed from
+ * the project. The label is always set, because the catalog can't filter on a
+ * missing field.
+ */
+export const ENDPOINT_SCOPE = {
+  COMPONENT: 'component',
+  PROJECT: 'project',
 } as const;
 
 /**
@@ -120,7 +138,7 @@ export const GIT_SECRET_TYPE_VALUE = 'git-credentials';
 export const GENERIC_SECRET_TYPE_VALUE = 'generic';
 
 /**
- * Custom relation types for OpenChoreo entities.
+ * Custom relation types for OpenRiti entities.
  * These extend the standard Backstage relations.
  */
 
@@ -235,18 +253,18 @@ export const RELATION_ROUTES_TO = 'routesTo';
 export const RELATION_ROUTED_BY = 'routedBy';
 
 /**
- * Header carrying the user's OpenChoreo IDP access token from the browser to
- * the Backstage backend, which forwards it to the OpenChoreo API.
+ * Header carrying the user's OpenRiti IDP access token from the browser to
+ * the Backstage backend, which forwards it to the OpenRiti API.
  *
  * The Backstage session token travels in `Authorization` and authenticates the
  * caller to the Backstage backend; this header is what authenticates the user
- * to OpenChoreo itself. Canonical definition for both sides of the wire.
+ * to OpenRiti itself. Canonical definition for both sides of the wire.
  */
 export const OPENCHOREO_TOKEN_HEADER = 'x-openchoreo-token';
 
 /**
- * Request-local signal asking the OpenChoreo fetch API to call an external
- * OpenChoreo service directly rather than via the Backstage backend: the IDP
+ * Request-local signal asking the OpenRiti fetch API to call an external
+ * OpenRiti service directly rather than via the Backstage backend: the IDP
  * token goes in `Authorization` and no Backstage token is sent. Stripped
  * before the request leaves the browser, so it never reaches the network.
  */

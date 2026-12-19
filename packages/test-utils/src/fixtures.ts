@@ -20,8 +20,8 @@ export function buildK8sObjectMeta(
     creationTimestamp: overrides.creationTimestamp ?? '2025-01-06T10:00:00Z',
     labels: overrides.labels ?? {},
     annotations: overrides.annotations ?? {
-      'openchoreo.dev/display-name': name,
-      'openchoreo.dev/description': `Test ${name}`,
+      'openriti.dev/display-name': name,
+      'openriti.dev/description': `Test ${name}`,
     },
   };
 }

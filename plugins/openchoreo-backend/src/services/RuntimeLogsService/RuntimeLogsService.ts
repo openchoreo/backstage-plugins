@@ -18,7 +18,7 @@ export class ObservabilityNotConfiguredError extends Error {
 
 /**
  * Service for fetching runtime logs for components.
- * This service handles fetching runtime logs from the OpenChoreo API.
+ * This service handles fetching runtime logs from the OpenRiti API.
  */
 export class RuntimeLogsInfoService implements RuntimeLogsService {
   private readonly logger: LoggerService;

@@ -29,6 +29,7 @@ import { useRuntimeLogsStyles } from './styles';
 import { LOG_LEVELS } from './types';
 import type { RenderLogRowAction } from './LogEntry';
 import { logRowActionRendererApiRef } from '../../api/LogRowActionRendererApi';
+import { entityKindNoun, entityResourceName } from '../../utils/entityResource';
 
 export interface ObservabilityRuntimeLogsPageProps {
   renderRowAction?: RenderLogRowAction;
@@ -78,6 +79,8 @@ const ObservabilityRuntimeLogsContent = ({
   // Get component name from entity annotations
   const componentName =
     entity.metadata.annotations?.[CHOREO_ANNOTATIONS.COMPONENT];
+  // Row actions, such as the assistant's, investigate component logs.
+  const rowAction = entityResourceName(entity) ? undefined : renderRowAction;
 
   // Track last updated time
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
@@ -209,7 +212,9 @@ const ObservabilityRuntimeLogsContent = ({
       >
         <Typography variant="body1">
           {isObservabilityDisabled
-            ? 'Observability is not enabled for this component in the current environment. Enable observability to view runtime logs.'
+            ? `Observability is not enabled for this ${entityKindNoun(
+                entity,
+              )} in the current environment. Enable observability to view runtime logs.`
             : error}
         </Typography>
         {!isObservabilityDisabled && (
@@ -291,7 +296,7 @@ const ObservabilityRuntimeLogsContent = ({
             }
             projectName={project}
             componentName={componentName}
-            renderRowAction={renderRowAction}
+            renderRowAction={rowAction}
           />
         </>
       )}

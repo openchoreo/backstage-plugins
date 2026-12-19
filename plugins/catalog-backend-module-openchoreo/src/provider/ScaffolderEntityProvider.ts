@@ -10,7 +10,7 @@ import { LoggerService } from '@backstage/backend-plugin-api';
  * This provider is used by the scaffolder to immediately add newly created
  * components to the catalog without waiting for the scheduled sync.
  *
- * IMPORTANT: This provider uses the same location key as OpenChoreoEntityProvider
+ * IMPORTANT: This provider uses the same location key as OpenRitiEntityProvider
  * to ensure that entities are managed in the same bucket. This allows the scheduled
  * full sync to naturally remove deleted components.
  */
@@ -21,7 +21,7 @@ export class ScaffolderEntityProvider implements EntityProvider {
 
   constructor(
     logger: LoggerService,
-    mainProviderName: string = 'OpenChoreoEntityProvider',
+    mainProviderName: string = 'OpenRitiEntityProvider',
   ) {
     this.logger = logger;
     this.mainProviderName = mainProviderName;
@@ -40,7 +40,7 @@ export class ScaffolderEntityProvider implements EntityProvider {
    * Immediately inserts an entity into the catalog using delta mutation.
    * This bypasses the scheduled sync and makes the entity visible immediately.
    *
-   * Uses the same location key as the main OpenChoreoEntityProvider to ensure
+   * Uses the same location key as the main OpenRitiEntityProvider to ensure
    * that the entity is managed in the same bucket. When the scheduled sync runs,
    * it will perform a full mutation that replaces all entities from the API,
    * which naturally removes any deleted components.
@@ -59,7 +59,7 @@ export class ScaffolderEntityProvider implements EntityProvider {
     );
 
     try {
-      // Use the same location key as OpenChoreoEntityProvider
+      // Use the same location key as OpenRitiEntityProvider
       // This ensures entities are in the same bucket and full sync will manage them
       const locationKey = `provider:${this.mainProviderName}`;
 
@@ -89,7 +89,7 @@ export class ScaffolderEntityProvider implements EntityProvider {
    * Immediately removes an entity from the catalog using delta mutation.
    *
    * Note: This is rarely needed since the scheduled full sync will automatically
-   * remove entities that no longer exist in the OpenChoreo API.
+   * remove entities that no longer exist in the OpenRiti API.
    *
    * @param entityRef - The entity reference to remove
    */
@@ -101,7 +101,7 @@ export class ScaffolderEntityProvider implements EntityProvider {
     this.logger.info(`Removing entity immediately: ${entityRef}`);
 
     try {
-      // Use the same location key as OpenChoreoEntityProvider
+      // Use the same location key as OpenRitiEntityProvider
       const locationKey = `provider:${this.mainProviderName}`;
 
       await this.connection.applyMutation({

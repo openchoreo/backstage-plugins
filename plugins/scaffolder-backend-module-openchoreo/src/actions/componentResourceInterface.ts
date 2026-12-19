@@ -1,6 +1,6 @@
 // Temporary interface for component resource builder until proper API resource is implemented
 /**
- * Component Resource models for OpenChoreo API /apply endpoint
+ * Component Resource models for OpenRiti API /apply endpoint
  * Represents the structure of a component resource similar to kubectl apply
  * @public
  */
@@ -75,8 +75,8 @@ export interface ComponentMetadata {
   namespace: string;
   /** Annotations for display name and description */
   annotations?: {
-    'openchoreo.dev/display-name'?: string;
-    'openchoreo.dev/description'?: string;
+    'openriti.dev/display-name'?: string;
+    'openriti.dev/description'?: string;
     [key: string]: string | undefined;
   };
 }

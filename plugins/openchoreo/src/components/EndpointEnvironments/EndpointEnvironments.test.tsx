@@ -218,6 +218,54 @@ describe('EndpointEnvironmentsList', () => {
     expect(mockBackendsSectionMounts).not.toHaveBeenCalled();
   });
 
+  it('keeps the environments and open pane when a quiet refetch fails', async () => {
+    const fetchEndpointEnvironmentInfo = jest
+      .fn()
+      .mockResolvedValueOnce(ENVS)
+      .mockRejectedValueOnce(new Error('bindings unavailable'));
+    const client = { fetchEndpointEnvironmentInfo };
+    const ui = (entity: Entity) => (
+      <MemoryRouter>
+        <TestApiProvider apis={[[openChoreoClientApiRef, client as any]]}>
+          <EntityProvider entity={entity}>
+            <EndpointEnvironmentsList />
+          </EntityProvider>
+        </TestApiProvider>
+      </MemoryRouter>
+    );
+    const { rerender } = render(ui(ENTITY));
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Select setup' }),
+    );
+    mockBackendsSectionMounts.mockClear();
+
+    rerender(ui({ ...ENTITY, spec: { ...ENTITY.spec } }));
+    await waitFor(() =>
+      expect(fetchEndpointEnvironmentInfo).toHaveBeenCalledTimes(2),
+    );
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(screen.queryByTestId('error-state')).not.toBeInTheDocument();
+    expect(
+      screen.getByTestId('endpoint-deploy-flow-canvas'),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('backends-section')).toBeInTheDocument();
+    expect(mockBackendsSectionMounts).not.toHaveBeenCalled();
+  });
+
+  it('shows an error when the first load fails', async () => {
+    renderList({
+      fetchEndpointEnvironmentInfo: jest
+        .fn()
+        .mockRejectedValue(new Error('bindings unavailable')),
+    });
+
+    expect(await screen.findByTestId('error-state')).toHaveTextContent(
+      'bindings unavailable',
+    );
+  });
+
   it('applies overlapping environment responses unless a newer one landed first', async () => {
     const pending: Array<(envs: typeof ENVS) => void> = [];
     const fetchEndpointEnvironmentInfo = jest

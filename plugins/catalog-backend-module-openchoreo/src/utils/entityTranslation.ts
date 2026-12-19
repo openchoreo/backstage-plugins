@@ -3,8 +3,10 @@ import type { JsonObject } from '@backstage/types';
 import {
   CHOREO_ANNOTATIONS,
   CHOREO_LABELS,
+  ENDPOINT_SCOPE,
   getRepositoryInfo,
   getRepositoryUrl,
+  mergeOverrides,
   ComponentTypeUtils,
   type ComponentResponse,
 } from '@openchoreo/backstage-plugin-common';
@@ -99,11 +101,11 @@ type AllowedTraitRef = { kind?: string; name: string };
 type AllowedWorkflowRef = { kind?: string; name: string };
 
 const COMPONENT_REPOSITORY_EXTENSIONS: Record<string, string> = {
-  'x-openchoreo-component-parameter-repository-url': 'repoUrl',
-  'x-openchoreo-component-parameter-repository-branch': 'branch',
-  'x-openchoreo-component-parameter-repository-commit': 'commit',
-  'x-openchoreo-component-parameter-repository-app-path': 'appPath',
-  'x-openchoreo-component-parameter-repository-secret-ref': 'secretRef',
+  'x-openriti-component-parameter-repository-url': 'repoUrl',
+  'x-openriti-component-parameter-repository-branch': 'branch',
+  'x-openriti-component-parameter-repository-commit': 'commit',
+  'x-openriti-component-parameter-repository-app-path': 'appPath',
+  'x-openriti-component-parameter-repository-secret-ref': 'secretRef',
 };
 
 function walkSchemaForExtensions(
@@ -127,8 +129,8 @@ function walkSchemaForExtensions(
 
 /**
  * Extracts workflow parameter path mappings from a workflow spec's schema extensions.
- * The new API uses x-openchoreo-component-parameter-repository-* extensions on schema
- * properties instead of the openchoreo.dev/component-workflow-parameters annotation.
+ * The new API uses x-openriti-component-parameter-repository-* extensions on schema
+ * properties instead of the openriti.dev/component-workflow-parameters annotation.
  *
  * Returns the annotation-compatible string format (e.g., "repoUrl: parameters.repository.url")
  * so existing consumers continue to work without changes.
@@ -225,11 +227,32 @@ export interface ComponentEntityTranslationConfig {
 }
 
 /**
- * Translates an OpenChoreo ModelsComponent to a Backstage Component entity.
- * This is a shared utility used by both the scheduled sync (OpenChoreoEntityProvider)
+ * The source location and branch annotations for the repository a
+ * component's workflow builds from, or none when it has no repository.
+ */
+function repositoryAnnotations(
+  component: ModelsComponent,
+): Record<string, string> {
+  const repoInfo = getRepositoryInfo(component);
+  const sourceUrl = getRepositoryUrl(component);
+  return {
+    // Backstage resolves paths relative to a folder location only
+    // when it ends with `/`.
+    ...(sourceUrl && {
+      'backstage.io/source-location': `url:${sourceUrl}/`,
+    }),
+    ...(repoInfo.branch && {
+      [CHOREO_ANNOTATIONS.BRANCH]: repoInfo.branch,
+    }),
+  };
+}
+
+/**
+ * Translates an OpenRiti ModelsComponent to a Backstage Component entity.
+ * This is a shared utility used by both the scheduled sync (OpenRitiEntityProvider)
  * and immediate insertion (scaffolder action) to ensure consistency.
  *
- * @param component - Component from OpenChoreo API
+ * @param component - Component from OpenRiti API
  * @param namespaceName - Namespace name
  * @param projectName - Project name
  * @param config - Translation configuration
@@ -285,20 +308,7 @@ export function translateComponentToEntity(
         ...(component.deletionTimestamp && {
           [CHOREO_ANNOTATIONS.DELETION_TIMESTAMP]: component.deletionTimestamp,
         }),
-        ...(() => {
-          const repoInfo = getRepositoryInfo(component);
-          const sourceUrl = getRepositoryUrl(component);
-          return {
-            // Backstage resolves paths relative to a folder location only
-            // when it ends with `/`.
-            ...(sourceUrl && {
-              'backstage.io/source-location': `url:${sourceUrl}/`,
-            }),
-            ...(repoInfo.branch && {
-              [CHOREO_ANNOTATIONS.BRANCH]: repoInfo.branch,
-            }),
-          };
-        })(),
+        ...repositoryAnnotations(component),
       },
       labels: {
         [CHOREO_LABELS.MANAGED]: 'true',
@@ -334,7 +344,7 @@ export interface ProjectEntityTranslationConfig
 }
 
 /**
- * Translates an OpenChoreo Project to a Backstage System entity.
+ * Translates an OpenRiti Project to a Backstage System entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateProjectToEntity(
@@ -414,7 +424,7 @@ export function translateProjectToEntity(
 }
 
 /**
- * Translates an OpenChoreo Environment to a Backstage Environment entity.
+ * Translates an OpenRiti Environment to a Backstage Environment entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateEnvironmentToEntity(
@@ -517,7 +527,7 @@ export function translateEnvironmentToEntity(
 }
 
 /**
- * Translates an OpenChoreo ObservabilityAlertsNotificationChannel to a
+ * Translates an OpenRiti ObservabilityAlertsNotificationChannel to a
  * Backstage ObservabilityAlertsNotificationChannel entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
@@ -573,7 +583,7 @@ export function translateNotificationChannelToEntity(
 }
 
 /**
- * Translates an OpenChoreo ComponentType to a Backstage ComponentType entity.
+ * Translates an OpenRiti ComponentType to a Backstage ComponentType entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateComponentTypeToEntity(
@@ -630,7 +640,7 @@ export function translateComponentTypeToEntity(
 }
 
 /**
- * Translates an OpenChoreo Workflow to a Backstage Workflow entity.
+ * Translates an OpenRiti Workflow to a Backstage Workflow entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateWorkflowToEntity(
@@ -695,7 +705,7 @@ export function translateWorkflowToEntity(
 }
 
 /**
- * Translates an OpenChoreo Trait to a Backstage TraitType entity.
+ * Translates an OpenRiti Trait to a Backstage TraitType entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateTraitToEntity(
@@ -738,7 +748,7 @@ export function translateTraitToEntity(
 }
 
 /**
- * Translates an OpenChoreo ResourceType to a Backstage ResourceType entity.
+ * Translates an OpenRiti ResourceType to a Backstage ResourceType entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateResourceTypeToEntity(
@@ -793,7 +803,7 @@ export interface ResourceEntityTranslationConfig
 }
 
 /**
- * Translates an OpenChoreo Resource to a Backstage Resource entity.
+ * Translates an OpenRiti Resource to a Backstage Resource entity.
  *
  * Resources are developer-facing managed-infrastructure dependencies
  * (databases, queues, caches, ...) that reference a (Cluster)ResourceType
@@ -874,7 +884,7 @@ export interface ReleaseLineEntityTranslationConfig
 }
 
 /**
- * Translates an OpenChoreo ReleaseLine to a Backstage ReleaseLine entity.
+ * Translates an OpenRiti ReleaseLine to a Backstage ReleaseLine entity.
  * The entity carries its component's project and component annotations, so
  * the line inherits the component's catalog permissions.
  */
@@ -895,6 +905,12 @@ export function translateReleaseLineToEntity(
   },
   namespaceName: string,
   config: ReleaseLineEntityTranslationConfig,
+  /**
+   * The component's workflow. The line builds from its parameters with the
+   * line's workflow parameters merged over them, so without it the line gets
+   * no source location or branch.
+   */
+  componentWorkflow?: { parameters?: Record<string, unknown> },
 ): ReleaseLineEntityV1alpha1 {
   const hasKeys = (value?: object) => !!value && Object.keys(value).length > 0;
 
@@ -917,6 +933,15 @@ export function translateReleaseLineToEntity(
         [CHOREO_ANNOTATIONS.PROJECT]: releaseLine.projectName,
         [CHOREO_ANNOTATIONS.COMPONENT]: releaseLine.componentName,
         [CHOREO_ANNOTATIONS.RELEASE_LINE]: releaseLine.name,
+        ...(componentWorkflow &&
+          repositoryAnnotations({
+            componentWorkflow: {
+              parameters: mergeOverrides(
+                componentWorkflow.parameters,
+                releaseLine.workflow?.parameters,
+              ),
+            },
+          } as ModelsComponent)),
         ...(releaseLine.createdAt && {
           [CHOREO_ANNOTATIONS.CREATED_AT]: releaseLine.createdAt,
         }),
@@ -964,7 +989,7 @@ export interface NamespaceEntityTranslationConfig
 }
 
 /**
- * Translates an OpenChoreo Namespace to a Backstage Domain entity.
+ * Translates an OpenRiti Namespace to a Backstage Domain entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateNamespaceToDomainEntity(
@@ -1007,8 +1032,8 @@ export function translateNamespaceToDomainEntity(
 }
 
 /**
- * Translates an OpenChoreo ClusterComponentType to a Backstage ClusterComponentType entity.
- * Cluster-scoped: no namespace param, entity namespace is 'openchoreo-cluster', no domain.
+ * Translates an OpenRiti ClusterComponentType to a Backstage ClusterComponentType entity.
+ * Cluster-scoped: no namespace param, entity namespace is 'openriti-cluster', no domain.
  */
 export function translateClusterComponentTypeToEntity(
   ct: {
@@ -1028,7 +1053,7 @@ export function translateClusterComponentTypeToEntity(
     kind: 'ClusterComponentType',
     metadata: {
       name: ct.name,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: ct.displayName || ct.name,
       description: ct.description || `${ct.name} cluster component type`,
       tags: [
@@ -1061,8 +1086,8 @@ export function translateClusterComponentTypeToEntity(
 }
 
 /**
- * Translates an OpenChoreo ClusterResourceType to a Backstage ClusterResourceType entity.
- * Cluster-scoped: no namespace param, entity namespace is 'openchoreo-cluster', no domain.
+ * Translates an OpenRiti ClusterResourceType to a Backstage ClusterResourceType entity.
+ * Cluster-scoped: no namespace param, entity namespace is 'openriti-cluster', no domain.
  */
 export function translateClusterResourceTypeToEntity(
   crt: {
@@ -1080,7 +1105,7 @@ export function translateClusterResourceTypeToEntity(
     kind: 'ClusterResourceType',
     metadata: {
       name: crt.name,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: crt.displayName || crt.name,
       description: crt.description || `${crt.name} cluster resource type`,
       tags: ['openchoreo', 'cluster-resource-type', 'platform-engineering'],
@@ -1104,7 +1129,7 @@ export function translateClusterResourceTypeToEntity(
 }
 
 /**
- * Translates an OpenChoreo ProjectType to a Backstage ProjectType entity.
+ * Translates an OpenRiti ProjectType to a Backstage ProjectType entity.
  * Namespaced platform-engineer template; emits partOf Domain via spec.domain
  * (handled by ProjectTypeEntityProcessor), mirroring ResourceType.
  */
@@ -1148,9 +1173,9 @@ export function translateProjectTypeToEntity(
 }
 
 /**
- * Translates an OpenChoreo ClusterProjectType to a Backstage ClusterProjectType
+ * Translates an OpenRiti ClusterProjectType to a Backstage ClusterProjectType
  * entity. Cluster-scoped: no namespace param, entity namespace is
- * 'openchoreo-cluster', no domain.
+ * 'openriti-cluster', no domain.
  */
 export function translateClusterProjectTypeToEntity(
   cpt: {
@@ -1167,7 +1192,7 @@ export function translateClusterProjectTypeToEntity(
     kind: 'ClusterProjectType',
     metadata: {
       name: cpt.name,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: cpt.displayName || cpt.name,
       description: cpt.description || `${cpt.name} cluster project type`,
       tags: ['openchoreo', 'cluster-project-type', 'platform-engineering'],
@@ -1188,8 +1213,8 @@ export function translateClusterProjectTypeToEntity(
 }
 
 /**
- * Translates an OpenChoreo ClusterTrait to a Backstage ClusterTraitType entity.
- * Cluster-scoped: no namespace param, entity namespace is 'openchoreo-cluster', no domain.
+ * Translates an OpenRiti ClusterTrait to a Backstage ClusterTraitType entity.
+ * Cluster-scoped: no namespace param, entity namespace is 'openriti-cluster', no domain.
  */
 export function translateClusterTraitToEntity(
   trait: {
@@ -1206,7 +1231,7 @@ export function translateClusterTraitToEntity(
     kind: 'ClusterTraitType',
     metadata: {
       name: trait.name,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: trait.displayName || trait.name,
       description: trait.description || `${trait.name} cluster trait`,
       tags: ['openchoreo', 'cluster-trait-type', 'platform-engineering'],
@@ -1227,7 +1252,7 @@ export function translateClusterTraitToEntity(
 }
 
 /**
- * Translates an OpenChoreo DeploymentPipeline to a Backstage DeploymentPipeline entity.
+ * Translates an OpenRiti DeploymentPipeline to a Backstage DeploymentPipeline entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateDeploymentPipelineToEntity(
@@ -1287,7 +1312,7 @@ export function translateDeploymentPipelineToEntity(
 }
 
 /**
- * Translates an OpenChoreo ClusterWorkflow to a Backstage ClusterWorkflow entity.
+ * Translates an OpenRiti ClusterWorkflow to a Backstage ClusterWorkflow entity.
  * Shared utility used by both scheduled sync and immediate insertion.
  */
 export function translateClusterWorkflowToEntity(
@@ -1309,7 +1334,7 @@ export function translateClusterWorkflowToEntity(
     kind: 'ClusterWorkflow',
     metadata: {
       name: wf.name,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: wf.displayName || wf.name,
       description: wf.description || `${wf.name} cluster workflow`,
       tags: ['openchoreo', 'cluster-workflow', 'platform-engineering'],
@@ -1352,7 +1377,7 @@ export function translateClusterWorkflowToEntity(
 // ───────────────────────────────────────────────────────────────────────
 // New-API adapter functions
 //
-// These take an OpenChoreo CR (the "new" API shape) and return a Backstage
+// These take an OpenRiti CR (the "new" API shape) and return a Backstage
 // Entity. They wrap the lower-level translateXxxToEntity functions above
 // and own the small amount of shape-adapting needed (converting CR
 // fields to the legacy-shaped translator inputs). Both the periodic
@@ -1365,7 +1390,7 @@ export function translateClusterWorkflowToEntity(
  * identity, default owner, or the runtime ComponentType utilities.
  */
 export interface NewApiTranslatorContext {
-  /** Output of `provider.getProviderName()` (e.g. `OpenChoreoEntityProvider`). */
+  /** Output of `provider.getProviderName()` (e.g. `OpenRitiEntityProvider`). */
   providerName: string;
   /** Default owner ref (`group:default/openchoreo-users` etc.) used when no annotation is present. */
   defaultOwner: string;
@@ -1966,7 +1991,7 @@ export function translateNewWorkflowToEntity(
   ctx: NewApiTranslatorContext,
 ): WorkflowEntityV1alpha1 {
   const isCI =
-    wf.metadata?.labels?.['openchoreo.dev/workflow-type'] === 'component';
+    wf.metadata?.labels?.['openriti.dev/workflow-type'] === 'component';
   const wpRef = (wf as any).spec?.workflowPlaneRef;
   const ttl = (wf as any).spec?.ttlAfterCompletion;
   return translateWorkflowToEntity(
@@ -2128,12 +2153,15 @@ export function translateNewResourceToEntity(
 
 /**
  * Translates a new-API ReleaseLine into a Backstage ReleaseLine entity.
+ * The line's source location and branch come from its component's workflow,
+ * so a line translated without its component has neither.
  */
 export function translateNewReleaseLineToEntity(
   releaseLine: NewReleaseLine,
   namespaceName: string,
   owner: string,
   ctx: NewApiTranslatorContext,
+  component?: NewComponent,
 ): ReleaseLineEntityV1alpha1 {
   const spec = releaseLine.spec;
   return translateReleaseLineToEntity(
@@ -2153,6 +2181,7 @@ export function translateNewReleaseLineToEntity(
     },
     namespaceName,
     { locationKey: ctx.providerName, defaultOwner: owner },
+    component?.spec?.workflow,
   );
 }
 
@@ -2183,7 +2212,7 @@ export function translateNewClusterWorkflowToEntity(
   ctx: NewApiTranslatorContext,
 ): ClusterWorkflowEntityV1alpha1 {
   const isCI =
-    cwf.metadata?.labels?.['openchoreo.dev/workflow-type'] === 'component';
+    cwf.metadata?.labels?.['openriti.dev/workflow-type'] === 'component';
   const wpRef = (cwf as any).spec?.workflowPlaneRef;
   const ttl = (cwf as any).spec?.ttlAfterCompletion;
   return translateClusterWorkflowToEntity(
@@ -2221,7 +2250,7 @@ export function translateNewClusterDataplaneToEntity(
     kind: 'ClusterDataplane',
     metadata: {
       name: cdpName,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: getDisplayName(cdp) || cdpName,
       description: getDescription(cdp) || `${cdpName} cluster data plane`,
       tags: ['openchoreo', 'cluster-dataplane', 'infrastructure'],
@@ -2305,7 +2334,7 @@ export function translateNewClusterObservabilityPlaneToEntity(
     kind: 'ClusterObservabilityPlane',
     metadata: {
       name: copName,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: getDisplayName(cop) || copName,
       description:
         getDescription(cop) || `${copName} cluster observability plane`,
@@ -2350,7 +2379,7 @@ export function translateNewClusterWorkflowPlaneToEntity(
     kind: 'ClusterWorkflowPlane',
     metadata: {
       name: cbpName,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: getDisplayName(cbp) || cbpName,
       description: getDescription(cbp) || `${cbpName} cluster workflow plane`,
       tags: ['openchoreo', 'cluster-workflowplane', 'infrastructure'],
@@ -2382,7 +2411,7 @@ export function translateNewClusterWorkflowPlaneToEntity(
 // ---------------------------------------------------------------------------
 
 /**
- * Translates an OpenChoreo EndpointType to a Backstage EndpointType entity.
+ * Translates an OpenRiti EndpointType to a Backstage EndpointType entity.
  * Namespaced platform-engineer template; emits partOf Domain via
  * spec.domain (handled by EndpointTypeEntityProcessor), mirroring
  * ResourceType.
@@ -2429,8 +2458,8 @@ export function translateEndpointTypeToEntity(
 }
 
 /**
- * Translates an OpenChoreo ClusterEndpointType to a Backstage
- * ClusterEndpointType entity in the `openchoreo-cluster` pseudo-namespace.
+ * Translates an OpenRiti ClusterEndpointType to a Backstage
+ * ClusterEndpointType entity in the `openriti-cluster` pseudo-namespace.
  */
 export function translateClusterEndpointTypeToEntity(
   cet: {
@@ -2448,7 +2477,7 @@ export function translateClusterEndpointTypeToEntity(
     kind: 'ClusterEndpointType',
     metadata: {
       name: cet.name,
-      namespace: 'openchoreo-cluster',
+      namespace: 'openriti-cluster',
       title: cet.displayName || cet.name,
       description: cet.description || `${cet.name} cluster endpoint type`,
       tags: ['openchoreo', 'cluster-endpoint-type', 'platform-engineering'],
@@ -2517,7 +2546,7 @@ export interface EndpointEntityTranslationConfig
 }
 
 /**
- * Translates an OpenChoreo Endpoint to a Backstage Endpoint entity, plus an
+ * Translates an OpenRiti Endpoint to a Backstage Endpoint entity, plus an
  * API entity carrying its schema when the Endpoint declares one. The
  * Endpoint links to that API through `spec.providesApi`; Endpoints without a
  * schema get no API entity.
@@ -2531,6 +2560,8 @@ export function translateEndpointToEntities(
     projectName: string;
     /** The owning component, when a component rather than the project owns it. */
     ownerComponent?: string;
+    /** The owning component's release line, when a line owns it. */
+    ownerReleaseLine?: string;
     typeName: string;
     typeKind: 'EndpointType' | 'ClusterEndpointType';
     visibility: string[];
@@ -2570,6 +2601,10 @@ export function translateEndpointToEntities(
           [CHOREO_ANNOTATIONS.ENDPOINT_OWNER_COMPONENT]:
             endpoint.ownerComponent,
         }),
+        ...(endpoint.ownerReleaseLine && {
+          [CHOREO_ANNOTATIONS.ENDPOINT_OWNER_RELEASE_LINE]:
+            endpoint.ownerReleaseLine,
+        }),
         [CHOREO_ANNOTATIONS.ENDPOINTTYPE]: endpoint.typeName,
         [CHOREO_ANNOTATIONS.ENDPOINTTYPE_KIND]: endpoint.typeKind,
         [CHOREO_ANNOTATIONS.ENDPOINT_VISIBILITY]: endpoint.visibility.join(','),
@@ -2580,6 +2615,11 @@ export function translateEndpointToEntities(
       },
       labels: {
         [CHOREO_LABELS.MANAGED]: 'true',
+        // Always set, so views can select project-owned Endpoints with a
+        // value (the catalog can't filter on a missing field).
+        [CHOREO_LABELS.ENDPOINT_SCOPE]: endpoint.ownerComponent
+          ? ENDPOINT_SCOPE.COMPONENT
+          : ENDPOINT_SCOPE.PROJECT,
       },
     },
     spec: {
@@ -2699,6 +2739,7 @@ export function translateNewEndpointToEntities(
       description: getDescription(endpoint),
       projectName: spec?.owner?.projectName ?? '',
       ownerComponent: spec?.owner?.componentName || undefined,
+      ownerReleaseLine: spec?.owner?.releaseLineName || undefined,
       typeName: spec?.type?.name ?? '',
       typeKind,
       visibility: (spec?.visibility ?? []).map(String),
@@ -2708,6 +2749,9 @@ export function translateNewEndpointToEntities(
         ...(ref.component && {
           component: ref.component.name,
           endpoint: ref.component.endpoint,
+          ...(ref.component.releaseLine && {
+            releaseLine: ref.component.releaseLine,
+          }),
         }),
         ...(ref.weight !== undefined && { weight: ref.weight }),
       })),

@@ -8,7 +8,7 @@ export interface EntityMetadata {
 }
 
 /**
- * Extracts OpenChoreo metadata from a Backstage entity.
+ * Extracts OpenRiti metadata from a Backstage entity.
  * Throws if required annotations are missing.
  *
  * @example
@@ -30,7 +30,7 @@ export function extractEntityMetadata(entity: Entity): EntityMetadata {
 }
 
 /**
- * Extracts OpenChoreo metadata from a Backstage entity.
+ * Extracts OpenRiti metadata from a Backstage entity.
  * Returns null if any required annotation is missing (instead of throwing).
  *
  * @example

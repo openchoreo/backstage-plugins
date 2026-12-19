@@ -7,7 +7,7 @@ import { CHOREO_ANNOTATIONS } from '@openchoreo/backstage-plugin-common';
  * from `ClusterResourceType` rather than namespace-scoped `ResourceType`).
  * Matches the convention used by `CtdToTemplateConverter`.
  */
-const CLUSTER_TEMPLATE_NAMESPACE = 'openchoreo-cluster';
+const CLUSTER_TEMPLATE_NAMESPACE = 'openriti-cluster';
 
 /**
  * ResourceType CRD shape consumed by the converter. Covers both
@@ -41,7 +41,7 @@ export interface RtdConverterConfig {
 type RtdKind = 'ResourceType' | 'ClusterResourceType';
 
 /**
- * Converts OpenChoreo (Cluster)ResourceType CRDs into Backstage scaffolder
+ * Converts OpenRiti (Cluster)ResourceType CRDs into Backstage scaffolder
  * Template entities. Mirrors the Component-side `CtdToTemplateConverter`:
  * each ResourceType becomes a per-type wizard.
  *
@@ -71,7 +71,7 @@ export class RtdToTemplateConverter {
 
   /**
    * Convert a cluster-scoped ClusterResourceType to a scaffolder Template
-   * entity living in the `openchoreo-cluster` namespace. The generated
+   * entity living in the `openriti-cluster` namespace. The generated
    * template's `ProjectNamespaceField` has no default namespace pre-fill;
    * the developer picks both project and namespace explicitly.
    */
@@ -95,7 +95,7 @@ export class RtdToTemplateConverter {
     // For namespace-scoped templates, pre-fill the form's namespace dropdown
     // with the template's own namespace. For cluster-scoped templates the
     // user picks the deployment namespace explicitly — pre-filling
-    // `openchoreo-cluster` would be wrong (it's not a user namespace).
+    // `openriti-cluster` would be wrong (it's not a user namespace).
     const defaultNamespace =
       rtdKind === 'ClusterResourceType' ? '' : templateNamespace;
 
@@ -241,7 +241,7 @@ export class RtdToTemplateConverter {
     return [
       {
         id: 'create-resource',
-        name: 'Create OpenChoreo Resource',
+        name: 'Create OpenRiti Resource',
         action: 'openchoreo:resource:create',
         input: {
           namespaceName: '${{ parameters.project_namespace.namespace_name }}',

@@ -33,7 +33,7 @@ export class ClusterComponentTypeEntityProcessor implements CatalogProcessor {
     if (entity.kind === 'ClusterComponentType') {
       const sourceRef = {
         kind: entity.kind.toLowerCase(),
-        namespace: entity.metadata.namespace || 'openchoreo-cluster',
+        namespace: entity.metadata.namespace || 'openriti-cluster',
         name: entity.metadata.name,
       };
 
@@ -49,7 +49,7 @@ export class ClusterComponentTypeEntityProcessor implements CatalogProcessor {
               : (workflow.kind || 'ClusterWorkflow').toLowerCase();
           const wfRef = {
             kind: workflowKind,
-            namespace: 'openchoreo-cluster',
+            namespace: 'openriti-cluster',
             name: workflowName,
           };
           emit(

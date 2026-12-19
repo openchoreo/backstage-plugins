@@ -311,7 +311,7 @@ export const revisionYaml = (rev: BindingRevision): string => {
   >;
   return YAML.stringify({
     apiVersion:
-      (rev as { apiVersion?: string }).apiVersion ?? 'openchoreo.dev/v1alpha1',
+      (rev as { apiVersion?: string }).apiVersion ?? 'openriti.dev/v1alpha1',
     kind:
       (rev as { kind?: string }).kind ??
       (isResourceRevision(rev)

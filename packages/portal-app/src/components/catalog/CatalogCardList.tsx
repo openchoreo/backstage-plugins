@@ -222,7 +222,7 @@ export const CatalogCardList = ({ actionButton }: CatalogCardListProps) => {
   // first page only, kind-only request, recency-ranked) live in the tested pure
   // helper `pickCatalogSeed`; here we just gather the cache entries and criteria.
   //
-  // `project`/`component` are custom OpenChoreo filters registered via
+  // `project`/`component` are custom OpenRiti filters registered via
   // `updateFilters` (typed as `any` at their call sites), so they aren't on the
   // `DefaultEntityFilters` shape — read them through a widened view.
   const activeFilters = filters as Record<string, unknown>;

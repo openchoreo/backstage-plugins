@@ -1,7 +1,7 @@
 import { Entity } from '@backstage/catalog-model';
 
 /**
- * Backstage catalog ClusterProjectType kind Entity. Represents an OpenChoreo
+ * Backstage catalog ClusterProjectType kind Entity. Represents an OpenRiti
  * cluster-scoped project type definition. Cluster-scoped sibling of
  * ProjectType — Projects in any namespace can reference it.
  *

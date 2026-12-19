@@ -326,9 +326,9 @@ describe('deleteBlockedReason', () => {
     );
   });
 
-  it('does not protect a revision annotated openchoreo.dev/keep', () => {
+  it('does not protect a revision annotated openriti.dev/keep', () => {
     const annotated = makeRevision(3, { health: 'Failed' });
-    annotated.metadata.annotations = { 'openchoreo.dev/keep': 'true' };
+    annotated.metadata.annotations = { 'openriti.dev/keep': 'true' };
     expect(deleteBlockedReason(annotated, history, allowed)).toBeNull();
   });
 

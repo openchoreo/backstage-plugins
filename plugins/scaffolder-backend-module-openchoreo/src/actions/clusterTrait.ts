@@ -16,7 +16,7 @@ export const createClusterTraitDefinitionAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:clustertrait-definition:create',
-    description: 'Create OpenChoreo ClusterTrait',
+    description: 'Create OpenRiti ClusterTrait',
     schema: {
       input: {
         yamlContent: z =>
@@ -60,11 +60,11 @@ export const createClusterTraitDefinitionAction = (
       }
 
       // Get the base URL from configuration
-      const baseUrl = config.getString('openchoreo.baseUrl');
+      const baseUrl = config.getString('openriti.baseUrl');
 
       // Check if authorization is enabled (defaults to true)
       const authzEnabled =
-        config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+        config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
       // Get user token from secrets (injected by form decorator) when authz is enabled
       const token = authzEnabled
@@ -136,12 +136,12 @@ export const createClusterTraitDefinitionAction = (
           const entity = translateClusterTraitToEntity(
             {
               name: resultName || (yamlMetadata?.name as string),
-              displayName: annotations['openchoreo.dev/display-name'],
-              description: annotations['openchoreo.dev/description'],
+              displayName: annotations['openriti.dev/display-name'],
+              description: annotations['openriti.dev/description'],
               createdAt: new Date().toISOString(),
             },
             {
-              locationKey: 'OpenChoreoEntityProvider',
+              locationKey: 'OpenRitiEntityProvider',
             },
           );
 
@@ -161,7 +161,7 @@ export const createClusterTraitDefinitionAction = (
         ctx.output('clusterTraitName', resultName);
         ctx.output(
           'entityRef',
-          `clustertraittype:openchoreo-cluster/${resultName}`,
+          `clustertraittype:openriti-cluster/${resultName}`,
         );
       } catch (err) {
         ctx.logger.error(`Error creating ClusterTrait: ${err}`);

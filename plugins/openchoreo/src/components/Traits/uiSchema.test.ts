@@ -26,7 +26,7 @@ describe('generateUiSchemaWithTitles', () => {
   it('folds a root-level portal fragment into the root uiSchema', () => {
     const schema = {
       type: 'object',
-      'x-openchoreo-backstage-portal': {
+      'x-openriti-backstage-portal': {
         'ui:order': ['maxReplicas', 'minReplicas'],
       },
       properties: {
@@ -47,7 +47,7 @@ describe('generateUiSchemaWithTitles', () => {
       properties: {
         targetCPUUtilizationPercentage: {
           type: 'integer',
-          'x-openchoreo-backstage-portal': { 'ui:widget': 'range' },
+          'x-openriti-backstage-portal': { 'ui:widget': 'range' },
         },
       },
     };
@@ -67,7 +67,7 @@ describe('generateUiSchemaWithTitles', () => {
       properties: {
         minReplicas: {
           type: 'integer',
-          'x-openchoreo-backstage-portal': { 'ui:title': 'Minimum Replicas' },
+          'x-openriti-backstage-portal': { 'ui:title': 'Minimum Replicas' },
         },
       },
     };
@@ -83,7 +83,7 @@ describe('generateUiSchemaWithTitles', () => {
       properties: {
         enabled: {
           type: 'boolean',
-          'x-openchoreo-backstage-portal': {
+          'x-openriti-backstage-portal': {
             'ui:options': { widget: 'radio' },
           },
         },
@@ -104,7 +104,7 @@ describe('generateUiSchemaWithTitles', () => {
       properties: {
         source: {
           type: 'object',
-          'x-openchoreo-backstage-portal': {
+          'x-openriti-backstage-portal': {
             'ui:order': ['type', 'query'],
           },
           properties: {
@@ -127,7 +127,7 @@ describe('generateUiSchemaWithTitles', () => {
       properties: {
         channels: {
           type: 'array',
-          'x-openchoreo-backstage-portal': { 'ui:field': 'ChannelPicker' },
+          'x-openriti-backstage-portal': { 'ui:field': 'ChannelPicker' },
           items: {
             type: 'object',
             properties: {

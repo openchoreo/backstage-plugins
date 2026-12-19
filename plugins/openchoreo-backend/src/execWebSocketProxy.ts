@@ -24,7 +24,7 @@ function rawDataByteLength(data: WebSocket.RawData): number {
  * req.socket.server), so it ships inside the publishable plugin.
  *
  * POST /exec/init mints a sessionId; the browser opens /exec/ws?sessionId=,
- * which this proxies to the OpenChoreo API using the stored token.
+ * which this proxies to the OpenRiti API using the stored token.
  */
 export function registerExecWebSocketProxy(
   server: Server,
@@ -33,7 +33,7 @@ export function registerExecWebSocketProxy(
 ): void {
   const log = logger;
   const baseUrl = config
-    .getOptionalConfig('openchoreo')
+    .getOptionalConfig('openriti')
     ?.getOptionalString('baseUrl');
 
   if (!baseUrl) return;
@@ -55,12 +55,12 @@ export function registerExecWebSocketProxy(
       return;
     }
 
-    // Build the upstream exec URL mirroring the OpenChoreo `occ` CLI's
+    // Build the upstream exec URL mirroring the OpenRiti `occ` CLI's
     // buildExecWebSocketURL exactly (path + query param set + encoding), so the
     // server handler accepts the same shape it does for the CLI.
     //
     // The exec endpoint lives at the server root, not under /api/v1, so strip
-    // the /api/v1 suffix that openchoreo.baseUrl carries.
+    // the /api/v1 suffix that openriti.baseUrl carries.
     const wsBase = baseUrl.replace(/^http/, 'ws').replace(/\/api\/v1\/?$/, '');
     const upstreamUrl = new URL(
       `${wsBase}/exec/namespaces/${encodeURIComponent(

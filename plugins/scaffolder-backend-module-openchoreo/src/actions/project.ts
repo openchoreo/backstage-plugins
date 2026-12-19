@@ -194,7 +194,7 @@ export const createProjectAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:project:create',
-    description: 'Create OpenChoreo Project',
+    description: 'Create OpenRiti Project',
     schema: {
       input: {
         namespaceName: z =>
@@ -299,11 +299,11 @@ export const createProjectAction = (
       );
 
       // Get the base URL from configuration
-      const baseUrl = config.getString('openchoreo.baseUrl');
+      const baseUrl = config.getString('openriti.baseUrl');
 
       // Check if authorization is enabled (defaults to true)
       const authzEnabled =
-        config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+        config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
       // Get user token from secrets (injected by form decorator) when authz is enabled
       const token = authzEnabled
@@ -335,7 +335,7 @@ export const createProjectAction = (
 
       // Build the Project spec. `type` (ProjectTypeRef) and `parameters` are
       // populated when the Project is created from a per-ProjectType template;
-      // when omitted the OpenChoreo API defaults `type` to the cluster-scoped
+      // when omitted the OpenRiti API defaults `type` to the cluster-scoped
       // `default` ClusterProjectType, preserving back-compat with callers that
       // don't pass a type (e.g. the legacy create path).
       const spec: Record<string, unknown> = {
@@ -355,12 +355,12 @@ export const createProjectAction = (
           annotations: {
             ...(ctx.input.displayName
               ? {
-                  'openchoreo.dev/display-name': ctx.input.displayName,
+                  'openriti.dev/display-name': ctx.input.displayName,
                 }
               : {}),
             ...(ctx.input.description
               ? {
-                  'openchoreo.dev/description': ctx.input.description,
+                  'openriti.dev/description': ctx.input.description,
                 }
               : {}),
           },
@@ -394,7 +394,7 @@ export const createProjectAction = (
           );
 
           const defaultOwner =
-            config.getOptionalString('openchoreo.defaultOwner') ||
+            config.getOptionalString('openriti.defaultOwner') ||
             'openchoreo-users';
 
           const annotations = data?.metadata?.annotations || {};
@@ -403,10 +403,10 @@ export const createProjectAction = (
               name: projectName,
               displayName:
                 ctx.input.displayName ||
-                annotations['openchoreo.dev/display-name'],
+                annotations['openriti.dev/display-name'],
               description:
                 ctx.input.description ||
-                annotations['openchoreo.dev/description'],
+                annotations['openriti.dev/description'],
               namespaceName: namespaceName,
               uid: data?.metadata?.uid,
               ...(typeName && { projectTypeName: typeName }),
@@ -414,7 +414,7 @@ export const createProjectAction = (
             },
             namespaceName,
             {
-              locationKey: 'provider:OpenChoreoEntityProvider',
+              locationKey: 'provider:OpenRitiEntityProvider',
               defaultOwner: `group:default/${defaultOwner}`,
             },
           );

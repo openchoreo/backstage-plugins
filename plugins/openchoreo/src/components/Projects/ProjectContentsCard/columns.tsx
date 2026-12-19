@@ -75,6 +75,15 @@ const DeploymentColumnCell = ({
 }) => {
   const classes = useProjectContentsCardStyles();
 
+  // A row being deleted has its bindings torn down; its last status is stale.
+  if (isMarkedForDeletion(item.entity)) {
+    return (
+      <Typography variant="body2" color="textSecondary">
+        Deleting…
+      </Typography>
+    );
+  }
+
   // Rows render from catalog data first; show a skeleton until the pipeline
   // environments and this row's release bindings have loaded.
   if (environmentsLoading || !item.deploymentLoaded) {

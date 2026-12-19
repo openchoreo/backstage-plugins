@@ -33,7 +33,7 @@ export interface WorkflowRunEventEntry {
 // ============================================
 
 /**
- * API client for OpenChoreo CI/Workflow operations.
+ * API client for OpenRiti CI/Workflow operations.
  *
  * This client provides methods for:
  * - Fetching workflow schemas
@@ -77,7 +77,7 @@ export interface OpenChoreoCiClientApi {
    *
    * Notes:
    *   - This method proxies log retrieval through the CI backend, which in turn may fetch data either from
-   *     OpenChoreo APIs or directly from the Observability plane, depending on hasLiveObservability parameter.
+   *     OpenRiti APIs or directly from the Observability plane, depending on hasLiveObservability parameter.
    */
   fetchWorkflowRunLogs(
     namespaceName: string,
@@ -114,7 +114,7 @@ export interface OpenChoreoCiClientApi {
 // ============================================
 
 /**
- * ApiRef for the OpenChoreo CI client.
+ * ApiRef for the OpenRiti CI client.
  *
  * Usage:
  * ```typescript

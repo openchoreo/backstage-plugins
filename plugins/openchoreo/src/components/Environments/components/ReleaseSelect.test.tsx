@@ -8,7 +8,7 @@ const makeRelease = (
   opts: { image?: string; created?: string } = {},
 ): ComponentRelease =>
   ({
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'ComponentRelease',
     metadata: {
       name,

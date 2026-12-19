@@ -1,4 +1,4 @@
-// Mapping of internal kind names (lowercase) to OpenChoreo display names
+// Mapping of internal kind names (lowercase) to OpenRiti display names
 export const kindDisplayNames: Record<string, string> = {
   domain: 'Namespace',
   system: 'Project',

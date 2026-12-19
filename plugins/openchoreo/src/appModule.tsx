@@ -21,7 +21,7 @@ import { OpenChoreoPermissionApi } from './api/OpenChoreoPermissionApi';
 // `core.fetch` is deliberately NOT overridden: replacing it would strip the
 // host's own fetch middleware (`plugin://` resolution, identity injection
 // scoped to the host's backend) for every plugin in the app, and would attach
-// OpenChoreo credentials to unrelated requests. OpenChoreo-bound calls use
+// OpenRiti credentials to unrelated requests. OpenRiti-bound calls use
 // `openChoreoFetchApiRef` instead, which decorates the host's fetch API.
 
 const openChoreoPermissionApi = ApiBlueprint.make({
@@ -53,8 +53,8 @@ const openChoreoQueryWrapper = AppRootWrapperBlueprint.make({
   params: { component: OpenChoreoQueryProvider },
 });
 
-// The OpenChoreo light/dark themes, so a host app that installs this plugin
-// renders OpenChoreo surfaces with the palette they were designed against
+// The OpenRiti light/dark themes, so a host app that installs this plugin
+// renders OpenRiti surfaces with the palette they were designed against
 // instead of the stock Backstage one. Additive: the host's own themes stay in
 // the picker, and either of these can be turned off through `app.extensions`.
 // They also carry `app.branding.theme.*.primaryColor` (see `config.d.ts` in

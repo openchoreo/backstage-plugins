@@ -5,9 +5,9 @@ import AxeBuilder from '@axe-core/playwright';
 // (audit-artifacts/axe/_summary.json). Six high-traffic routes are enough
 // to catch regressions on the patterns Phase 1 + Phase 2 + Phase 3 fixed.
 //
-// Run locally: start the portal (`yarn start`) against an OpenChoreo
+// Run locally: start the portal (`yarn start`) against an OpenRiti
 // runtime, then `PLAYWRIGHT_URL=http://localhost:3000 yarn test:e2e:a11y`.
-// Not wired to CI yet — the portal needs a live OpenChoreo backend
+// Not wired to CI yet — the portal needs a live OpenRiti backend
 // (catalog, IDP, observer, k8s) to render any post-login route, which
 // GH Actions can't provide today. Wire back into CI once we have a
 // portable runtime story (mocked APIs / fixture container / …).
@@ -25,7 +25,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
 
 // The portal puts a sign-in card on `/` before any protected route. Two
 // flavours exist:
-//   - Guest mode (`openchoreo.features.auth.enabled=false`) — the card
+//   - Guest mode (`openriti.features.auth.enabled=false`) — the card
 //     auto-signs the user in and the `Enter` button appears momentarily.
 //   - OAuth mode (default) — a `Sign In` button kicks an OIDC flow.
 // We only want to scan the post-login layout, so dismiss whichever card

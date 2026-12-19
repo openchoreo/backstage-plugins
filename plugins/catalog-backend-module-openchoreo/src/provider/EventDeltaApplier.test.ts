@@ -47,10 +47,10 @@ function newApplier(
     baseUrl: 'http://test:8080',
     defaultOwner: 'group:default/test-owner',
     translatorContext: {
-      providerName: 'OpenChoreoEntityProvider',
+      providerName: 'OpenRitiEntityProvider',
       defaultOwner: 'group:default/test-owner',
       componentTypeUtils: ComponentTypeUtils.fromConfig(
-        new ConfigReader({ openchoreo: { componentTypes: { mappings: [] } } }),
+        new ConfigReader({ openriti: { componentTypes: { mappings: [] } } }),
       ),
     },
     getConnection: () => connection,
@@ -156,12 +156,12 @@ describe('EventDeltaApplier.handleEvent', () => {
       // locationKey ties the mutation back to this provider so the catalog
       // engine knows which subscriber's entries to evict.
       for (const r of call.removed) {
-        expect(r.locationKey).toBe('provider:OpenChoreoEntityProvider');
+        expect(r.locationKey).toBe('provider:OpenRitiEntityProvider');
       }
     },
   );
 
-  // Cluster-scoped kinds project to the synthetic `openchoreo-cluster`
+  // Cluster-scoped kinds project to the synthetic `openriti-cluster`
   // namespace because Backstage entities must have a namespace, but the
   // underlying CRs do not.
   const clusterCases: Array<{
@@ -171,55 +171,55 @@ describe('EventDeltaApplier.handleEvent', () => {
     {
       kind: 'ClusterComponentType',
       expectedRefs: [
-        'clustercomponenttype:openchoreo-cluster/global',
-        'template:openchoreo-cluster/template-global',
+        'clustercomponenttype:openriti-cluster/global',
+        'template:openriti-cluster/template-global',
       ],
     },
     {
       kind: 'ClusterResourceType',
       expectedRefs: [
-        'clusterresourcetype:openchoreo-cluster/global',
-        'template:openchoreo-cluster/template-resource-global',
+        'clusterresourcetype:openriti-cluster/global',
+        'template:openriti-cluster/template-resource-global',
       ],
     },
     {
       kind: 'ClusterEndpointType',
       expectedRefs: [
-        'clusterendpointtype:openchoreo-cluster/global',
-        'template:openchoreo-cluster/template-endpoint-global',
+        'clusterendpointtype:openriti-cluster/global',
+        'template:openriti-cluster/template-endpoint-global',
       ],
     },
     {
       kind: 'ClusterProjectType',
       expectedRefs: [
-        'clusterprojecttype:openchoreo-cluster/global',
-        'template:openchoreo-cluster/template-project-global',
+        'clusterprojecttype:openriti-cluster/global',
+        'template:openriti-cluster/template-project-global',
       ],
     },
     {
       kind: 'ClusterTrait',
-      expectedRefs: ['clustertraittype:openchoreo-cluster/global'],
+      expectedRefs: ['clustertraittype:openriti-cluster/global'],
     },
     {
       kind: 'ClusterWorkflow',
-      expectedRefs: ['clusterworkflow:openchoreo-cluster/global'],
+      expectedRefs: ['clusterworkflow:openriti-cluster/global'],
     },
     {
       kind: 'ClusterDataPlane',
-      expectedRefs: ['clusterdataplane:openchoreo-cluster/global'],
+      expectedRefs: ['clusterdataplane:openriti-cluster/global'],
     },
     {
       kind: 'ClusterObservabilityPlane',
-      expectedRefs: ['clusterobservabilityplane:openchoreo-cluster/global'],
+      expectedRefs: ['clusterobservabilityplane:openriti-cluster/global'],
     },
     {
       kind: 'ClusterWorkflowPlane',
-      expectedRefs: ['clusterworkflowplane:openchoreo-cluster/global'],
+      expectedRefs: ['clusterworkflowplane:openriti-cluster/global'],
     },
   ];
 
   it.each(clusterCases)(
-    'routes cluster-scoped "$kind" to refs in the openchoreo-cluster namespace',
+    'routes cluster-scoped "$kind" to refs in the openriti-cluster namespace',
     async ({ kind, expectedRefs }) => {
       const applier = newApplier(connection);
 
@@ -245,7 +245,7 @@ describe('EventDeltaApplier.handleEvent', () => {
               namespace: 'test-ns',
               creationTimestamp: '2026-06-01T10:00:00Z',
               annotations: {
-                'openchoreo.dev/display-name': 'Web Application',
+                'openriti.dev/display-name': 'Web Application',
               },
             },
             spec: {
@@ -327,7 +327,7 @@ describe('EventDeltaApplier.handleEvent', () => {
         e.metadata.name === 'template-project-standard',
     );
     expect(tmpl).toBeDefined();
-    expect(tmpl.metadata.namespace).toBe('openchoreo-cluster');
+    expect(tmpl.metadata.namespace).toBe('openriti-cluster');
   });
 
   it('routes Namespace events to a Domain entity in the "default" namespace', async () => {
@@ -361,11 +361,11 @@ describe('EventDeltaApplier.handleEvent', () => {
       baseUrl: 'http://test:8080',
       defaultOwner: 'group:default/test-owner',
       translatorContext: {
-        providerName: 'OpenChoreoEntityProvider',
+        providerName: 'OpenRitiEntityProvider',
         defaultOwner: 'group:default/test-owner',
         componentTypeUtils: ComponentTypeUtils.fromConfig(
           new ConfigReader({
-            openchoreo: { componentTypes: { mappings: [] } },
+            openriti: { componentTypes: { mappings: [] } },
           }),
         ),
       },
@@ -390,11 +390,11 @@ describe('EventDeltaApplier.handleEvent', () => {
       baseUrl: 'http://test:8080',
       defaultOwner: 'group:default/test-owner',
       translatorContext: {
-        providerName: 'OpenChoreoEntityProvider',
+        providerName: 'OpenRitiEntityProvider',
         defaultOwner: 'group:default/test-owner',
         componentTypeUtils: ComponentTypeUtils.fromConfig(
           new ConfigReader({
-            openchoreo: { componentTypes: { mappings: [] } },
+            openriti: { componentTypes: { mappings: [] } },
           }),
         ),
       },
@@ -573,7 +573,7 @@ describe('EventDeltaApplier.handleEvent', () => {
     expect(component.spec.consumesApis).not.toContain('p-producer-metrics');
   });
 
-  it('falls back to the openchoreo.dev/component label when spec.owner.componentName is missing', async () => {
+  it('falls back to the openriti.dev/component label when spec.owner.componentName is missing', async () => {
     mockGET.mockImplementation((path: string) => {
       if (path.endsWith('/workloads/{workloadName}')) {
         return Promise.resolve(
@@ -581,7 +581,7 @@ describe('EventDeltaApplier.handleEvent', () => {
             metadata: {
               name: 'wl-name',
               namespace: 'test-ns',
-              labels: { 'openchoreo.dev/component': 'labelled-component' },
+              labels: { 'openriti.dev/component': 'labelled-component' },
             },
             spec: {}, // no owner
           }),
@@ -618,11 +618,11 @@ describe('EventDeltaApplier.handleEvent', () => {
       baseUrl: 'http://test:8080',
       defaultOwner: 'group:default/test-owner',
       translatorContext: {
-        providerName: 'OpenChoreoEntityProvider',
+        providerName: 'OpenRitiEntityProvider',
         defaultOwner: 'group:default/test-owner',
         componentTypeUtils: ComponentTypeUtils.fromConfig(
           new ConfigReader({
-            openchoreo: { componentTypes: { mappings: [] } },
+            openriti: { componentTypes: { mappings: [] } },
           }),
         ),
       },
@@ -648,11 +648,11 @@ describe('EventDeltaApplier.handleEvent', () => {
       baseUrl: 'http://test:8080',
       defaultOwner: 'group:default/test-owner',
       translatorContext: {
-        providerName: 'OpenChoreoEntityProvider',
+        providerName: 'OpenRitiEntityProvider',
         defaultOwner: 'group:default/test-owner',
         componentTypeUtils: ComponentTypeUtils.fromConfig(
           new ConfigReader({
-            openchoreo: { componentTypes: { mappings: [] } },
+            openriti: { componentTypes: { mappings: [] } },
           }),
         ),
       },
@@ -695,11 +695,11 @@ describe('EventDeltaApplier.handleEvent', () => {
       baseUrl: 'http://test:8080',
       defaultOwner: 'group:default/test-owner',
       translatorContext: {
-        providerName: 'OpenChoreoEntityProvider',
+        providerName: 'OpenRitiEntityProvider',
         defaultOwner: 'group:default/test-owner',
         componentTypeUtils: ComponentTypeUtils.fromConfig(
           new ConfigReader({
-            openchoreo: { componentTypes: { mappings: [] } },
+            openriti: { componentTypes: { mappings: [] } },
           }),
         ),
       },
@@ -777,11 +777,11 @@ describe('EventDeltaApplier.handleEvent', () => {
       baseUrl: 'http://test:8080',
       defaultOwner: 'group:default/test-owner',
       translatorContext: {
-        providerName: 'OpenChoreoEntityProvider',
+        providerName: 'OpenRitiEntityProvider',
         defaultOwner: 'group:default/test-owner',
         componentTypeUtils: ComponentTypeUtils.fromConfig(
           new ConfigReader({
-            openchoreo: { componentTypes: { mappings: [] } },
+            openriti: { componentTypes: { mappings: [] } },
           }),
         ),
       },
@@ -836,11 +836,11 @@ describe('EventDeltaApplier.handleEvent', () => {
       baseUrl: 'http://test:8080',
       defaultOwner: 'group:default/test-owner',
       translatorContext: {
-        providerName: 'OpenChoreoEntityProvider',
+        providerName: 'OpenRitiEntityProvider',
         defaultOwner: 'group:default/test-owner',
         componentTypeUtils: ComponentTypeUtils.fromConfig(
           new ConfigReader({
-            openchoreo: { componentTypes: { mappings: [] } },
+            openriti: { componentTypes: { mappings: [] } },
           }),
         ),
       },
@@ -963,13 +963,13 @@ describe('EventDeltaApplier custom scaffolder templates', () => {
     };
   }
 
-  it('fetches the custom template for a ClusterComponentType and upserts it under openchoreo-cluster', async () => {
+  it('fetches the custom template for a ClusterComponentType and upserts it under openriti-cluster', async () => {
     const fetched = {
       apiVersion: 'scaffolder.backstage.io/v1beta3',
       kind: 'Template',
       metadata: {
         name: 'cluster-agent-sandbox-template',
-        namespace: 'openchoreo-cluster',
+        namespace: 'openriti-cluster',
       },
       spec: { owner: 'guests', type: 'Component', steps: [] },
     };
@@ -984,12 +984,12 @@ describe('EventDeltaApplier custom scaffolder templates', () => {
       'created',
     );
 
-    // Cluster-scoped fetch: emitted into openchoreo-cluster with ctdKind set.
+    // Cluster-scoped fetch: emitted into openriti-cluster with ctdKind set.
     expect(fetcher.fetch).toHaveBeenCalledWith(
       URL,
       expect.objectContaining({
         ctdName: 'cluster-agent-sandbox',
-        namespace: 'openchoreo-cluster',
+        namespace: 'openriti-cluster',
         workloadType: 'deployment',
         ctdKind: 'ClusterComponentType',
       }),
@@ -1046,11 +1046,11 @@ describe('EventDeltaApplier component removal refreshes the parent System', () =
       baseUrl: 'http://test:8080',
       defaultOwner: 'group:default/test-owner',
       translatorContext: {
-        providerName: 'OpenChoreoEntityProvider',
+        providerName: 'OpenRitiEntityProvider',
         defaultOwner: 'group:default/test-owner',
         componentTypeUtils: ComponentTypeUtils.fromConfig(
           new ConfigReader({
-            openchoreo: { componentTypes: { mappings: [] } },
+            openriti: { componentTypes: { mappings: [] } },
           }),
         ),
       },
@@ -1140,11 +1140,11 @@ describe('EventDeltaApplier release lines', () => {
       baseUrl: 'http://test:8080',
       defaultOwner: 'group:default/test-owner',
       translatorContext: {
-        providerName: 'OpenChoreoEntityProvider',
+        providerName: 'OpenRitiEntityProvider',
         defaultOwner: 'group:default/test-owner',
         componentTypeUtils: ComponentTypeUtils.fromConfig(
           new ConfigReader({
-            openchoreo: { componentTypes: { mappings: [] } },
+            openriti: { componentTypes: { mappings: [] } },
           }),
         ),
       },
@@ -1215,6 +1215,97 @@ describe('EventDeltaApplier release lines', () => {
     expect(added).toHaveLength(1);
     expect(added[0].kind).toBe('ReleaseLine');
     expect(added[0].spec.component).toBe('component:test-ns/hello');
+  });
+
+  const ok = (data: unknown) => ({ data, response: { ok: true, status: 200 } });
+  const helloComponent = {
+    metadata: { name: 'hello', namespace: 'test-ns' },
+    spec: {
+      owner: { projectName: 'proj' },
+      workflow: {
+        kind: 'ClusterWorkflow',
+        name: 'dockerfile-builder',
+        parameters: {
+          repository: {
+            url: 'https://github.com/org/repo',
+            revision: { branch: 'main' },
+          },
+        },
+      },
+    },
+  };
+  const nextLine = {
+    metadata: { name: 'next', namespace: 'test-ns' },
+    spec: {
+      owner: { projectName: 'proj', componentName: 'hello' },
+      workflow: {
+        parameters: { repository: { revision: { branch: 'release-next' } } },
+      },
+    },
+  };
+  const nextLineAnnotations = expect.objectContaining({
+    'backstage.io/source-location':
+      'url:https://github.com/org/repo/tree/release-next/',
+    'openchoreo.io/branch': 'release-next',
+  });
+
+  it("gives a refreshed line its component's repository and its own branch", async () => {
+    const catalogService = {
+      getEntityByRef: jest.fn().mockResolvedValue({
+        kind: 'ReleaseLine',
+        metadata: {
+          name: 'next',
+          namespace: 'test-ns',
+          annotations: { 'openchoreo.io/component': 'hello' },
+        },
+      }),
+    };
+    mockGET.mockImplementation((path: string) => {
+      if (path.endsWith('/releaselines/{releaseLineName}')) {
+        return Promise.resolve(ok(nextLine));
+      }
+      if (path.endsWith('/components/{componentName}')) {
+        return Promise.resolve(ok(helloComponent));
+      }
+      return Promise.resolve(notFound());
+    });
+
+    await newApplierWithCatalog(catalogService).handleEvent(
+      'ReleaseLine',
+      'next',
+      'test-ns',
+      'updated',
+    );
+
+    const added = applyMutation.mock.calls[0][0].added.map(
+      (a: any) => a.entity,
+    );
+    expect(added[0].metadata.annotations).toEqual(nextLineAnnotations);
+  });
+
+  it("re-emits a component's lines with their branches when it changes", async () => {
+    mockGET.mockImplementation((path: string) => {
+      if (path.endsWith('/releaselines')) {
+        return Promise.resolve(ok({ items: [nextLine] }));
+      }
+      if (path.endsWith('/components/{componentName}')) {
+        return Promise.resolve(ok(helloComponent));
+      }
+      return Promise.resolve(notFound());
+    });
+
+    await newApplierWithCatalog({}).handleEvent(
+      'Component',
+      'hello',
+      'test-ns',
+      'updated',
+    );
+
+    const added = applyMutation.mock.calls[0][0].added.map(
+      (a: any) => a.entity,
+    );
+    const line = added.find((e: any) => e.kind === 'ReleaseLine');
+    expect(line.metadata.annotations).toEqual(nextLineAnnotations);
   });
 
   it("refreshes a deleted line's component, whose lines it marks", async () => {

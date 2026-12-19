@@ -30,7 +30,7 @@ const PENDING_USER = '@openchoreo/pending-user';
  * Returns a function that namespaces a caller's query key with the signed-in
  * user, so different users occupy disjoint key spaces in the shared cache.
  * User B structurally cannot hit user A's cached entry — no clearing needed,
- * no cross-user leak possible. Applied inside every OpenChoreo cache seam
+ * no cross-user leak possible. Applied inside every OpenRiti cache seam
  * (`useOpenChoreoQuery`, `useOpenChoreoInfiniteQuery`, `useOpenChoreoMutation`,
  * `useOpenChoreoCache`) so all 4 agree on the same namespaced key for a given
  * caller key — critical because mutations/`useOpenChoreoCache` invalidate and
@@ -51,7 +51,7 @@ export function useUserScopedKey(): (key: QueryKey) => QueryKey {
  * {@link UserScopeContext}. `identityApi` is a stable singleton, so this runs
  * once on mount; `getBackstageIdentity()` is a local token decode that resolves
  * near-instantly for an already-signed-in user (the app is always behind
- * sign-in before OpenChoreo content renders).
+ * sign-in before OpenRiti content renders).
  */
 const UserScopeProvider = ({ children }: PropsWithChildren<{}>) => {
   const identityApi = useApi(identityApiRef);
@@ -82,11 +82,11 @@ const UserScopeProvider = ({ children }: PropsWithChildren<{}>) => {
 };
 
 /**
- * Wraps children in the OpenChoreo-wide `QueryClientProvider` (see
- * {@link queryClient}) plus the user-scoping context. Each OpenChoreo NFS
+ * Wraps children in the OpenRiti-wide `QueryClientProvider` (see
+ * {@link queryClient}) plus the user-scoping context. Each OpenRiti NFS
  * feature mounts this around its own extensions via `PluginWrapperBlueprint`
  * (not `AppRootWrapperBlueprint`, whose `app/root` input is internal and
- * silently ignores plugin-contributed wrappers), so NFS-mounted OpenChoreo
+ * silently ignores plugin-contributed wrappers), so NFS-mounted OpenRiti
  * surfaces — auto-mounted entity tabs/cards and standalone plugin pages — are
  * self-contained: hosts wire nothing and always have a `QueryClient` in the
  * tree. A host that composes tab components itself via legacy
@@ -98,7 +98,7 @@ const UserScopeProvider = ({ children }: PropsWithChildren<{}>) => {
  * switch moves into a disjoint key space and can never read the previous user's
  * cached data. No cache-clearing guard is needed.
  *
- * Nesting is safe. When a host installs several OpenChoreo plugins, each
+ * Nesting is safe. When a host installs several OpenRiti plugins, each
  * contributes one wrapper and they nest — but every wrapper references the same
  * `queryClient` singleton, so the inner providers are harmless no-ops and there
  * is exactly one cache.

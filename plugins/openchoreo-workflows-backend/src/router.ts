@@ -79,7 +79,7 @@ export async function createRouter({
     },
   );
 
-  // GET /namespaces - List OpenChoreo namespaces (for ClusterWorkflow namespace selector)
+  // GET /namespaces - List OpenRiti namespaces (for ClusterWorkflow namespace selector)
   router.get('/namespaces', async (req, res) => {
     const userToken = getUserTokenFromRequest(req);
     res.json(await workflowService.listNamespaces(userToken));

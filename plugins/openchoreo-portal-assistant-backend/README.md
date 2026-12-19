@@ -2,7 +2,7 @@
 
 Node-side companion to the `openchoreo-portal-assistant` frontend plugin. Mounts at
 `/api/openchoreo-portal-assistant-backend` on the Backstage backend and forwards
-requests to the portal-assistant service in the OpenChoreo control plane.
+requests to the portal-assistant service in the OpenRiti control plane.
 
 ## What this plugin does
 
@@ -20,13 +20,13 @@ nothing is wired today.
 
 ## Configuration
 
-Reads the upstream URL from `openchoreo.portalAssistantUrl`. When the key is
+Reads the upstream URL from `openriti.portalAssistantUrl`. When the key is
 absent the plugin self-disables with an INFO log; the frontend feature
-flag (`OPENCHOREO_FEATURES_ASSISTANT_ENABLED`) is the primary gate.
+flag (`OPENRITI_FEATURES_ASSISTANT_ENABLED`) is the primary gate.
 
 ```yaml
-openchoreo:
-  portalAssistantUrl: http://portal-assistant.openchoreo-control-plane.svc.cluster.local:8080
+openriti:
+  portalAssistantUrl: http://portal-assistant.openriti-control-plane.svc.cluster.local:8080
 ```
 
 ## Auth

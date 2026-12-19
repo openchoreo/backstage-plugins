@@ -32,7 +32,7 @@ import {
 import type { Environment } from '../hooks';
 
 /** Annotation on a revision naming the revision active before it. */
-const PREVIOUS_REVISION_ANNOTATION = 'openchoreo.dev/previous-revision';
+const PREVIOUS_REVISION_ANNOTATION = 'openriti.dev/previous-revision';
 
 const RevisionHistoryContext = createContext<BindingRevisionHistory | null>(
   null,

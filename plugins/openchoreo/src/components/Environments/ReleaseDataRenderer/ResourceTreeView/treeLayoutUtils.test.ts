@@ -72,7 +72,7 @@ describe('getResourceTreeNodes', () => {
 
 describe('buildTreeNodes', () => {
   const renderedRelease = {
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'RenderedRelease',
     status: { conditions: [{ type: 'ResourcesApplied', status: 'True' }] },
   };
@@ -113,6 +113,18 @@ describe('buildTreeNodes', () => {
     expect(root!.parentIds).toEqual([]);
   });
 
+  it("names the root after an endpoint release binding when it's the tree's binding", () => {
+    const nodes = buildTreeNodes(
+      singleReleaseData,
+      { name: 'orders-api-development', status: 'Ready' },
+      'EndpointReleaseBinding',
+    );
+    const root = nodes.find(n => n.isRoot);
+    expect(root?.kind).toBe('EndpointReleaseBinding');
+    expect(root?.name).toBe('orders-api-development');
+    expect(root?.healthStatus).toBe('Healthy');
+  });
+
   it('creates intermediate RenderedRelease nodes per release', () => {
     const nodes = buildTreeNodes(singleReleaseData);
     const releaseNodes = nodes.filter(n => n.kind === 'RenderedRelease');
@@ -121,7 +133,7 @@ describe('buildTreeNodes', () => {
     expect(releaseNodes[0].name).toBe('my-release');
     // The target plane has its own field, and version holds the real CR version.
     expect(releaseNodes[0].targetPlane).toBe('dataplane');
-    expect(releaseNodes[0].group).toBe('openchoreo.dev');
+    expect(releaseNodes[0].group).toBe('openriti.dev');
     expect(releaseNodes[0].version).toBe('v1alpha1');
     // The detail panel reads its conditions and YAML off the full CR.
     expect(releaseNodes[0].specObject).toBe(renderedRelease);

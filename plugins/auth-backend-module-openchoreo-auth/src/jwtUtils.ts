@@ -2,7 +2,7 @@ import * as jose from 'jose';
 import { LoggerService } from '@backstage/backend-plugin-api';
 
 /**
- * JWT token payload interface for OpenChoreo tokens
+ * JWT token payload interface for OpenRiti tokens
  */
 export interface OpenChoreoTokenPayload {
   sub: string;

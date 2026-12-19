@@ -1,7 +1,7 @@
 import { Entity } from '@backstage/catalog-model';
 
 /**
- * Backstage catalog Environment kind Entity. Represents an OpenChoreo environment.
+ * Backstage catalog Environment kind Entity. Represents an OpenRiti environment.
  *
  * @public
  */

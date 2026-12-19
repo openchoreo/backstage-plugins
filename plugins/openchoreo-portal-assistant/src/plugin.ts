@@ -3,6 +3,7 @@ import {
   createPlugin,
   discoveryApiRef,
   fetchApiRef,
+  identityApiRef,
 } from '@backstage/core-plugin-api';
 
 import {
@@ -11,9 +12,9 @@ import {
 } from './api/PortalAssistantApi';
 
 /**
- * openchoreo-portal-assistant — the OpenChoreo Portal Assistant for Backstage.
+ * openchoreo-portal-assistant — the OpenRiti Portal Assistant for Backstage.
  *
- * This is an internal-only plugin: it's deployed as part of the OpenChoreo
+ * This is an internal-only plugin: it's deployed as part of the OpenRiti
  * Backstage app and has no third-party consumers. The shell exists so
  * consumers can do ``useApi(portalAssistantApiRef)`` instead of constructing the
  * client by hand.
@@ -35,9 +36,13 @@ export const openchoreoPortalAssistantPlugin = createPlugin({
   apis: [
     createApiFactory({
       api: portalAssistantApiRef,
-      deps: { discoveryApi: discoveryApiRef, fetchApi: fetchApiRef },
-      factory: ({ discoveryApi, fetchApi }) =>
-        new PortalAssistantClient({ discoveryApi, fetchApi }),
+      deps: {
+        discoveryApi: discoveryApiRef,
+        fetchApi: fetchApiRef,
+        identityApi: identityApiRef,
+      },
+      factory: ({ discoveryApi, fetchApi, identityApi }) =>
+        new PortalAssistantClient({ discoveryApi, fetchApi, identityApi }),
     }),
   ],
 });

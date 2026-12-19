@@ -10,7 +10,7 @@ const plane = (
   namespace = 'default',
   title?: string,
 ) => ({
-  apiVersion: 'openchoreo.dev/v1alpha1',
+  apiVersion: 'openriti.dev/v1alpha1',
   kind,
   metadata: {
     name,

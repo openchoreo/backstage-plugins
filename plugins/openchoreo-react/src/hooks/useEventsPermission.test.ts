@@ -84,6 +84,25 @@ describe('useEventsPermission', () => {
     expect(result.current.deniedTooltip).toContain('project');
   });
 
+  it('returns a resource-scoped denied tooltip for Resource entities', () => {
+    mockUseEntity.mockReturnValue({
+      entity: {
+        apiVersion: 'backstage.io/v1alpha1',
+        kind: 'Resource',
+        metadata: { name: 'cache', namespace: 'default' },
+      },
+    });
+    mockUseEnvScopedPermission.mockReturnValue({
+      allowed: false,
+      loading: false,
+    });
+    const { result } = renderHook(() => useEventsPermission());
+
+    expect(result.current.deniedTooltip).toBe(
+      'You do not have permission to view events of this resource.',
+    );
+  });
+
   it('returns an environment-scoped denied tooltip when an env is supplied', () => {
     mockUseEnvScopedPermission.mockReturnValue({
       allowed: false,

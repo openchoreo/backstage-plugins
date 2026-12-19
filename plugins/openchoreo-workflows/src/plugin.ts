@@ -11,7 +11,7 @@ import { genericWorkflowsClientApiRef } from './api/GenericWorkflowsClientApi';
 import { GenericWorkflowsClient } from './api/GenericWorkflowsClient';
 
 /**
- * OpenChoreo Generic Workflows Plugin
+ * OpenRiti Generic Workflows Plugin
  *
  * This plugin provides UI for org-level generic workflows.
  * It includes workflow templates listing, run management, and triggering.

@@ -1,19 +1,19 @@
 /*
- * OpenChoreo Plugin Configuration Schema
+ * OpenRiti Plugin Configuration Schema
  *
- * This file defines the configuration structure for OpenChoreo plugins.
+ * This file defines the configuration structure for OpenRiti plugins.
  * The visibility annotations control which config values are exposed to frontend.
  */
 export interface Config {
-  openchoreo?: {
+  openriti?: {
     /**
-     * Base URL for the OpenChoreo API
+     * Base URL for the OpenRiti API
      * @visibility backend
      */
     baseUrl?: string;
 
     /**
-     * Optional authentication token for OpenChoreo API
+     * Optional authentication token for OpenRiti API
      * @visibility secret
      */
     token?: string;
@@ -32,7 +32,7 @@ export interface Config {
     namespace?: string;
 
     /**
-     * Feature flags for enabling/disabling OpenChoreo functionality.
+     * Feature flags for enabling/disabling OpenRiti functionality.
      * These flags allow operators to toggle major features without code changes.
      * @deepVisibility frontend
      */
@@ -80,7 +80,7 @@ export interface Config {
 
         /**
          * OAuth scopes to request during sign-in and session refresh.
-         * Must match the scopes configured in auth.providers.openchoreo-auth.<env>.scope.
+         * Must match the scopes configured in auth.providers.openriti-auth.<env>.scope.
          * Exposed here so the frontend OAuth2 client uses the same scope set as the backend.
          * Example: 'openid profile email groups offline_access'
          * @visibility frontend
@@ -165,6 +165,28 @@ export interface Config {
        * @visibility backend
        */
       timeout?: number;
+    };
+
+    /**
+     * Home page configuration.
+     * @deepVisibility frontend
+     */
+    home?: {
+      /**
+       * Default home page layout for users who haven't customised theirs.
+       * Cards wrap like MUI Grid items: `width` is out of 12 columns and
+       * optional `height` is in 60px rows.
+       * @deepVisibility frontend
+       */
+      defaultLayout?: Array<{
+        /** Widget name, e.g. `OpenChoreoQuickActions`. */
+        widget: string;
+        width: number;
+        height?: number;
+        movable?: boolean;
+        deletable?: boolean;
+        resizable?: boolean;
+      }>;
     };
   };
 }

@@ -23,19 +23,19 @@ describe('addLabelToSelector', () => {
 
   it('ANDs a new key onto the existing terms', () => {
     expect(
-      addLabelToSelector('openchoreo.dev/plane=controlplane', 'app', 'web'),
-    ).toBe('openchoreo.dev/plane=controlplane,app=web');
+      addLabelToSelector('openriti.dev/plane=controlplane', 'app', 'web'),
+    ).toBe('openriti.dev/plane=controlplane,app=web');
   });
 
   // Two values for one key match nothing, and the observer rejects the selector.
   it('replaces the value of a key already in the selector', () => {
     expect(
       addLabelToSelector(
-        'openchoreo.dev/plane=controlplane,app=web',
-        'openchoreo.dev/plane',
+        'openriti.dev/plane=controlplane,app=web',
+        'openriti.dev/plane',
         'dataplane',
       ),
-    ).toBe('openchoreo.dev/plane=dataplane,app=web');
+    ).toBe('openriti.dev/plane=dataplane,app=web');
   });
 
   // The field accepts a key repeated with the same value; replacing only the first

@@ -12,7 +12,7 @@ import { NoOpTokenService } from './NoOpTokenService';
 import { OPENCHOREO_TOKEN_HEADER, OpenChoreoAuthConfig } from './types';
 
 /**
- * Service for managing OpenChoreo API authentication tokens.
+ * Service for managing OpenRiti API authentication tokens.
  *
  * Supports two token acquisition methods:
  * 1. User tokens - extracted from request headers (for user-initiated requests)
@@ -43,7 +43,7 @@ export interface OpenChoreoTokenService {
    * Uses OAuth2 client credentials grant flow.
    * Tokens are cached and automatically refreshed.
    *
-   * @returns A valid access token for OpenChoreo API
+   * @returns A valid access token for OpenRiti API
    * @throws Error if client credentials are not configured or token acquisition fails
    */
   getServiceToken(): Promise<string>;
@@ -92,7 +92,7 @@ export class DefaultOpenChoreoTokenService implements OpenChoreoTokenService {
     if (!this.clientCredentialsProvider) {
       throw new Error(
         'OpenChoreo client credentials are not configured. ' +
-          'Configure openchoreo.auth.clientId, clientSecret, and tokenUrl in app-config.yaml',
+          'Configure openriti.auth.clientId, clientSecret, and tokenUrl in app-config.yaml',
       );
     }
     return this.clientCredentialsProvider.getToken();
@@ -120,8 +120,7 @@ export const openChoreoTokenServiceRef =
         async factory({ logger, config }) {
           // Check if auth is enabled (defaults to true)
           const authEnabled =
-            config.getOptionalBoolean('openchoreo.features.auth.enabled') ??
-            true;
+            config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
           if (!authEnabled) {
             logger.info('OpenChoreo auth disabled - using no-op token service');
@@ -135,13 +134,13 @@ export const openChoreoTokenServiceRef =
   });
 
 /**
- * Reads OpenChoreo auth configuration from Backstage config.
+ * Reads OpenRiti auth configuration from Backstage config.
  * Returns undefined if auth is not configured.
  */
 function readOpenChoreoAuthConfig(
   config: Config,
 ): OpenChoreoAuthConfig | undefined {
-  const openchoreoConfig = config.getOptionalConfig('openchoreo');
+  const openchoreoConfig = config.getOptionalConfig('openriti');
   if (!openchoreoConfig) {
     return undefined;
   }

@@ -88,7 +88,7 @@ export class WorkflowEntityProcessor implements CatalogProcessor {
         const isCluster = normalizedKind === 'clusterworkflowplane';
         const targetKind = isCluster ? 'clusterworkflowplane' : 'workflowplane';
         const targetNamespace = isCluster
-          ? 'openchoreo-cluster'
+          ? 'openriti-cluster'
           : entity.metadata.namespace || 'default';
 
         const targetRef = {

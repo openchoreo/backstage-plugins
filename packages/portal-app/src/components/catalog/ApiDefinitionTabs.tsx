@@ -39,7 +39,7 @@ const useStyles = makeStyles(theme => ({
 
 /**
  * Renders the raw API definition (the "Definition" tab) using the shared
- * OpenChoreo `YamlEditor` in read-only mode — matching the resource/component
+ * OpenRiti `YamlEditor` in read-only mode — matching the resource/component
  * Definition tab — with a copy-to-clipboard button.
  */
 export const ApiRawDefinitionCard = () => {

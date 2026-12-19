@@ -22,7 +22,7 @@ export interface WorkflowContext {
   kind?: string;
 }
 
-/** Workflow kind string the OpenChoreo authz core treats as cluster-scoped. */
+/** Workflow kind string the OpenRiti authz core treats as cluster-scoped. */
 const CLUSTER_SCOPED_WORKFLOW_KIND = 'clusterworkflow';
 
 /**
@@ -35,7 +35,7 @@ export interface ComponentTypeContext {
   kind?: string;
 }
 
-/** ComponentType kind string the OpenChoreo authz core treats as cluster-scoped. */
+/** ComponentType kind string the OpenRiti authz core treats as cluster-scoped. */
 const CLUSTER_SCOPED_COMPONENT_TYPE_KIND = 'clustercomponenttype';
 
 /**
@@ -48,7 +48,7 @@ export interface ResourceTypeContext {
   kind?: string;
 }
 
-/** ResourceType kind string the OpenChoreo authz core treats as cluster-scoped. */
+/** ResourceType kind string the OpenRiti authz core treats as cluster-scoped. */
 const CLUSTER_SCOPED_RESOURCE_TYPE_KIND = 'clusterresourcetype';
 
 /**
@@ -112,7 +112,7 @@ export function getTtlFromToken(token: string): number {
  *
  * `Environment` is `scope: Namespaced` today and the only attribute we
  * currently encode, so call sites pass `isClusterScoped: false`. The flag is
- * kept on the signature so the moment OpenChoreo ships a cluster-scoped
+ * kept on the signature so the moment OpenRiti ships a cluster-scoped
  * Environment variant (or any other dual-scoped attribute we want to
  * evaluate against), we flip it at the call site instead of re-discovering
  * the encoding rule.
@@ -134,7 +134,7 @@ export function formatDualScopedName(
  * Configuration for AuthzProfileService.
  */
 export interface AuthzProfileServiceOptions {
-  /** Base URL for the OpenChoreo API */
+  /** Base URL for the OpenRiti API */
   baseUrl: string;
   /** Logger service */
   logger: LoggerService;
@@ -143,10 +143,10 @@ export interface AuthzProfileServiceOptions {
 }
 
 /**
- * Service for fetching user capabilities from the OpenChoreo /authz/profile API.
+ * Service for fetching user capabilities from the OpenRiti /authz/profile API.
  *
  * This service is used by the permission policy to determine what actions
- * a user is allowed to perform on OpenChoreo resources.
+ * a user is allowed to perform on OpenRiti resources.
  */
 export class AuthzProfileService {
   private readonly baseUrl: string;
@@ -160,7 +160,7 @@ export class AuthzProfileService {
   }
 
   /**
-   * Creates an OpenChoreo API client with the given user token.
+   * Creates an OpenRiti API client with the given user token.
    */
   private createClient(token: string) {
     return createOpenChoreoApiClient({
@@ -173,7 +173,7 @@ export class AuthzProfileService {
   /**
    * Fetches user capabilities, optionally filtered by scope.
    *
-   * @param userToken - The user's OpenChoreo IDP token
+   * @param userToken - The user's OpenRiti IDP token
    * @param scope - Optional scope (namespace, project, component) to filter capabilities
    * @returns The user's capabilities (global if no scope provided)
    */
@@ -320,7 +320,7 @@ export class AuthzProfileService {
       }
     }
 
-    // If no token, we can't fetch - return empty capabilities (deny all OpenChoreo entities)
+    // If no token, we can't fetch - return empty capabilities (deny all OpenRiti entities)
     if (!userToken) {
       this.logger.warn(
         `No token and no cached capabilities for ${userEntityRef}`,
@@ -383,7 +383,7 @@ export class AuthzProfileService {
           ? parsed.namespace
           : undefined;
       // Environment is namespace-scoped today; flip `isClusterScoped` here
-      // when/if OpenChoreo ships a cluster-scoped variant.
+      // when/if OpenRiti ships a cluster-scoped variant.
       const encoded = formatDualScopedName(ns, input.environment, false);
       return encoded || undefined;
     });
@@ -508,7 +508,7 @@ export class AuthzProfileService {
             : undefined,
       };
       // Resource type is derived from the most specific hierarchy level present
-      // — this matches how the OpenChoreo authz core scopes evaluations.
+      // — this matches how the OpenRiti authz core scopes evaluations.
       let resourceType: string;
       if (hierarchy.component) {
         resourceType = 'component';
@@ -636,7 +636,7 @@ export class AuthzProfileService {
    * even when the token is not available (internal service calls).
    *
    * @param userEntityRef - The user's entity reference
-   * @param userToken - The user's OpenChoreo IDP token
+   * @param userToken - The user's OpenRiti IDP token
    */
   async preCacheCapabilities(
     userEntityRef: string,

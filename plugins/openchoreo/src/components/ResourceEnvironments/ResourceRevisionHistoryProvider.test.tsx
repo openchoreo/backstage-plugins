@@ -100,7 +100,7 @@ const makeRevision = (
   } = {},
 ): ResourceReleaseBindingRevision =>
   ({
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'ResourceReleaseBindingRevision',
     metadata: {
       name: `orders-db-development-r${n}`,

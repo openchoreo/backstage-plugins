@@ -12,7 +12,7 @@ import { AuthorizeResult } from '@backstage/plugin-permission-common';
 const OPENCHOREO_TOKEN_HEADER = 'x-openchoreo-token';
 
 /**
- * Custom PermissionApi implementation that injects the OpenChoreo IDP token.
+ * Custom PermissionApi implementation that injects the OpenRiti IDP token.
  *
  * This is needed because Backstage's default PermissionClient uses cross-fetch
  * directly without allowing custom headers to be injected. By implementing
@@ -20,7 +20,7 @@ const OPENCHOREO_TOKEN_HEADER = 'x-openchoreo-token';
  * included in permission authorization requests.
  *
  * This enables the backend permission policy to access the user's IDP token
- * for making authorization decisions via the OpenChoreo /authz/profile API.
+ * for making authorization decisions via the OpenRiti /authz/profile API.
  */
 export class OpenChoreoPermissionApi {
   private readonly enabled: boolean;
@@ -41,7 +41,7 @@ export class OpenChoreoPermissionApi {
     this.enabled =
       options.config.getOptionalBoolean('permission.enabled') ?? false;
     this.authEnabled =
-      options.config.getOptionalBoolean('openchoreo.features.auth.enabled') ??
+      options.config.getOptionalBoolean('openriti.features.auth.enabled') ??
       true;
   }
 

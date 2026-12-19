@@ -1,20 +1,21 @@
 # @openchoreo/create-portal
 
-Scaffolds a **custom OpenChoreo Portal**: a thin Backstage app that depends on
+Scaffolds a **custom OpenRiti Portal**: a thin Backstage app that depends on
 the published `@openchoreo/backstage-portal-app` and
 `@openchoreo/backstage-portal-backend` packages, pinned to one portal release.
 You own the generated repo — add plugins, replace pages, re-brand — and
-upgrading to the next OpenChoreo release is a single lockstep version bump
+upgrading to the next OpenRiti release is a single lockstep version bump
 plus a small skeleton diff.
 
 ## Requirements
 
-- Node.js 20 or 22 and Yarn (`corepack enable`; the scaffold pins its own
-  Yarn release under `.yarn/releases`).
+- Node.js 24.15+ or 26.13+ and Yarn (`corepack enable`; the scaffold pins its
+  own Yarn release under `.yarn/releases`). Node 26 doesn't bundle Corepack:
+  run `npm install -g corepack` first.
 - `git` on the `PATH` (optional) — the CLI initializes a repository with an
   initial commit of the untouched template, which later serves as the
   upgrade base.
-- An OpenChoreo control plane of the same release to point the portal at.
+- An OpenRiti control plane of the same release to point the portal at.
 
 ## Usage
 
@@ -59,17 +60,17 @@ my-portal/
 │   └── Dockerfile           # the same image build the stock portal uses
 ├── plugins/                 # your in-house plugins (`yarn new`)
 ├── app-config*.yaml         # stock portal configuration, yours to edit
-├── templates/, examples/    # the OpenChoreo scaffolder templates
+├── templates/, examples/    # the OpenRiti scaffolder templates
 └── .openchoreo-portal.json  # which template release this repo started from
 ```
 
-The image is a drop-in replacement for the stock `openchoreo-ui` image: point
-the OpenChoreo control-plane Helm chart's `backstage.image.repository` and
+The image is a drop-in replacement for the stock `openriti-ui` image: point
+the OpenRiti control-plane Helm chart's `backstage.image.repository` and
 `backstage.image.tag` at it.
 
 The generated portal's README covers local development, adding plugins,
 branding, image builds, and the upgrade flow against the per-release
-[`openchoreo/portal-template`](https://github.com/openchoreo/portal-template)
+[`openriti-platform/portal-template`](https://github.com/openriti-platform/portal-template)
 repo.
 
 ## How the template stays current

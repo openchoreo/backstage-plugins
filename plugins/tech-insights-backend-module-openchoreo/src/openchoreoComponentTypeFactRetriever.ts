@@ -17,7 +17,7 @@ const schema: FactRetriever['schema'] = {
   openchoreoComponentTypeResolved: {
     type: 'boolean',
     description:
-      'Whether the component type was found in OpenChoreo. When false, every other fact is null.',
+      'Whether the component type was found in OpenRiti. When false, every other fact is null.',
   },
   openchoreoWorkloadType: {
     type: 'string',
@@ -47,7 +47,7 @@ const schema: FactRetriever['schema'] = {
   openchoreoTemplatesSetResourceLimits: {
     type: 'boolean',
     description:
-      'Whether every container written out in the templates sets CPU and memory limits that oc_omit() cannot drop. Pod specs, container lists and containers written as CEL expressions are not checked',
+      'Whether every container written out in the templates sets CPU and memory limits that riti_omit() cannot drop. Pod specs, container lists and containers written as CEL expressions are not checked',
   },
   openchoreoTemplatesRunAsNonRoot: {
     type: 'boolean',
@@ -72,9 +72,9 @@ export function createOpenChoreoComponentTypeFactRetriever(
   return {
     id: OPENCHOREO_COMPONENT_TYPE_FACT_RETRIEVER_ID,
     version: '0.1.0',
-    title: 'OpenChoreo Component Type',
+    title: 'OpenRiti Component Type',
     description:
-      'What an OpenChoreo component type allows and how its templates run containers, read from the OpenChoreo API.',
+      'What an OpenRiti component type allows and how its templates run containers, read from the OpenRiti API.',
     entityFilter: [{ kind: ['ClusterComponentType', 'ComponentType'] }],
     schema,
     handler: context =>

@@ -3,7 +3,7 @@ import { JSONSchema7 } from 'json-schema';
 import { CHOREO_ANNOTATIONS } from '@openchoreo/backstage-plugin-common';
 
 /** Namespace for templates generated from cluster-scoped ClusterEndpointTypes. */
-const CLUSTER_TEMPLATE_NAMESPACE = 'openchoreo-cluster';
+const CLUSTER_TEMPLATE_NAMESPACE = 'openriti-cluster';
 
 /**
  * (Cluster)EndpointType shape consumed by the converter. The two scopes
@@ -30,7 +30,7 @@ export interface EtdConverterConfig {
 type EtdKind = 'EndpointType' | 'ClusterEndpointType';
 
 /**
- * Converts OpenChoreo (Cluster)EndpointType CRDs into Backstage scaffolder
+ * Converts OpenRiti (Cluster)EndpointType CRDs into Backstage scaffolder
  * Template entities, one per type, mirroring `RtdToTemplateConverter`.
  * `ETD` (EndpointType Definition) covers both scopes; the actual kind is on
  * the template's `openchoreo.io/etd-kind` annotation.
@@ -57,7 +57,7 @@ export class EtdToTemplateConverter {
 
   /**
    * Convert a ClusterEndpointType to a scaffolder Template entity in the
-   * `openchoreo-cluster` namespace. The developer picks the project and
+   * `openriti-cluster` namespace. The developer picks the project and
    * namespace explicitly.
    */
   convertClusterEtdToTemplateEntity(cet: EndpointTypeCRD): Entity {
@@ -74,7 +74,7 @@ export class EtdToTemplateConverter {
     etdKind: EtdKind,
   ): Entity {
     const title = et.metadata.displayName || formatTitle(et.metadata.name);
-    // Cluster templates must not pre-fill `openchoreo-cluster`, which is not
+    // Cluster templates must not pre-fill `openriti-cluster`, which is not
     // a user namespace.
     const defaultNamespace =
       etdKind === 'ClusterEndpointType' ? '' : templateNamespace;
@@ -252,7 +252,7 @@ export class EtdToTemplateConverter {
     return [
       {
         id: 'create-endpoint',
-        name: 'Create OpenChoreo Endpoint',
+        name: 'Create OpenRiti Endpoint',
         action: 'openchoreo:endpoint:create',
         input: {
           namespaceName: '${{ parameters.project_namespace.namespace_name }}',

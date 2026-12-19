@@ -1,7 +1,7 @@
 import { Entity } from '@backstage/catalog-model';
 
 /**
- * Backstage catalog ComponentType kind Entity. Represents an OpenChoreo component type definition.
+ * Backstage catalog ComponentType kind Entity. Represents an OpenRiti component type definition.
  *
  * @public
  */

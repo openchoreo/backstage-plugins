@@ -1,6 +1,6 @@
 import { InputError } from '@backstage/errors';
 
-/** The longest rollback message the OpenChoreo API accepts, in characters. */
+/** The longest rollback message the OpenRiti API accepts, in characters. */
 const MAX_ROLLBACK_MESSAGE_LENGTH = 1024;
 
 /** The highest revision history limit accepted from the portal. */

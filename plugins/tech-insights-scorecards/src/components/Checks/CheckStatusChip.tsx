@@ -4,7 +4,7 @@ import { makeStyles, Theme } from '@material-ui/core/styles';
 import type { CheckStatus } from '../../api/types';
 
 /*
- * The same pill as OpenChoreo's StatusBadge (padding, type size, leading dot,
+ * The same pill as OpenRiti's StatusBadge (padding, type size, leading dot,
  * palette light/dark pair), built from the MUI theme alone since this
  * package can't depend on a host design system.
  */

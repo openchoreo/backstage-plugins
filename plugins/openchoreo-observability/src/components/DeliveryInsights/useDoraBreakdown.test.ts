@@ -30,7 +30,7 @@ const summary = (total: number) =>
     summary: { deploymentFrequency: { total } },
   } as unknown as DoraMetricsResponse);
 
-/** Environment entities as the catalog module writes them: in the OpenChoreo
+/** Environment entities as the catalog module writes them: in the OpenRiti
  *  namespace *and* annotated with it. */
 const envEntity = (name: string, namespace: string) => ({
   kind: 'Environment',
@@ -47,7 +47,7 @@ describe('useDoraBreakdown', () => {
     getDoraMetrics.mockResolvedValue(summary(1));
   });
 
-  // `translateEnvironmentToEntity` puts Environment entities *in* the OpenChoreo
+  // `translateEnvironmentToEntity` puts Environment entities *in* the OpenRiti
   // namespace (`metadata.namespace`), unlike Systems and Components which live in
   // it only by annotation. Querying by namespace is what the rest of the plugin
   // does (see CostInsights' `useNamespaceEnvironments`), and it has to keep

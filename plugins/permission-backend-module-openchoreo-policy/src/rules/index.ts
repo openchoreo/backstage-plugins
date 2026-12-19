@@ -24,12 +24,12 @@ export {
 } from './kindCapabilityCodec';
 
 /**
- * All OpenChoreo permission rules as a Record (required by createConditionExports).
+ * All OpenRiti permission rules as a Record (required by createConditionExports).
  */
 export const openchoreoPermissionRules = { matchesCapability };
 
 /**
- * All catalog entity permission rules for OpenChoreo.
+ * All catalog entity permission rules for OpenRiti.
  * These rules work with the catalog-entity resource type.
  */
 export const openchoreoСatalogPermissionRules = {
@@ -37,7 +37,7 @@ export const openchoreoСatalogPermissionRules = {
 };
 
 /**
- * Condition exports for OpenChoreo component permissions.
+ * Condition exports for OpenRiti component permissions.
  * Provides helper functions for creating conditional decisions.
  */
 const { conditions, createConditionalDecision } = createConditionExports({
@@ -46,7 +46,7 @@ const { conditions, createConditionalDecision } = createConditionExports({
 });
 
 /**
- * OpenChoreo permission conditions.
+ * OpenRiti permission conditions.
  * Use these to create conditional permission decisions.
  *
  * @example
@@ -64,6 +64,6 @@ const { conditions, createConditionalDecision } = createConditionExports({
 export const openchoreoConditions = conditions;
 
 /**
- * Creates a conditional decision for OpenChoreo permissions.
+ * Creates a conditional decision for OpenRiti permissions.
  */
 export const createOpenChoreoConditionalDecision = createConditionalDecision;

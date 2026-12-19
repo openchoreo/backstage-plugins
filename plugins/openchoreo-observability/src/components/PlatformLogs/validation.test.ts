@@ -8,10 +8,10 @@ import {
 describe('validateLabelSelector', () => {
   it.each([
     ['empty means no filter', ''],
-    ['a single pair', 'openchoreo.dev/plane=controlplane'],
-    ['comma means AND', 'openchoreo.dev/plane=dataplane,tier=infra'],
+    ['a single pair', 'openriti.dev/plane=controlplane'],
+    ['comma means AND', 'openriti.dev/plane=dataplane,tier=infra'],
     ['surrounding whitespace', ' app.kubernetes.io/name = openbao '],
-    ['an empty value', 'openchoreo.dev/plane='],
+    ['an empty value', 'openriti.dev/plane='],
     ['the same pair repeated', 'tier=infra,tier=infra'],
     // A trailing comma is how you type the next pair; flagging it would put the field
     // in an error state through the whole of normal typing.
@@ -21,7 +21,7 @@ describe('validateLabelSelector', () => {
   });
 
   it.each([
-    ['a term with no equals', 'openchoreo.dev/plane', /not a key=value pair/],
+    ['a term with no equals', 'openriti.dev/plane', /not a key=value pair/],
     ['a missing label name', '=controlplane', /no label name/],
     ['an inequality', 'tier!=infra', /Only equality selectors/],
     ['a double equals', 'tier==infra', /Only equality selectors/],
@@ -38,7 +38,7 @@ describe('validateLabelSelector', () => {
   // The whole point of the change: the states you pass through while typing a valid
   // selector must not be applied, and must say why.
   it('rejects every prefix of a pair until the value begins', () => {
-    const target = 'openchoreo.dev/plane=controlplane';
+    const target = 'openriti.dev/plane=controlplane';
     const rejected: string[] = [];
 
     for (let i = 1; i < target.length; i++) {
@@ -47,11 +47,11 @@ describe('validateLabelSelector', () => {
       }
     }
 
-    // Everything up to and including "openchoreo.dev/plane" has no "=" yet.
-    expect(rejected).toContain('openchoreo.dev/plane');
+    // Everything up to and including "openriti.dev/plane" has no "=" yet.
+    expect(rejected).toContain('openriti.dev/plane');
     expect(rejected).toContain('o');
     // Once the "=" is typed the selector parses, even with an empty value.
-    expect(validateLabelSelector('openchoreo.dev/plane=')).toBeUndefined();
+    expect(validateLabelSelector('openriti.dev/plane=')).toBeUndefined();
     expect(validateLabelSelector(target)).toBeUndefined();
   });
 

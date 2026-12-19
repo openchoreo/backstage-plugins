@@ -15,6 +15,10 @@ import {
   type ReleaseLineSummary,
   type ReleaseLineOverrides,
   type ReleaseLineResource,
+  type AllowedEndpointTypeEntry,
+  type ComponentEndpointInput,
+  type ComponentEndpointSummary,
+  type EndpointTypeKind,
 } from '@openchoreo/backstage-plugin-common';
 import { CLUSTER_SCOPED_RESOURCE_KINDS } from './OpenChoreoClientApi';
 import type {
@@ -103,6 +107,8 @@ const API_ENDPOINTS = {
   PATCH_RELEASE_BINDING: '/patch-release-binding',
   RESOURCE_TREE: '/resourcetree',
   RESOURCE_EVENTS: '/resource-events',
+  ENDPOINT_RESOURCE_TREE: '/endpoint-resourcetree',
+  ENDPOINT_RESOURCE_EVENTS: '/endpoint-resource-events',
   POD_LOGS: '/pod-logs',
   WORKFLOW_SCHEMA: '/workflow-schema',
   COMPONENT_WORKFLOW_PARAMETERS: '/workflow-parameters',
@@ -123,6 +129,10 @@ const API_ENDPOINTS = {
   ENDPOINT_RELEASE: '/endpoint-release',
   ENDPOINT_RELEASE_SCHEMA: '/endpoint-release-schema',
   ENDPOINT_BACKENDS: '/endpoint-backends',
+  ENDPOINT_TYPE_SCHEMA: '/endpoint-type-schema',
+  CLUSTER_ENDPOINT_TYPE_SCHEMA: '/cluster-endpoint-type-schema',
+  COMPONENT_ENDPOINTS: '/component-endpoints',
+  RELEASE_LINE_ENDPOINT_DRAFTS: '/release-line-endpoint-drafts',
   COMPONENT_TRAITS: '/component-traits',
   RELEASE_LINE: '/release-line',
   COMPONENT_CONFIG: '/component-config',
@@ -182,7 +192,7 @@ function buildReleaseLineResource(
   overrides: ReleaseLineOverrides,
 ): ReleaseLineResource {
   return {
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'ReleaseLine',
     metadata: { name: releaseLineName, namespace: metadata.namespace },
     spec: {
@@ -227,6 +237,16 @@ function withReleaseLine(
 ): Record<string, string> {
   const line = toStoredReleaseLine(releaseLine);
   return line ? { ...params, releaseLine: line } : params;
+}
+
+/** The component a Component entity stands for, as the BFF's bodies name it. */
+function componentRefBody(entity: Entity) {
+  const { component, project, namespace } = extractEntityMetadata(entity);
+  return {
+    componentName: component,
+    projectName: project,
+    namespaceName: namespace,
+  };
 }
 
 /** The `releaseLine` body field for a release line, left out for the main line. */
@@ -288,7 +308,7 @@ interface ProjectEntityMetadata {
 
 function extractProjectEntityMetadata(entity: Entity): ProjectEntityMetadata {
   // A Project entity (catalog kind System) carries its project name as the
-  // entity name; the OpenChoreo namespace is annotated.
+  // entity name; the OpenRiti namespace is annotated.
   const projectName = entity.metadata.name;
   const namespaceName =
     entity.metadata.annotations?.[CHOREO_ANNOTATIONS.NAMESPACE];
@@ -304,15 +324,15 @@ function extractProjectEntityMetadata(entity: Entity): ProjectEntityMetadata {
 }
 
 // ============================================
-// OpenChoreo Client Implementation
+// OpenRiti Client Implementation
 // ============================================
 
 type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT';
 
 /**
- * OpenChoreo Client - implements all OpenChoreo backend operations.
+ * OpenRiti Client - implements all OpenRiti backend operations.
  *
- * This class encapsulates all API calls to the OpenChoreo backend,
+ * This class encapsulates all API calls to the OpenRiti backend,
  * handling authentication, URL construction, and error handling.
  */
 export class OpenChoreoClient implements OpenChoreoClientApi {
@@ -704,7 +724,12 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
 
   async addEndpointBackend(
     entity: Entity,
-    backend: { component: string; workloadEndpoint: string; weight?: number },
+    backend: {
+      component: string;
+      workloadEndpoint: string;
+      releaseLine?: string;
+      weight?: number;
+    },
   ): Promise<{ name: string; backendName: string }> {
     const { namespaceName, endpointName } =
       extractEndpointEntityMetadata(entity);
@@ -739,6 +764,121 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
     });
   }
 
+  async fetchEndpointTypeParametersSchema(
+    kind: 'EndpointType' | 'ClusterEndpointType',
+    name: string,
+    namespaceName?: string,
+  ): Promise<{ success: boolean; data?: Record<string, unknown> }> {
+    if (kind === 'ClusterEndpointType') {
+      return this.apiFetch(API_ENDPOINTS.CLUSTER_ENDPOINT_TYPE_SCHEMA, {
+        params: { cetName: name },
+      });
+    }
+    if (!namespaceName) {
+      throw new Error(`A namespace is required to read EndpointType ${name}`);
+    }
+    return this.apiFetch(API_ENDPOINTS.ENDPOINT_TYPE_SCHEMA, {
+      params: { namespaceName, etName: name },
+    });
+  }
+
+  async fetchComponentEndpoints(
+    entity: Entity,
+    releaseLine?: string,
+  ): Promise<{
+    endpoints: ComponentEndpointSummary[];
+    allowedEndpoints: AllowedEndpointTypeEntry[];
+    /** Whether the ComponentType stays on legacy endpoints. */
+    legacyEndpoints: boolean;
+  }> {
+    const { component, project, namespace } = extractEntityMetadata(entity);
+    const annotations = entity.metadata.annotations ?? {};
+    // The annotation reads `<workloadType>/<name>`.
+    const componentType = annotations[CHOREO_ANNOTATIONS.COMPONENT_TYPE] ?? '';
+    return this.apiFetch(API_ENDPOINTS.COMPONENT_ENDPOINTS, {
+      params: withReleaseLine(
+        {
+          componentName: component,
+          projectName: project,
+          namespaceName: namespace,
+          componentTypeKind:
+            annotations[CHOREO_ANNOTATIONS.COMPONENT_TYPE_KIND] ??
+            'ComponentType',
+          componentTypeName: componentType.slice(
+            componentType.indexOf('/') + 1,
+          ),
+        },
+        releaseLine,
+      ),
+    });
+  }
+
+  async fetchReleaseLineEndpointDrafts(
+    entity: Entity,
+    releaseLine: string,
+  ): Promise<ComponentEndpointInput[]> {
+    return this.apiFetch(API_ENDPOINTS.RELEASE_LINE_ENDPOINT_DRAFTS, {
+      params: withReleaseLine(componentRefBody(entity), releaseLine),
+    });
+  }
+
+  async createComponentEndpoint(
+    entity: Entity,
+    endpoint: {
+      workloadEndpoint: string;
+      typeKind: EndpointTypeKind;
+      typeName: string;
+      visibility: string[];
+      parameters?: Record<string, unknown>;
+      autoDeploy: boolean;
+    },
+    releaseLine?: string,
+  ): Promise<{ name: string }> {
+    return this.apiFetch(API_ENDPOINTS.COMPONENT_ENDPOINTS, {
+      method: 'POST',
+      body: {
+        ...componentRefBody(entity),
+        ...releaseLineField(releaseLine),
+        ...endpoint,
+      },
+    });
+  }
+
+  async updateComponentEndpoint(
+    entity: Entity,
+    endpointName: string,
+    update: {
+      visibility: string[];
+      parameters?: Record<string, unknown>;
+      workloadEndpoint?: string;
+    },
+    releaseLine?: string,
+  ): Promise<ComponentEndpointSummary> {
+    return this.apiFetch(API_ENDPOINTS.COMPONENT_ENDPOINTS, {
+      method: 'PUT',
+      body: {
+        ...componentRefBody(entity),
+        ...releaseLineField(releaseLine),
+        endpointName,
+        ...update,
+      },
+    });
+  }
+
+  async deleteComponentEndpoint(
+    entity: Entity,
+    endpointName: string,
+    releaseLine?: string,
+  ): Promise<void> {
+    await this.apiFetch(API_ENDPOINTS.COMPONENT_ENDPOINTS, {
+      method: 'DELETE',
+      body: {
+        ...componentRefBody(entity),
+        ...releaseLineField(releaseLine),
+        endpointName,
+      },
+    });
+  }
   async fetchProjectEnvironmentInfo(
     entity: Entity,
   ): Promise<ProjectEnvironment[]> {
@@ -1014,6 +1154,7 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
     traitEnvironmentConfigs?: unknown,
     workloadOverrides?: any,
     releaseLine?: string,
+    sourceEnvironment?: string,
   ): Promise<any> {
     const { component, project, namespace } = extractEntityMetadata(entity);
 
@@ -1023,6 +1164,7 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
       componentName: component,
       environment,
       releaseName,
+      ...(sourceEnvironment && { sourceEnvironment }),
     };
     Object.assign(body, releaseLineField(releaseLine));
 
@@ -1109,6 +1251,43 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
         params: {
           namespaceName,
           releaseBindingName,
+          group: resourceParams.group,
+          version: resourceParams.version,
+          kind: resourceParams.kind,
+          name: resourceParams.name,
+        },
+      },
+    );
+  }
+
+  async fetchEndpointResourceTree(
+    namespaceName: string,
+    endpointReleaseBindingName: string,
+  ): Promise<any> {
+    return this.apiFetch(API_ENDPOINTS.ENDPOINT_RESOURCE_TREE, {
+      params: {
+        namespaceName,
+        endpointReleaseBindingName,
+      },
+    });
+  }
+
+  async fetchEndpointResourceEvents(
+    namespaceName: string,
+    endpointReleaseBindingName: string,
+    resourceParams: {
+      group: string;
+      version: string;
+      kind: string;
+      name: string;
+    },
+  ): Promise<ResourceEventsResponse> {
+    return this.apiFetch<ResourceEventsResponse>(
+      API_ENDPOINTS.ENDPOINT_RESOURCE_EVENTS,
+      {
+        params: {
+          namespaceName,
+          endpointReleaseBindingName,
           group: resourceParams.group,
           version: resourceParams.version,
           kind: resourceParams.kind,
@@ -1463,7 +1642,7 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
     );
     if (description) {
       releaseLine.metadata.annotations = {
-        'openchoreo.dev/description': description,
+        'openriti.dev/description': description,
       };
     }
     const response = await this.apiFetch<{ data: ReleaseLineResource }>(

@@ -1,7 +1,7 @@
 import { Entity } from '@backstage/catalog-model';
 
 /**
- * Backstage catalog ClusterEndpointType kind Entity. Represents an OpenChoreo
+ * Backstage catalog ClusterEndpointType kind Entity. Represents an OpenRiti
  * cluster-scoped endpoint type: a routing template that Endpoints reference.
  *
  * @public

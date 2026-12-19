@@ -49,15 +49,15 @@ const buildConfig = (
   } = overrides;
   return {
     getString: (k: string) => {
-      if (k === 'openchoreo.baseUrl') return baseUrl;
+      if (k === 'openriti.baseUrl') return baseUrl;
       throw new Error(`unexpected getString: ${k}`);
     },
     getOptionalBoolean: (k: string) => {
-      if (k === 'openchoreo.features.auth.enabled') return authzEnabled;
+      if (k === 'openriti.features.auth.enabled') return authzEnabled;
       return undefined;
     },
     getOptionalString: (k: string) => {
-      if (k === 'openchoreo.defaultOwner') return defaultOwner;
+      if (k === 'openriti.defaultOwner') return defaultOwner;
       return undefined;
     },
   } as any;
@@ -122,10 +122,10 @@ describe('createResourceAction', () => {
     expect(path).toBe('/api/v1/namespaces/{namespaceName}/resources');
     expect(opts.params.path.namespaceName).toBe('finance');
     expect(opts.body.metadata.name).toBe('analytics-db');
-    expect(opts.body.metadata.annotations['openchoreo.dev/display-name']).toBe(
+    expect(opts.body.metadata.annotations['openriti.dev/display-name']).toBe(
       'Analytics DB',
     );
-    expect(opts.body.metadata.annotations['openchoreo.dev/description']).toBe(
+    expect(opts.body.metadata.annotations['openriti.dev/description']).toBe(
       'Primary analytics database',
     );
     expect(opts.body.spec.owner.projectName).toBe('analytics');

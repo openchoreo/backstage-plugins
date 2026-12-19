@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderInTestApp } from '@backstage/test-utils';
+import type { Entity } from '@backstage/catalog-model';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { ObservabilityMetricsPage } from './ObservabilityMetricsPage';
 
@@ -86,9 +87,23 @@ const defaultEnvironment = {
   dataPlaneRef: { kind: 'DataPlane', name: 'default-dp' },
 };
 
-function renderPage() {
+const resourceEntity = {
+  apiVersion: 'backstage.io/v1alpha1',
+  kind: 'Resource',
+  metadata: {
+    name: 'cache',
+    annotations: {
+      'openchoreo.io/namespace': 'dev-ns',
+      'openchoreo.io/project': 'my-project',
+      'openchoreo.io/resource': 'cache',
+    },
+  },
+  spec: { owner: 'team-a', type: 'redis' },
+};
+
+function renderPage(entity: Entity = defaultEntity) {
   return renderInTestApp(
-    <EntityProvider entity={defaultEntity}>
+    <EntityProvider entity={entity}>
       <ObservabilityMetricsPage />
     </EntityProvider>,
   );
@@ -203,6 +218,33 @@ describe('ObservabilityMetricsPage', () => {
     expect(screen.getByText('Memory Usage')).toBeInTheDocument();
     expect(screen.getByText('Network Throughput')).toBeInTheDocument();
     expect(screen.getByText('Network Latency')).toBeInTheDocument();
+  });
+
+  it('renders only CPU and memory cards for a Resource', async () => {
+    await renderPage(resourceEntity);
+
+    expect(screen.getByText('CPU Usage')).toBeInTheDocument();
+    expect(screen.getByText('Memory Usage')).toBeInTheDocument();
+    expect(screen.queryByText('Network Throughput')).not.toBeInTheDocument();
+    expect(screen.queryByText('Network Latency')).not.toBeInTheDocument();
+  });
+
+  it('names a Resource when observability is disabled for it', async () => {
+    mockUseMetrics.mockReturnValue({
+      metrics: null,
+      loading: false,
+      error: 'Observability is not enabled for this component',
+      fetchMetrics: jest.fn(),
+      refresh: jest.fn(),
+    });
+
+    await renderPage(resourceEntity);
+
+    expect(
+      screen.getByText(
+        'Observability is not enabled for this resource in the current environment. Enable observability to view metrics.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('renders metric graph components', async () => {

@@ -16,7 +16,7 @@ export const createProjectTypeDefinitionAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:projecttype-definition:create',
-    description: 'Create OpenChoreo ProjectType',
+    description: 'Create OpenRiti ProjectType',
     schema: {
       input: {
         namespaceName: z =>
@@ -80,11 +80,11 @@ export const createProjectTypeDefinitionAction = (
       }
 
       // Get the base URL from configuration
-      const baseUrl = config.getString('openchoreo.baseUrl');
+      const baseUrl = config.getString('openriti.baseUrl');
 
       // Check if authorization is enabled (defaults to true)
       const authzEnabled =
-        config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+        config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
       // Get user token from secrets (injected by form decorator) when authz is enabled
       const token = authzEnabled
@@ -163,13 +163,13 @@ export const createProjectTypeDefinitionAction = (
           const entity = translateProjectTypeToEntity(
             {
               name: resultName || (yamlMetadata?.name as string),
-              displayName: annotations['openchoreo.dev/display-name'],
-              description: annotations['openchoreo.dev/description'],
+              displayName: annotations['openriti.dev/display-name'],
+              description: annotations['openriti.dev/description'],
               createdAt: new Date().toISOString(),
             },
             namespaceName,
             {
-              locationKey: 'OpenChoreoEntityProvider',
+              locationKey: 'OpenRitiEntityProvider',
             },
           );
 

@@ -1,7 +1,7 @@
 import { Entity } from '@backstage/catalog-model';
 
 /**
- * Backstage catalog ProjectType kind Entity. Represents an OpenChoreo
+ * Backstage catalog ProjectType kind Entity. Represents an OpenRiti
  * namespaced project type definition — a platform-engineer template that
  * carries the parameter/environmentConfig schemas, validations, and
  * namespace-scoped resource templates applied to a project's cell namespace.

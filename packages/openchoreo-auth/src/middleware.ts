@@ -27,7 +27,7 @@ type RequestWithUserToken = Request & {
  * Use `getUserTokenFromRequest()` to retrieve the token from the request,
  * or `getUserTokenFromContext()` to retrieve it from anywhere in the request lifecycle.
  *
- * @param tokenService - OpenChoreo token service for extracting tokens
+ * @param tokenService - OpenRiti token service for extracting tokens
  * @returns Express middleware function
  *
  * @example
@@ -81,7 +81,7 @@ export function getUserTokenFromRequest(req: Request): string | undefined {
 /**
  * Creates middleware that requires authentication for mutating operations.
  *
- * When auth is enabled (openchoreo.features.auth.enabled=true), this middleware
+ * When auth is enabled (openriti.features.auth.enabled=true), this middleware
  * checks for a valid user token on the request. If no token is present, it rejects
  * the request with a 401 Unauthorized error.
  *
@@ -89,7 +89,7 @@ export function getUserTokenFromRequest(req: Request): string | undefined {
  * This prevents guest users from accidentally triggering mutations when auth was
  * intentionally disabled.
  *
- * @param tokenService - OpenChoreo token service for extracting tokens
+ * @param tokenService - OpenRiti token service for extracting tokens
  * @param authEnabled - Whether authentication is enabled (from config)
  * @returns Express middleware function
  *
@@ -126,7 +126,7 @@ export function createRequireAuthMiddleware(
 }
 
 /**
- * Creates middleware that reads the OpenChoreo IDP token from the request header
+ * Creates middleware that reads the OpenRiti IDP token from the request header
  * and establishes a token context using AsyncLocalStorage.
  *
  * This middleware is designed to be applied at the root HTTP router level,
@@ -135,7 +135,7 @@ export function createRequireAuthMiddleware(
  * `getUserTokenFromContext()`.
  *
  * This is critical for the permission system, which needs access to the
- * user's IDP token to query the OpenChoreo /authz/profile API, but doesn't
+ * user's IDP token to query the OpenRiti /authz/profile API, but doesn't
  * have direct access to the request object.
  *
  * @returns Express middleware function

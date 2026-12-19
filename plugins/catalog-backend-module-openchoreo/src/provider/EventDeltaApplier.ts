@@ -122,8 +122,8 @@ type NewClusterWorkflowPlane =
 type NewNamespace = OpenChoreoComponents['schemas']['Namespace'];
 
 /**
- * Subsystem of `OpenChoreoEntityProvider` that handles webhook events from
- * the OpenChoreo event-forwarder. For each event it does the minimum work needed
+ * Subsystem of `OpenRitiEntityProvider` that handles webhook events from
+ * the OpenRiti event-forwarder. For each event it does the minimum work needed
  * to converge the catalog: fetch the affected resource(s), translate them
  * into Backstage entities (using the same translators the periodic full
  * sync uses), and apply a delta mutation.
@@ -238,7 +238,7 @@ export class EventDeltaApplier {
    * translateNew*ToEntity functions: each OC CR kind has a fixed Backstage
    * kind, and the Backstage entity is namespaced by the Kubernetes
    * namespace the CR lives in (or the cluster pseudo-namespace
-   * `openchoreo-cluster` for cluster-scoped kinds).
+   * `openriti-cluster` for cluster-scoped kinds).
    */
   private buildEntityRef(
     backstageKind: string,
@@ -702,8 +702,8 @@ export class EventDeltaApplier {
 
   /**
    * Refreshes the Backstage Domain entity that mirrors a single
-   * OpenChoreo Organization (a Kubernetes Namespace marked with
-   * `openchoreo.dev/control-plane=true`).
+   * OpenRiti Organization (a Kubernetes Namespace marked with
+   * `openriti.dev/control-plane=true`).
    *
    * On 404 from the OC API (namespace deleted, or label removed so OC
    * no longer treats it as an organization), the Domain entity is
@@ -836,7 +836,7 @@ export class EventDeltaApplier {
       component.spec as { owner?: { projectName?: string } } | undefined
     )?.owner?.projectName;
     if (!projectName) {
-      // A Component CR without owner.projectName violates the OpenChoreo
+      // A Component CR without owner.projectName violates the OpenRiti
       // schema. Throw so the event-loop's catch logs it as an error rather
       // than silently dropping the entity from the catalog until the next
       // periodic sync surfaces the same broken resource.
@@ -947,6 +947,7 @@ export class EventDeltaApplier {
         ns,
         resolvedOwner,
         this.translatorContext,
+        component,
       ),
     );
 
@@ -1030,6 +1031,7 @@ export class EventDeltaApplier {
             ns,
             owner,
             this.translatorContext,
+            component,
           ),
         ]);
         if (!known) {
@@ -1307,7 +1309,7 @@ export class EventDeltaApplier {
   /**
    * Same as `buildComponentTypeTemplateEntity` but for a cluster-scoped
    * ComponentType. The derived Template entity is namespaced under
-   * `openchoreo-cluster`.
+   * `openriti-cluster`.
    */
   private async buildClusterComponentTypeTemplateEntity(
     client: OpenChoreoApiClient,
@@ -1324,7 +1326,7 @@ export class EventDeltaApplier {
     if (templateUrl) {
       return this.resolveCustomTemplate(templateUrl, {
         ctdName: cctName,
-        namespace: 'openchoreo-cluster',
+        namespace: 'openriti-cluster',
         workloadType: cct.spec?.workloadType ?? 'deployment',
         displayName: getDisplayName(cct),
         ctdKind: 'ClusterComponentType',
@@ -1447,7 +1449,7 @@ export class EventDeltaApplier {
 
   /**
    * Same as `buildResourceTypeTemplateEntity` but for a cluster-scoped
-   * ResourceType. Template entity lives in `openchoreo-cluster`.
+   * ResourceType. Template entity lives in `openriti-cluster`.
    */
   private async buildClusterResourceTypeTemplateEntity(
     client: OpenChoreoApiClient,
@@ -1534,7 +1536,7 @@ export class EventDeltaApplier {
 
   /**
    * Same as `buildProjectTypeTemplateEntity` but for a cluster-scoped
-   * ProjectType. Template entity lives in `openchoreo-cluster`.
+   * ProjectType. Template entity lives in `openriti-cluster`.
    */
   private buildClusterProjectTypeTemplateEntity(
     cpt: NewClusterProjectType,
@@ -1751,10 +1753,10 @@ export class EventDeltaApplier {
     const cet = await this.fetchClusterEndpointType(client, name);
     if (!cet) {
       await this.removeEntityRefs([
-        this.buildEntityRef('clusterendpointtype', 'openchoreo-cluster', name),
+        this.buildEntityRef('clusterendpointtype', 'openriti-cluster', name),
         this.buildEntityRef(
           'template',
-          'openchoreo-cluster',
+          'openriti-cluster',
           endpointTemplateName(name),
         ),
       ]);
@@ -1818,12 +1820,8 @@ export class EventDeltaApplier {
     const cct = await this.fetchClusterComponentType(client, name);
     if (!cct) {
       await this.removeEntityRefs([
-        this.buildEntityRef('clustercomponenttype', 'openchoreo-cluster', name),
-        this.buildEntityRef(
-          'template',
-          'openchoreo-cluster',
-          `template-${name}`,
-        ),
+        this.buildEntityRef('clustercomponenttype', 'openriti-cluster', name),
+        this.buildEntityRef('template', 'openriti-cluster', `template-${name}`),
       ]);
       return;
     }
@@ -1846,10 +1844,10 @@ export class EventDeltaApplier {
     const crt = await this.fetchClusterResourceType(client, name);
     if (!crt) {
       await this.removeEntityRefs([
-        this.buildEntityRef('clusterresourcetype', 'openchoreo-cluster', name),
+        this.buildEntityRef('clusterresourcetype', 'openriti-cluster', name),
         this.buildEntityRef(
           'template',
-          'openchoreo-cluster',
+          'openriti-cluster',
           `template-resource-${name}`,
         ),
       ]);
@@ -1874,10 +1872,10 @@ export class EventDeltaApplier {
     const cpt = await this.fetchClusterProjectType(client, name);
     if (!cpt) {
       await this.removeEntityRefs([
-        this.buildEntityRef('clusterprojecttype', 'openchoreo-cluster', name),
+        this.buildEntityRef('clusterprojecttype', 'openriti-cluster', name),
         this.buildEntityRef(
           'template',
-          'openchoreo-cluster',
+          'openriti-cluster',
           `template-project-${name}`,
         ),
       ]);
@@ -1898,7 +1896,7 @@ export class EventDeltaApplier {
     const ct = await this.fetchClusterTrait(client, name);
     if (!ct) {
       await this.removeEntityRefs([
-        this.buildEntityRef('clustertraittype', 'openchoreo-cluster', name),
+        this.buildEntityRef('clustertraittype', 'openriti-cluster', name),
       ]);
       return;
     }
@@ -1912,7 +1910,7 @@ export class EventDeltaApplier {
     const cw = await this.fetchClusterWorkflow(client, name);
     if (!cw) {
       await this.removeEntityRefs([
-        this.buildEntityRef('clusterworkflow', 'openchoreo-cluster', name),
+        this.buildEntityRef('clusterworkflow', 'openriti-cluster', name),
       ]);
       return;
     }
@@ -1926,7 +1924,7 @@ export class EventDeltaApplier {
     const cdp = await this.fetchClusterDataPlane(client, name);
     if (!cdp) {
       await this.removeEntityRefs([
-        this.buildEntityRef('clusterdataplane', 'openchoreo-cluster', name),
+        this.buildEntityRef('clusterdataplane', 'openriti-cluster', name),
       ]);
       return;
     }
@@ -1945,7 +1943,7 @@ export class EventDeltaApplier {
       await this.removeEntityRefs([
         this.buildEntityRef(
           'clusterobservabilityplane',
-          'openchoreo-cluster',
+          'openriti-cluster',
           name,
         ),
       ]);
@@ -1964,7 +1962,7 @@ export class EventDeltaApplier {
     const cwp = await this.fetchClusterWorkflowPlane(client, name);
     if (!cwp) {
       await this.removeEntityRefs([
-        this.buildEntityRef('clusterworkflowplane', 'openchoreo-cluster', name),
+        this.buildEntityRef('clusterworkflowplane', 'openriti-cluster', name),
       ]);
       return;
     }
@@ -1979,7 +1977,7 @@ export class EventDeltaApplier {
   // -------------------------- Dispatch -----------------------------------
 
   /**
-   * Handle one OpenChoreo webhook event by refreshing only the affected
+   * Handle one OpenRiti webhook event by refreshing only the affected
    * entity. All translators and processors used here are the same ones
    * the periodic full sync uses, so both paths converge to the same
    * catalog state.
@@ -2101,7 +2099,7 @@ export class EventDeltaApplier {
    *
    * Resolution: fetch the Workload by its own name, read
    * `spec.owner.componentName` (canonical, immutable schema field), or
-   * fall back to the `openchoreo.dev/component` label which OC's
+   * fall back to the `openriti.dev/component` label which OC's
    * controllers project for selector convenience. The fetched workload
    * is passed straight through to refreshComponent so it isn't fetched
    * a second time inside.
@@ -2137,10 +2135,10 @@ export class EventDeltaApplier {
     const componentName =
       (workload.spec as { owner?: { componentName?: string } } | undefined)
         ?.owner?.componentName ??
-      workload.metadata?.labels?.['openchoreo.dev/component'];
+      workload.metadata?.labels?.['openriti.dev/component'];
     if (!componentName) {
       this.logger.warn(
-        `Workload ${ns}/${name} has no spec.owner.componentName or openchoreo.dev/component label; cannot link to a component`,
+        `Workload ${ns}/${name} has no spec.owner.componentName or openriti.dev/component label; cannot link to a component`,
       );
       return;
     }

@@ -16,7 +16,7 @@ export const createTraitDefinitionAction = (
 ) => {
   return createTemplateAction({
     id: 'openchoreo:trait-definition:create',
-    description: 'Create OpenChoreo Trait',
+    description: 'Create OpenRiti Trait',
     schema: {
       input: {
         namespaceName: z =>
@@ -79,11 +79,11 @@ export const createTraitDefinitionAction = (
       }
 
       // Get the base URL from configuration
-      const baseUrl = config.getString('openchoreo.baseUrl');
+      const baseUrl = config.getString('openriti.baseUrl');
 
       // Check if authorization is enabled (defaults to true)
       const authzEnabled =
-        config.getOptionalBoolean('openchoreo.features.auth.enabled') ?? true;
+        config.getOptionalBoolean('openriti.features.auth.enabled') ?? true;
 
       // Get user token from secrets (injected by form decorator) when authz is enabled
       const token = authzEnabled
@@ -151,13 +151,13 @@ export const createTraitDefinitionAction = (
           const entity = translateTraitToEntity(
             {
               name: resultName || (yamlMetadata?.name as string),
-              displayName: annotations['openchoreo.dev/display-name'],
-              description: annotations['openchoreo.dev/description'],
+              displayName: annotations['openriti.dev/display-name'],
+              description: annotations['openriti.dev/description'],
               createdAt: new Date().toISOString(),
             },
             namespaceName,
             {
-              locationKey: 'provider:OpenChoreoEntityProvider',
+              locationKey: 'provider:OpenRitiEntityProvider',
             },
           );
 

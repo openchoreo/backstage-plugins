@@ -287,7 +287,7 @@ export const EditSecretDialog = ({
     try {
       // Echo existing labels back: the backend replaces the full user-set
       // label map on each PUT, so omitting them would strip category labels
-      // (e.g. `openchoreo.dev/secret-type: git-credentials`).
+      // (e.g. `openriti.dev/secret-type: git-credentials`).
       await onSubmit(secret.name, { data, labels: existingLabels });
       onClose();
     } catch (err) {

@@ -3,7 +3,7 @@ import { OpenChoreoTokenService } from './OpenChoreoTokenService';
 
 /**
  * No-op implementation of OpenChoreoTokenService.
- * Used when authentication is disabled (openchoreo.features.auth.enabled = false).
+ * Used when authentication is disabled (openriti.features.auth.enabled = false).
  * All token operations return undefined or false.
  */
 export class NoOpTokenService implements OpenChoreoTokenService {
@@ -13,7 +13,7 @@ export class NoOpTokenService implements OpenChoreoTokenService {
 
   getUserTokenRequired(_req: Request): string {
     throw new Error(
-      'Authentication is disabled (openchoreo.features.auth.enabled = false)',
+      'Authentication is disabled (openriti.features.auth.enabled = false)',
     );
   }
 

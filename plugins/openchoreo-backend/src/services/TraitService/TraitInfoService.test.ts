@@ -31,8 +31,8 @@ const baseMeta = {
   creationTimestamp: '2025-01-06T10:00:00Z',
   labels: {},
   annotations: {
-    'openchoreo.dev/display-name': 'My Trait',
-    'openchoreo.dev/description': 'A test trait',
+    'openriti.dev/display-name': 'My Trait',
+    'openriti.dev/description': 'A test trait',
   },
 };
 

@@ -18,4 +18,4 @@ The environment panel shows the active revision of a component or resource bindi
 
 A component with release lines shows one binding's revisions. Rollback, revision delete and limit changes need the `openchoreo.releasebinding.rollback`, `openchoreo.releasebinding.deleterevision` and binding update permissions (and their resource binding equivalents); actions the user can't perform are disabled.
 
-The backend adds routes to list and delete revisions, roll back a binding, and `GET`/`PUT /binding-revision-history-limit`. A single revision is read from the OpenChoreo API (`GET /api/v1/namespaces/{namespaceName}/releasebindingrevisions/{releaseBindingRevisionName}` and its resource equivalent), not through a backend route. The OpenAPI spec and generated client are synced with the API.
+The backend adds routes to list and delete revisions, roll back a binding, and `GET`/`PUT /binding-revision-history-limit`. A single revision is read from the OpenRiti API (`GET /api/v1/namespaces/{namespaceName}/releasebindingrevisions/{releaseBindingRevisionName}` and its resource equivalent), not through a backend route. The OpenAPI spec and generated client are synced with the API.

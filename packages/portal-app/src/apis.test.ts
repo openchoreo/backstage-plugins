@@ -1,7 +1,7 @@
 /**
  * Smoke test for the API factories registered in `apis.ts`.
  *
- * OpenChoreo-specific fetch / permission / auth factories now ship from
+ * OpenRiti-specific fetch / permission / auth factories now ship from
  * `@openchoreo/backstage-plugin` as ApiBlueprints, so they're not in this
  * app-scoped `apis` array — covered by the plugin's own tests. The assistant API
  * factory likewise moved to the assistant plugin's own alpha module, which the
@@ -48,7 +48,7 @@ describe('apis registry', () => {
   it('does NOT register OC-specific fetch/permission/auth factories (base plugin owns them)', () => {
     const ids = apis.map(f => f.api.id);
     expect(ids).not.toContain(fetchApiRef.id);
-    // permission and openchoreo-auth are also owned by the base plugin now
+    // permission and openriti-auth are also owned by the base plugin now
   });
 
   it('builds the visits api', () => {

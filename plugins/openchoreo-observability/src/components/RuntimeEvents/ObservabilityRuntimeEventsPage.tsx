@@ -22,6 +22,7 @@ import { EnvironmentsStatusNotice, ReleaseLineFilter } from '../common';
 import { componentDefaultReleaseLine } from '../../hooks/useSelectedReleaseLine';
 import { RefreshOverlay } from '@openchoreo/backstage-design-system';
 import { useRuntimeEventsStyles } from './styles';
+import { entityKindNoun } from '../../utils/entityResource';
 
 const ObservabilityRuntimeEventsContent = () => {
   const classes = useRuntimeEventsStyles();
@@ -169,7 +170,9 @@ const ObservabilityRuntimeEventsContent = () => {
       >
         <Typography variant="body1">
           {isObservabilityDisabled
-            ? 'Observability is not enabled for this component in the current environment. Enable observability to view runtime events.'
+            ? `Observability is not enabled for this ${entityKindNoun(
+                entity,
+              )} in the current environment. Enable observability to view runtime events.`
             : error}
         </Typography>
         {!isObservabilityDisabled && (

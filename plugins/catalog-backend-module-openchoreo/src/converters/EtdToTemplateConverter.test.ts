@@ -38,11 +38,11 @@ describe('EtdToTemplateConverter', () => {
     expect(template.spec?.owner).toBe('group:default/devs');
   });
 
-  it('places cluster templates in openchoreo-cluster without a default namespace', () => {
+  it('places cluster templates in openriti-cluster without a default namespace', () => {
     const template = converter.convertClusterEtdToTemplateEntity(httpRoute);
     const [metadata] = (template.spec as any).parameters;
 
-    expect(template.metadata.namespace).toBe('openchoreo-cluster');
+    expect(template.metadata.namespace).toBe('openriti-cluster');
     expect(template.metadata.annotations?.['openchoreo.io/etd-kind']).toBe(
       'ClusterEndpointType',
     );

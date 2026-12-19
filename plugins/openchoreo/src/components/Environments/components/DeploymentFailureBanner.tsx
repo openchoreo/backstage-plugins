@@ -83,7 +83,7 @@ export interface DeploymentFailureBannerProps {
 
 /**
  * Error banner shown in the deploy detail panel and the Setup card when the
- * OpenChoreo controller could not roll out a release — either a post-binding
+ * OpenRiti controller could not roll out a release — either a post-binding
  * render/apply failure (from `ReleaseBinding.status.conditions`) or a
  * pre-binding auto-deploy failure (from `Component.status.conditions`).
  *

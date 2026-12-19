@@ -54,7 +54,7 @@ export class ComponentEntityProcessor implements CatalogProcessor {
     const ctRef = {
       kind: isClusterCT ? 'clustercomponenttype' : 'componenttype',
       namespace: isClusterCT
-        ? 'openchoreo-cluster'
+        ? 'openriti-cluster'
         : entity.metadata.namespace || 'default',
       name: typeName,
     };

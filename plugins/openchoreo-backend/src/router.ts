@@ -8,6 +8,7 @@ import {
 import express from 'express';
 import Router from 'express-promise-router';
 import { EnvironmentInfoService } from './services/EnvironmentService/EnvironmentInfoService';
+import { ComponentEndpointFollowService } from './services/EnvironmentService/ComponentEndpointFollowService';
 import { BuildInfoService } from './services/BuildService/BuildInfoService';
 import {
   CellDiagramService,
@@ -61,6 +62,8 @@ import {
   reservedReleaseLineNameError,
   toStoredReleaseLine,
   type ReleaseLineResource,
+  emptyEndpointFollowResult,
+  type EndpointFollowResult,
 } from '@openchoreo/backstage-plugin-common';
 import {
   translateReleaseLineToEntity,
@@ -136,6 +139,7 @@ export async function createRouter({
   clusterResourceTypeInfoService,
   resourceReleaseInfoService,
   endpointInfoService,
+  componentEndpointFollowService,
   projectReleaseInfoService,
   releaseBindingRevisionService,
   secretReferencesInfoService,
@@ -170,6 +174,7 @@ export async function createRouter({
   clusterResourceTypeInfoService: ClusterResourceTypeInfoService;
   resourceReleaseInfoService: ResourceReleaseInfoService;
   endpointInfoService: EndpointInfoService;
+  componentEndpointFollowService: ComponentEndpointFollowService;
   projectReleaseInfoService: ProjectReleaseInfoService;
   releaseBindingRevisionService: ReleaseBindingRevisionService;
   secretReferencesInfoService: SecretReferencesService;
@@ -191,6 +196,31 @@ export async function createRouter({
   wirelogsStreamTimeoutMs: number;
   logger: LoggerService;
 }): Promise<express.Router> {
+  /**
+   * Runs the step that takes a component's Endpoints with it. The component's
+   * own change has already been made, so a failure here is reported with the
+   * result rather than failing the request.
+   */
+  const followEndpoints = async (
+    step: () => Promise<EndpointFollowResult>,
+  ): Promise<EndpointFollowResult> => {
+    try {
+      return await step();
+    } catch (error) {
+      logger.warn(
+        `The component's Endpoints couldn't follow it: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      const result = emptyEndpointFollowResult();
+      result.failed.push({
+        endpoint: '',
+        reason: error instanceof Error ? error.message : String(error),
+      });
+      return result;
+    }
+  };
+
   const router = Router();
   router.use(express.json());
 
@@ -201,7 +231,7 @@ export async function createRouter({
   // When auth is enabled, POST/PUT/PATCH/DELETE operations require a valid user token
   const requireAuth = createRequireAuthMiddleware(tokenService, authEnabled);
 
-  // Deployed OpenChoreo platform version — upstream endpoint is public
+  // Deployed OpenRiti platform version — upstream endpoint is public
   // (`security: []`), so no auth middleware here.
   router.get('/platform-version', async (_req, res) => {
     res.json(await versionService.fetchPlatformVersion());
@@ -242,18 +272,30 @@ export async function createRouter({
 
     const userToken = getUserTokenFromRequest(req);
 
-    res.json(
-      await environmentInfoService.deleteReleaseBinding(
-        {
-          componentName: componentName as string,
-          projectName: projectName as string,
-          namespaceName: namespaceName as string,
-          releaseLine: requestReleaseLine(req),
-          environment: environment as string,
-        },
-        userToken,
-      ),
+    const owner = {
+      componentName: componentName as string,
+      projectName: projectName as string,
+      namespaceName: namespaceName as string,
+      releaseLine: requestReleaseLine(req),
+    };
+    // Once the component's binding is found, the line's own Endpoints go
+    // first, like a garbage collection, so their routes are gone before the
+    // workload they point at. One that can't be removed is reported; the
+    // component's deployment is removed regardless.
+    let endpoints: EndpointFollowResult | undefined;
+    const environments = await environmentInfoService.deleteReleaseBinding(
+      { ...owner, environment: environment as string },
+      userToken,
+      async () => {
+        endpoints = await followEndpoints(() =>
+          componentEndpointFollowService.remove(
+            { ...owner, environment: environment as string },
+            userToken,
+          ),
+        );
+      },
     );
+    res.json({ environments, endpoints });
   });
 
   router.patch('/update-binding', requireAuth, async (req, res) => {
@@ -285,6 +327,11 @@ export async function createRouter({
 
     const userToken = getUserTokenFromRequest(req);
 
+    // Suspending, undeploying and redeploying change only the component's
+    // binding. Its Endpoints' bindings stay as they are, keeping their release
+    // and environment settings: an Endpoint is its own resource, managed from
+    // its Deploy tab. Removing the deployment (delete-release-binding) is what
+    // takes them out.
     res.json(
       await environmentInfoService.updateComponentBinding(
         {
@@ -1112,6 +1159,7 @@ export async function createRouter({
     namespaceName: string,
     componentName: string,
     releaseLine: ReleaseLineResource,
+    userToken?: string,
   ) => {
     try {
       const credentials = await auth.getOwnServiceCredentials();
@@ -1120,12 +1168,25 @@ export async function createRouter({
         { credentials },
       );
       const spec = releaseLine.spec;
+      // The catalog entity keeps only the component's resolved source
+      // location, so the workflow parameters a line overrides come from the API.
+      const componentWorkflow = await componentInfoService
+        .fetchComponentDetails(
+          namespaceName,
+          spec?.owner.projectName ?? '',
+          componentName,
+          userToken,
+        )
+        .then(
+          details => details.componentWorkflow,
+          () => undefined,
+        );
       await immediateCatalog.insertEntity(
         translateReleaseLineToEntity(
           {
             name: releaseLine.metadata.name,
             description:
-              releaseLine.metadata.annotations?.['openchoreo.dev/description'],
+              releaseLine.metadata.annotations?.['openriti.dev/description'],
             projectName:
               spec?.owner.projectName ??
               (component?.spec?.system as string | undefined) ??
@@ -1141,10 +1202,11 @@ export async function createRouter({
           },
           namespaceName,
           {
-            locationKey: 'OpenChoreoEntityProvider',
+            locationKey: 'OpenRitiEntityProvider',
             defaultOwner:
               (component?.spec?.owner as string | undefined) ?? defaultOwner,
           },
+          componentWorkflow,
         ),
       );
     } catch (err) {
@@ -1221,7 +1283,12 @@ export async function createRouter({
       releaseLine,
       userToken,
     );
-    await insertReleaseLineEntity(namespaceName, componentName, created);
+    await insertReleaseLineEntity(
+      namespaceName,
+      componentName,
+      created,
+      userToken,
+    );
     await markComponentReleaseLines(namespaceName, componentName, true);
     res.status(201).json({ success: true, data: created });
   });
@@ -1265,7 +1332,12 @@ export async function createRouter({
       releaseLine,
       userToken,
     );
-    await insertReleaseLineEntity(namespaceName, componentName, updated);
+    await insertReleaseLineEntity(
+      namespaceName,
+      componentName,
+      updated,
+      userToken,
+    );
     res.json({ success: true, data: updated });
   });
 
@@ -1573,6 +1645,157 @@ export async function createRouter({
     );
   });
 
+  // The parameters schema of an (Cluster)EndpointType, for the configure
+  // page's Endpoint parameters form.
+  router.get('/endpoint-type-schema', async (req, res) => {
+    const { namespaceName, etName } = req.query;
+    if (!namespaceName || !etName) {
+      throw new InputError(
+        'namespaceName and etName are required query parameters',
+      );
+    }
+    res.json(
+      await endpointInfoService.fetchEndpointTypeSchema(
+        namespaceName as string,
+        etName as string,
+        getUserTokenFromRequest(req),
+      ),
+    );
+  });
+
+  router.get('/cluster-endpoint-type-schema', async (req, res) => {
+    const { cetName } = req.query;
+    if (!cetName) {
+      throw new InputError('cetName is a required query parameter');
+    }
+    res.json(
+      await endpointInfoService.fetchClusterEndpointTypeSchema(
+        cetName as string,
+        getUserTokenFromRequest(req),
+      ),
+    );
+  });
+
+  // The Endpoints a component owns, managed from its configure page: those of
+  // its main line, or of the release line named by releaseLine.
+  const requireComponentRef = (source: Record<string, unknown>) => {
+    const { componentName, projectName, namespaceName, releaseLine } = source;
+    if (!componentName || !projectName || !namespaceName) {
+      throw new InputError(
+        'componentName, projectName and namespaceName are required',
+      );
+    }
+    return {
+      componentName: componentName as string,
+      projectName: projectName as string,
+      namespaceName: namespaceName as string,
+      releaseLine:
+        typeof releaseLine === 'string'
+          ? toStoredReleaseLine(releaseLine)
+          : undefined,
+    };
+  };
+
+  router.get('/release-line-endpoint-drafts', async (req, res) => {
+    const ref = requireComponentRef(req.query);
+    if (!ref.releaseLine) {
+      throw new InputError('releaseLine must name a release line');
+    }
+    res.json(
+      await endpointInfoService.fetchReleaseLineEndpointDrafts(
+        { ...ref, releaseLine: ref.releaseLine },
+        getUserTokenFromRequest(req),
+      ),
+    );
+  });
+
+  router.get('/component-endpoints', async (req, res) => {
+    const { componentTypeKind, componentTypeName } = req.query;
+    if (!componentTypeName) {
+      throw new InputError('componentTypeName is a required query parameter');
+    }
+    res.json(
+      await endpointInfoService.fetchComponentEndpoints(
+        {
+          ...requireComponentRef(req.query),
+          componentTypeKind:
+            componentTypeKind === 'ClusterComponentType'
+              ? 'ClusterComponentType'
+              : 'ComponentType',
+          componentTypeName: componentTypeName as string,
+        },
+        getUserTokenFromRequest(req),
+      ),
+    );
+  });
+
+  router.post('/component-endpoints', requireAuth, async (req, res) => {
+    const {
+      workloadEndpoint,
+      typeKind,
+      typeName,
+      visibility,
+      parameters,
+      autoDeploy,
+    } = req.body;
+    if (!workloadEndpoint || !typeName || !Array.isArray(visibility)) {
+      throw new InputError(
+        'workloadEndpoint, typeName and visibility are required in request body',
+      );
+    }
+    res.json(
+      await endpointInfoService.createComponentEndpoint(
+        {
+          ...requireComponentRef(req.body),
+          workloadEndpoint,
+          typeKind:
+            typeKind === 'ClusterEndpointType'
+              ? 'ClusterEndpointType'
+              : 'EndpointType',
+          typeName,
+          visibility,
+          parameters,
+          autoDeploy: autoDeploy === true,
+        },
+        getUserTokenFromRequest(req),
+      ),
+    );
+  });
+
+  router.put('/component-endpoints', requireAuth, async (req, res) => {
+    const { endpointName, visibility, parameters, workloadEndpoint } = req.body;
+    if (!endpointName || !Array.isArray(visibility)) {
+      throw new InputError(
+        'endpointName and visibility are required in request body',
+      );
+    }
+    res.json(
+      await endpointInfoService.updateComponentEndpoint(
+        {
+          ...requireComponentRef(req.body),
+          endpointName,
+          visibility,
+          parameters,
+          workloadEndpoint,
+        },
+        getUserTokenFromRequest(req),
+      ),
+    );
+  });
+
+  router.delete('/component-endpoints', requireAuth, async (req, res) => {
+    const { endpointName } = req.body;
+    if (!endpointName) {
+      throw new InputError('endpointName is required in request body');
+    }
+    res.json(
+      await endpointInfoService.deleteComponentEndpoint(
+        { ...requireComponentRef(req.body), endpointName },
+        getUserTokenFromRequest(req),
+      ),
+    );
+  });
+
   router.post('/endpoint-backends', requireAuth, async (req, res) => {
     const { namespaceName, endpointName, component, workloadEndpoint, weight } =
       req.body;
@@ -1586,7 +1809,14 @@ export async function createRouter({
     }
     res.json(
       await endpointInfoService.addEndpointBackend(
-        { namespaceName, endpointName, component, workloadEndpoint, weight },
+        {
+          namespaceName,
+          endpointName,
+          component,
+          workloadEndpoint,
+          releaseLine: requestReleaseLine(req),
+          weight,
+        },
         getUserTokenFromRequest(req),
       ),
     );
@@ -2048,6 +2278,7 @@ export async function createRouter({
       traitEnvironmentConfigs,
       workloadOverrides,
       releaseName,
+      sourceEnvironment,
     } = req.body;
 
     if (
@@ -2061,25 +2292,62 @@ export async function createRouter({
         'componentName, projectName, namespaceName, environment and releaseName are required in request body',
       );
     }
+    if (
+      sourceEnvironment !== undefined &&
+      typeof sourceEnvironment !== 'string'
+    ) {
+      throw new InputError('sourceEnvironment must be a string');
+    }
 
     const userToken = getUserTokenFromRequest(req);
+    const owner = {
+      componentName: componentName as string,
+      projectName: projectName as string,
+      namespaceName: namespaceName as string,
+      releaseLine: requestReleaseLine(req),
+    };
 
-    res.json(
-      await environmentInfoService.updateReleaseBinding(
+    // A promotion takes the line's Endpoints along with the release each has
+    // in the source environment, so every one must be deployed there. Check
+    // before the component moves: a rejected promotion (409) changes nothing,
+    // and one that can't be checked doesn't go ahead either.
+    if (sourceEnvironment) {
+      await componentEndpointFollowService.checkPromotion(
         {
-          componentName: componentName as string,
-          projectName: projectName as string,
-          namespaceName: namespaceName as string,
-          releaseLine: requestReleaseLine(req),
+          ...owner,
           environment: environment as string,
-          componentTypeEnvironmentConfigs,
-          traitEnvironmentConfigs,
-          workloadOverrides,
-          releaseName: releaseName as string,
+          sourceEnvironment,
+        },
+        userToken,
+      );
+    }
+
+    const binding = await environmentInfoService.updateReleaseBinding(
+      {
+        ...owner,
+        environment: environment as string,
+        componentTypeEnvironmentConfigs,
+        traitEnvironmentConfigs,
+        workloadOverrides,
+        releaseName: releaseName as string,
+      },
+      userToken,
+    );
+    // The component's Endpoints follow it: a promotion (from
+    // sourceEnvironment) moves the release each has there, and a deploy
+    // binds each one's latest release.
+    const endpoints = await followEndpoints(() =>
+      componentEndpointFollowService.follow(
+        {
+          ...owner,
+          environment: environment as string,
+          action: sourceEnvironment ? 'promote' : 'deploy',
+          sourceEnvironment,
         },
         userToken,
       ),
     );
+    res.json({ ...binding, endpoints });
   });
 
   router.patch('/patch-release-binding', requireAuth, async (req, res) => {
@@ -2167,6 +2435,69 @@ export async function createRouter({
         {
           namespaceName: namespaceName as string,
           releaseBindingName: releaseBindingName as string,
+          group: group as string,
+          version: version as string,
+          kind: kind as string,
+          name: name as string,
+        },
+        userToken,
+      ),
+    );
+  });
+
+  router.get('/endpoint-resourcetree', async (req, res) => {
+    const { namespaceName, endpointReleaseBindingName } = req.query;
+
+    if (!namespaceName || !endpointReleaseBindingName) {
+      throw new InputError(
+        'namespaceName and endpointReleaseBindingName are required query parameters',
+      );
+    }
+
+    const userToken = getUserTokenFromRequest(req);
+
+    res.json(
+      await environmentInfoService.fetchEndpointResourceTree(
+        {
+          namespaceName: namespaceName as string,
+          endpointReleaseBindingName: endpointReleaseBindingName as string,
+        },
+        userToken,
+      ),
+    );
+  });
+
+  router.get('/endpoint-resource-events', requireAuth, async (req, res) => {
+    const {
+      namespaceName,
+      endpointReleaseBindingName,
+      group,
+      version,
+      kind,
+      name,
+    } = req.query;
+
+    if (
+      !namespaceName ||
+      !endpointReleaseBindingName ||
+      group === undefined ||
+      group === null ||
+      !version ||
+      !kind ||
+      !name
+    ) {
+      throw new InputError(
+        'namespaceName, endpointReleaseBindingName, group, version, kind and name are required query parameters',
+      );
+    }
+
+    const userToken = getUserTokenFromRequest(req);
+
+    res.json(
+      await environmentInfoService.fetchEndpointResourceEvents(
+        {
+          namespaceName: namespaceName as string,
+          endpointReleaseBindingName: endpointReleaseBindingName as string,
           group: group as string,
           version: version as string,
           kind: kind as string,
@@ -2750,7 +3081,7 @@ export async function createRouter({
       const { namespaceName, projectName, componentName } = req.params;
       const userToken = getUserTokenFromRequest(req);
 
-      // Delete the component in OpenChoreo (marks for deletion)
+      // Delete the component in OpenRiti (marks for deletion)
       await componentInfoService.deleteComponent(
         namespaceName,
         projectName,
@@ -2834,7 +3165,7 @@ export async function createRouter({
   // Blocked annotation key prefixes (system-managed, not user-editable)
   const blockedAnnotationPrefixes = [
     'openchoreo.io/',
-    'openchoreo.dev/',
+    'openriti.dev/',
     'backstage.io/managed-by-',
     'kubernetes.io/',
     'kubectl.kubernetes.io/',
@@ -3097,7 +3428,7 @@ export async function createRouter({
   //   3. Backend stores session → returns { sessionId, ttlSeconds }
   //   4. Frontend opens ws://…/exec/ws?sessionId=<id>
   //   5. WebSocket upgrade proxy (execWebSocketProxy.ts, registered from this
-  //      plugin) looks up the session and proxies to the OpenChoreo API using
+  //      plugin) looks up the session and proxies to the OpenRiti API using
   //      the stored token.
   //
   // podName/containerName are optional: present when launched from a specific

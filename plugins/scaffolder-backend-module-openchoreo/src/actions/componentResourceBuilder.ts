@@ -1,7 +1,6 @@
 import {
   ComponentResource,
   ComponentTrait,
-  WorkloadEndpoint,
   WorkloadResource,
 } from './componentResourceInterface';
 
@@ -77,14 +76,14 @@ export interface ComponentResourceInput {
 /**
  * Builds a ComponentResource object from scaffolder form input
  *
- * This converts the form data into the structure required by the OpenChoreo API /apply endpoint
+ * This converts the form data into the structure required by the OpenRiti API /apply endpoint
  */
 export function buildComponentResource(
   input: ComponentResourceInput,
 ): ComponentResource {
   // Build the component resource
   const resource: ComponentResource = {
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'Component',
     metadata: {
       name: input.componentName,
@@ -106,13 +105,13 @@ export function buildComponentResource(
 
   // Add display name annotation if provided
   if (input.displayName) {
-    resource.metadata.annotations!['openchoreo.dev/display-name'] =
+    resource.metadata.annotations!['openriti.dev/display-name'] =
       input.displayName;
   }
 
   // Add description annotation if provided
   if (input.description) {
-    resource.metadata.annotations!['openchoreo.dev/description'] =
+    resource.metadata.annotations!['openriti.dev/description'] =
       input.description;
   }
 
@@ -212,8 +211,6 @@ export interface WorkloadResourceInput {
   namespaceName: string;
   projectName: string;
   containerImage?: string;
-  port?: number;
-  endpoints?: Record<string, WorkloadEndpoint>;
   envVars?: Array<{
     key: string;
     value?: string;
@@ -231,7 +228,8 @@ export interface WorkloadResourceInput {
  * Builds a WorkloadResource object for component deployment.
  *
  * Created for deploy-from-image flow (with container image) or for any deployment
- * source when workload data exists (endpoints, env vars, file mounts).
+ * source when workload data exists (env vars, file mounts). It has no
+ * endpoints: those are defined on the configure page after creation.
  * The Component controller will use this Workload to create deployments.
  */
 export function buildWorkloadResource(
@@ -244,7 +242,7 @@ export function buildWorkloadResource(
   const hasImage = !!input.containerImage;
 
   const resource: WorkloadResource = {
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'Workload',
     metadata: {
       name: `${input.componentName}-workload`,
@@ -274,21 +272,6 @@ export function buildWorkloadResource(
     }
 
     resource.spec.container = container;
-  }
-
-  // Add endpoints from the new endpoints map
-  if (input.endpoints && Object.keys(input.endpoints).length > 0) {
-    resource.spec.endpoints = input.endpoints as any;
-  }
-  // Fallback: add endpoint if only port is provided (legacy deploy-from-image)
-  else if (input.port) {
-    resource.spec.endpoints = {
-      http: {
-        type: 'HTTP',
-        port: input.port,
-        visibility: ['external'],
-      },
-    };
   }
 
   return resource;

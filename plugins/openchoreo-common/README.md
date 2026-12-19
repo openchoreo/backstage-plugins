@@ -1,6 +1,6 @@
 # @openchoreo/backstage-plugin-common
 
-Common package for shared types, constants, and utilities across OpenChoreo Backstage plugins.
+Common package for shared types, constants, and utilities across OpenRiti Backstage plugins.
 
 ## Usage
 

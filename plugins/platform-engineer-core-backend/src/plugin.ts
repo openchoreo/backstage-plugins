@@ -22,7 +22,7 @@ export const platformEngineerCorePlugin = createBackendPlugin({
         tokenService: openChoreoTokenServiceRef,
       },
       async init({ logger, config, httpRouter, tokenService }) {
-        const openchoreoConfig = config.getOptionalConfig('openchoreo');
+        const openchoreoConfig = config.getOptionalConfig('openriti');
 
         if (!openchoreoConfig) {
           logger.info(

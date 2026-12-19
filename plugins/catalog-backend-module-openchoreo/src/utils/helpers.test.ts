@@ -2,6 +2,7 @@ import {
   buildComponentDependsOnRefs,
   extractWorkloadResourceDependencies,
   filterDependenciesWithSchema,
+  mapSchemaTypeToBackstageApiType,
   type EndpointSchemaLookup,
 } from './helpers';
 import type { WorkloadDependency } from './types';
@@ -17,6 +18,16 @@ const dep = (
 ): WorkloadDependency => ({
   visibility: 'public',
   ...overrides,
+});
+
+describe('mapSchemaTypeToBackstageApiType', () => {
+  it.each(['proto', 'PROTO', 'grpc'])('maps %s to grpc', schemaType => {
+    expect(mapSchemaTypeToBackstageApiType(schemaType)).toBe('grpc');
+  });
+
+  it('maps asyncapi to asyncapi', () => {
+    expect(mapSchemaTypeToBackstageApiType('asyncapi')).toBe('asyncapi');
+  });
 });
 
 describe('filterDependenciesWithSchema', () => {

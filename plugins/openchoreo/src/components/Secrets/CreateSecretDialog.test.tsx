@@ -132,7 +132,7 @@ describe('CreateSecretDialog — Secret Category', () => {
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0][0].labels).toEqual({
-      'openchoreo.dev/secret-type': 'generic',
+      'openriti.dev/secret-type': 'generic',
     });
   });
 });

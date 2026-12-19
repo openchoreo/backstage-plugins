@@ -1,31 +1,31 @@
 # @openchoreo/backstage-plugin
 
-The core Backstage frontend plugin for [OpenChoreo](https://openchoreo.dev) — an
+The core Backstage frontend plugin for [OpenRiti](https://openriti.dev) — an
 open-source internal developer platform built on Kubernetes.
 
 Install it into your own Backstage app to turn the software catalog into a control
-surface for OpenChoreo: see how a system is wired together, deploy and promote a
+surface for OpenRiti: see how a system is wired together, deploy and promote a
 component across environments, and manage access — without leaving the portal.
 
-![OpenChoreo component page in Backstage](https://openchoreo.dev/img/explore/backstage-powered-developer-portal/hero-home.png)
+![OpenRiti component page in Backstage](https://openriti.dev/img/explore/backstage-powered-developer-portal/hero-home.png)
 
 ## What you get
 
-Once installed, OpenChoreo-owned catalog entities gain these tabs and cards:
+Once installed, OpenRiti-owned catalog entities gain these tabs and cards:
 
 - **Cell** — an architecture diagram of a system: its components, the endpoints they
   expose, and the connections between them, rendered from the live control plane.
-  ![Application architecture graph](https://openchoreo.dev/img/explore/backstage-powered-developer-portal/application-architecture-graph.png)
+  ![Application architecture graph](https://openriti.dev/img/explore/backstage-powered-developer-portal/application-architecture-graph.png)
 - **Deploy** — per-environment deployment status for a component, with promotion
   between environments, workload configuration (containers, endpoints, dependencies),
   and per-environment overrides.
-  ![Deploy and promote across environments](https://openchoreo.dev/img/explore/backstage-powered-developer-portal/deploy-and-promote.png)
-- **Definition** — the underlying OpenChoreo resource YAML, for when you want to see
+  ![Deploy and promote across environments](https://openriti.dev/img/explore/backstage-powered-developer-portal/deploy-and-promote.png)
+- **Definition** — the underlying OpenRiti resource YAML, for when you want to see
   exactly what the portal is driving.
 - **Access control** and **Secrets** — role bindings and secret references for a
   project or component.
 - **Overview cards** for environments, data planes, deployment pipelines, component
-  types, and the other platform entities OpenChoreo puts in the catalog.
+  types, and the other platform entities OpenRiti puts in the catalog.
 
 Optional add-on plugins layer more tabs on top of this one — build/CI runs
 (`@openchoreo/backstage-plugin-openchoreo-ci`), runtime logs, metrics, traces and cost
@@ -35,17 +35,17 @@ for platform engineers (`@openchoreo/backstage-plugin-platform-engineer-core`).
 
 ## Requirements
 
-- A running OpenChoreo control plane (a local `k3d` install is enough — see the
-  [OpenChoreo quick start](https://openchoreo.dev/docs/getting-started/quick-start-guide/)).
+- A running OpenRiti control plane (a local `k3d` install is enough — see the
+  [OpenRiti quick start](https://openriti.dev/docs/getting-started/quick-start-guide/)).
 - A Backstage app on a supported release — see the
-  [compatibility matrix](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/compatibility-matrix/).
-- Node.js 22 or 24.
+  [compatibility matrix](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/compatibility-matrix/).
+- Node.js 24.15+ or 26.13+.
 
 ## Installation
 
-This plugin is the frontend half of the OpenChoreo **Core** install. It does not work
+This plugin is the frontend half of the OpenRiti **Core** install. It does not work
 on its own: you also need the backend plugin and a few backend modules, which together
-serve the control-plane data and sync OpenChoreo entities into the catalog.
+serve the control-plane data and sync OpenRiti entities into the catalog.
 
 ```bash
 # frontend
@@ -94,19 +94,19 @@ identity provider are configured under an `openchoreo:` block in `app-config.yam
 sign-in, the auth/authz feature flags that must match your cluster, and the legacy
 frontend system fallback:
 
-👉 **[Installing into an existing Backstage app](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/)**
+👉 **[Installing into an existing Backstage app](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/installing-into-existing-backstage/)**
 
 ## Documentation
 
-- [Backstage plugins overview](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/overview/)
-- [Entity views](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/entity-views/)
-- [Catalog sync](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/catalog-sync/)
-- [Permission policy](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/permission-policy/)
-- [Troubleshooting](https://openchoreo.dev/docs/platform-engineer-guide/backstage-plugins/troubleshooting/)
+- [Backstage plugins overview](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/overview/)
+- [Entity views](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/entity-views/)
+- [Catalog sync](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/catalog-sync/)
+- [Permission policy](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/permission-policy/)
+- [Troubleshooting](https://openriti.dev/docs/platform-engineer-guide/backstage-plugins/troubleshooting/)
 
 ## Local development
 
-This plugin lives in the [openchoreo/backstage-plugins](https://github.com/openchoreo/backstage-plugins)
+This plugin lives in the [openriti-platform/backstage-plugins](https://github.com/openriti-platform/backstage-plugins)
 monorepo. From the repository root, `yarn start` runs the example app with the plugin
 mounted; `yarn start` inside this directory serves the plugin in isolation against the
 fixtures in [`./dev`](./dev).

@@ -462,7 +462,7 @@ describe('OpenChoreoClient — endpoints', () => {
 });
 
 // A Project entity is catalog kind System: the project name is the entity
-// name and the OpenChoreo namespace is annotated.
+// name and the OpenRiti namespace is annotated.
 const PROJECT_ENTITY = {
   apiVersion: 'backstage.io/v1alpha1',
   kind: 'System',
@@ -825,4 +825,50 @@ describe('OpenChoreoClient — resource release binding revisions', () => {
       });
     },
   );
+});
+
+describe('OpenChoreoClient — endpoint resource tree', () => {
+  const fetchMock = jest.fn();
+  const discovery = { getBaseUrl: jest.fn().mockResolvedValue(BASE_URL) };
+  const fetchApi = { fetch: fetchMock };
+  let client: OpenChoreoClient;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    discovery.getBaseUrl.mockResolvedValue(BASE_URL);
+    client = new OpenChoreoClient(discovery as any, fetchApi as any);
+  });
+
+  it("GETs an endpoint release binding's tree", async () => {
+    const tree = { renderedReleases: [] };
+    fetchMock.mockResolvedValueOnce(makeJsonResponse(tree));
+
+    const result = await client.fetchEndpointResourceTree('ns', 'erb-1');
+
+    expect(result).toEqual(tree);
+    const [calledUrl] = fetchMock.mock.calls[0];
+    expect(calledUrl).toContain('/endpoint-resourcetree');
+    expect(calledUrl).toContain('namespaceName=ns');
+    expect(calledUrl).toContain('endpointReleaseBindingName=erb-1');
+  });
+
+  it("GETs the events of a resource in an endpoint release binding's tree", async () => {
+    const events = { events: [] };
+    fetchMock.mockResolvedValueOnce(makeJsonResponse(events));
+
+    const result = await client.fetchEndpointResourceEvents('ns', 'erb-1', {
+      group: 'gateway.networking.k8s.io',
+      version: 'v1',
+      kind: 'HTTPRoute',
+      name: 'orders-route',
+    });
+
+    expect(result).toEqual(events);
+    const [calledUrl] = fetchMock.mock.calls[0];
+    expect(calledUrl).toContain('/endpoint-resource-events');
+    expect(calledUrl).toContain('endpointReleaseBindingName=erb-1');
+    expect(calledUrl).toContain('group=gateway.networking.k8s.io');
+    expect(calledUrl).toContain('kind=HTTPRoute');
+    expect(calledUrl).toContain('name=orders-route');
+  });
 });

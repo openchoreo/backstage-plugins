@@ -53,6 +53,8 @@ import { getKindLabel } from './kindPalette';
 import { useProjectContentsCardStyles } from './styles';
 
 const PAGE_SIZE = 5;
+/** How often to re-check the page while a row is being deleted. */
+const DELETION_POLL_INTERVAL_MS = 5000;
 const KIND_ORDER: ProjectContentKind[] = ['component', 'resource', 'endpoint'];
 
 /**
@@ -106,6 +108,9 @@ export const ProjectContentsCard = () => {
   const [pendingDeletions, setPendingDeletions] = useState<Set<string>>(
     () => new Set(),
   );
+  // Poll while any row on the page is marked for deletion, so the row drops
+  // out once the control plane finishes cleanup, without a manual refresh.
+  const [pollForDeletion, setPollForDeletion] = useState(false);
 
   const resetToFirstPage = () => {
     setCursor(undefined);
@@ -129,6 +134,7 @@ export const ProjectContentsCard = () => {
     cursor,
     limit: PAGE_SIZE,
     refreshToken,
+    pollInterval: pollForDeletion ? DELETION_POLL_INTERVAL_MS : false,
   });
 
   // Row-level delete (components and resources). On success we (1)
@@ -251,6 +257,19 @@ export const ProjectContentsCard = () => {
           ),
     [page.items, pendingDeletions],
   );
+
+  const hasPendingDeletion = displayItems.some(item =>
+    isMarkedForDeletion(item.entity),
+  );
+  const wasPollingForDeletion = useRef(false);
+  useEffect(() => {
+    // Once the last deleting row is gone, refresh the counts and filters too.
+    if (wasPollingForDeletion.current && !hasPendingDeletion) {
+      refetchFacets();
+    }
+    wasPollingForDeletion.current = hasPendingDeletion;
+    setPollForDeletion(hasPendingDeletion);
+  }, [hasPendingDeletion, refetchFacets]);
 
   // --- Handlers ----------------------------------------------------------
   // Manual refresh: re-run the contents page (rows + deployment status) and the

@@ -69,7 +69,7 @@ function TemplateTextOutput(props: {
 }
 
 /**
- * Scaffolder task-page outputs renderer used across all OpenChoreo templates
+ * Scaffolder task-page outputs renderer used across all OpenRiti templates
  * (wired as `EXPERIMENTAL_TemplateOutputsComponent` in OpenChoreoScaffolderPage).
  *
  * Renders the standard "links in a centered box" (e.g. the "View Project"

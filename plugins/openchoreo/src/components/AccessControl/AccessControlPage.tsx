@@ -114,10 +114,10 @@ export const AccessControlContent = () => {
       <WarningPanel severity="info" title="Authorization is Disabled">
         <Typography variant="body1">
           Policy management operations are not available because authorization
-          is disabled in the OpenChoreo backend configuration.
+          is disabled in the OpenRiti backend configuration.
         </Typography>
         <Typography variant="body2" style={{ marginTop: 16 }}>
-          To enable authorization, configure the OpenChoreo backend with:
+          To enable authorization, configure the OpenRiti backend with:
         </Typography>
         <Box
           component="pre"

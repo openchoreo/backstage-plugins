@@ -138,20 +138,20 @@ export const PlatformDetailsCard = ({
           'Cluster Data Planes',
           <StorageIcon className={classes.planeSectionIcon} />,
           clusterDataplanes,
-          dp => `/catalog/openchoreo-cluster/clusterdataplane/${dp.name}`,
+          dp => `/catalog/openriti-cluster/clusterdataplane/${dp.name}`,
         )}
         {renderPlaneSection(
           'Cluster Workflow Planes',
           <BuildIcon className={classes.planeSectionIcon} />,
           clusterWorkflowPlanes,
-          bp => `/catalog/openchoreo-cluster/clusterworkflowplane/${bp.name}`,
+          bp => `/catalog/openriti-cluster/clusterworkflowplane/${bp.name}`,
         )}
         {renderPlaneSection(
           'Cluster Observability Planes',
           <VisibilityIcon className={classes.planeSectionIcon} />,
           clusterObservabilityPlanes,
           op =>
-            `/catalog/openchoreo-cluster/clusterobservabilityplane/${op.name}`,
+            `/catalog/openriti-cluster/clusterobservabilityplane/${op.name}`,
         )}
       </Grid>
     </Box>

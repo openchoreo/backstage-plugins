@@ -1,6 +1,6 @@
 /**
  * How a release line's overrides combine with its component, mirroring the
- * OpenChoreo controller: parameters (and workflow parameters) are deep-merged
+ * OpenRiti controller: parameters (and workflow parameters) are deep-merged
  * onto the component's, and traits are merged by kind, name and instance name.
  */
 

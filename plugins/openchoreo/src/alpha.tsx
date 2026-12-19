@@ -69,10 +69,10 @@ const openChoreoClientApi = ApiBlueprint.make({
     }),
 });
 
-// Supplies the OpenChoreo user token to everything that talks to an OpenChoreo
-// backend. Sourcing it from the `openchoreo-auth` OAuth provider is an
+// Supplies the OpenRiti user token to everything that talks to an OpenRiti
+// backend. Sourcing it from the `openriti-auth` OAuth provider is an
 // implementation detail of this factory: a host whose own session already
-// carries an OpenChoreo-accepted token overrides this API alone.
+// carries an OpenRiti-accepted token overrides this API alone.
 const openChoreoTokenApi = ApiBlueprint.make({
   name: 'openchoreo-token',
   params: defineParams =>
@@ -83,9 +83,9 @@ const openChoreoTokenApi = ApiBlueprint.make({
     }),
 });
 
-// An OpenChoreo-scoped fetch API that decorates the host's own. Registered as
+// An OpenRiti-scoped fetch API that decorates the host's own. Registered as
 // a plugin API rather than an override of `core.fetch`, so the host keeps its
-// fetch middleware and the OpenChoreo token reaches OpenChoreo requests only.
+// fetch middleware and the OpenRiti token reaches OpenRiti requests only.
 const openChoreoFetchApi = ApiBlueprint.make({
   name: 'openchoreo-fetch',
   params: defineParams =>
@@ -101,18 +101,18 @@ const openChoreoFetchApi = ApiBlueprint.make({
           baseFetchApi,
           tokenApi,
           authEnabled:
-            configApi.getOptionalBoolean('openchoreo.features.auth.enabled') ??
+            configApi.getOptionalBoolean('openriti.features.auth.enabled') ??
             true,
           backendBaseUrl: configApi.getString('backend.baseUrl'),
         }),
     }),
 });
 
-// OAuth2 client for the OpenChoreo IDP. Consumed by `openChoreoTokenApi`
+// OAuth2 client for the OpenRiti IDP. Consumed by `openChoreoTokenApi`
 // above, by the openChoreoAppModule's permission override, and by the portal's
 // SignInPage.
 const openChoreoAuthApi = ApiBlueprint.make({
-  name: 'openchoreo-auth',
+  name: 'openriti-auth',
   params: defineParams =>
     defineParams({
       api: openChoreoAuthApiRef,
@@ -125,7 +125,7 @@ const openChoreoAuthApi = ApiBlueprint.make({
         const env =
           configApi.getOptionalString('auth.environment') ?? 'development';
         const scopeStr = configApi.getOptionalString(
-          'openchoreo.features.auth.scope',
+          'openriti.features.auth.scope',
         );
         const scopes = scopeStr?.split(/\s+/).filter(Boolean) ?? [];
         const defaultScopes = scopes.length
@@ -136,8 +136,8 @@ const openChoreoAuthApi = ApiBlueprint.make({
           oauthRequestApi,
           configApi,
           provider: {
-            id: 'openchoreo-auth',
-            title: 'OpenChoreo',
+            id: 'openriti-auth',
+            title: 'OpenRiti',
             icon: () => null,
           },
           environment: env,
@@ -148,11 +148,11 @@ const openChoreoAuthApi = ApiBlueprint.make({
 });
 
 // Wraps this plugin's own extensions (tabs/cards) in the TanStack Query
-// provider, so every OpenChoreo surface has a QueryClient in the tree —
+// provider, so every OpenRiti surface has a QueryClient in the tree —
 // response caching is self-contained, the host wires nothing. Uses
 // PluginWrapperBlueprint (not AppRootWrapperBlueprint, whose app/root input is
 // internal and silently ignores plugin-contributed wrappers). The provider
-// references the shared `queryClient` singleton, so multiple OpenChoreo plugins
+// references the shared `queryClient` singleton, so multiple OpenRiti plugins
 // each wrapping their own surfaces still share exactly one cache.
 const queryProvider = PluginWrapperBlueprint.make({
   name: 'query-provider',
@@ -359,7 +359,7 @@ const namespaceResourcesCard = EntityCardBlueprint.make({
 
 // ─── Resource page (managed) tab + cards ──────────────────────────────────
 //
-// Resources are kind:resource but only "OpenChoreo-managed" resources
+// Resources are kind:resource but only "OpenRiti-managed" resources
 // (label-discriminated via `isOpenChoreoManagedOfKind`) get this layout;
 // vanilla Resource entities fall through to Backstage defaults.
 
@@ -735,13 +735,13 @@ const componentWorkflowOverviewCard = EntityCardBlueprint.make({
 });
 
 /**
- * NFS entry point for the OpenChoreo plugin.
+ * NFS entry point for the OpenRiti plugin.
  *
  * Registers the OpenChoreoClient API, the cross-kind ResourceDefinitionTab,
  * the component-page Deploy tab + DeploymentStatus/RuntimeHealth cards, the
  * system-page Cell Diagram tab + ProjectContents/DeploymentPipeline cards,
  * the domain-page Namespace cards, the managed-resource Deploy tab + cards,
- * and the per-kind overview cards for every OpenChoreo platform kind
+ * and the per-kind overview cards for every OpenRiti platform kind
  * (Environment, DataPlane/ClusterDataPlane, WorkflowPlane/ClusterWorkflowPlane,
  * ObservabilityPlane/ClusterObservabilityPlane, DeploymentPipeline,
  * ComponentType/ResourceType/TraitType + cluster variants,
@@ -1033,7 +1033,7 @@ const openChoreoUserTokenFormDecorator = FormDecoratorBlueprint.make({
 // Org-level settings tabs. These were previously exported as plain components,
 // so a host had to mount them by hand and feature discovery could not surface
 // them at all. They attach to upstream's user-settings page rather than
-// standing alone, which is where the OpenChoreo portal already puts them — so
+// standing alone, which is where the OpenRiti portal already puts them — so
 // every host, portal or not, gets them in the same place. A host that would
 // rather place them itself can switch them off through `app.extensions`.
 // The loader result renders inside upstream's `Page` component, whose CSS
@@ -1088,7 +1088,7 @@ const execTerminalPage = PageBlueprint.make({
 });
 
 /**
- * The OpenChoreo frontend plugin: entity tabs and cards, scaffolder field
+ * The OpenRiti frontend plugin: entity tabs and cards, scaffolder field
  * extensions and the org-level pages.
  *
  * Prefer the default export of this entry point, which also carries the
@@ -1203,7 +1203,7 @@ export const openChoreoPlugin = createFrontendPlugin({
  * `openChoreoEntityGroupsModule` is deliberately not bundled here. It is
  * recommended rather than required, and hosts that pin their own entity tab
  * groups should not have ours applied implicitly — add it to
- * `createApp({ features })` to get the canonical OpenChoreo tab order.
+ * `createApp({ features })` to get the canonical OpenRiti tab order.
  *
  * Listing either of these explicitly as well is harmless: a module applied
  * twice simply re-applies the same implementation.

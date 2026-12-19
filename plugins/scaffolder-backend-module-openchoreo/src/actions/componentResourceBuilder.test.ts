@@ -16,7 +16,7 @@ describe('buildComponentResource', () => {
   it('should build basic component resource with correct structure', () => {
     const result = buildComponentResource(minimalInput);
 
-    expect(result.apiVersion).toBe('openchoreo.dev/v1alpha1');
+    expect(result.apiVersion).toBe('openriti.dev/v1alpha1');
     expect(result.kind).toBe('Component');
     expect(result.metadata.name).toBe('my-service');
     expect(result.metadata.namespace).toBe('default');
@@ -40,10 +40,10 @@ describe('buildComponentResource', () => {
       description: 'A test service',
     });
 
-    expect(result.metadata.annotations!['openchoreo.dev/display-name']).toBe(
+    expect(result.metadata.annotations!['openriti.dev/display-name']).toBe(
       'My Service',
     );
-    expect(result.metadata.annotations!['openchoreo.dev/description']).toBe(
+    expect(result.metadata.annotations!['openriti.dev/description']).toBe(
       'A test service',
     );
   });
@@ -52,10 +52,10 @@ describe('buildComponentResource', () => {
     const result = buildComponentResource(minimalInput);
 
     expect(
-      result.metadata.annotations!['openchoreo.dev/display-name'],
+      result.metadata.annotations!['openriti.dev/display-name'],
     ).toBeUndefined();
     expect(
-      result.metadata.annotations!['openchoreo.dev/description'],
+      result.metadata.annotations!['openriti.dev/description'],
     ).toBeUndefined();
   });
 
@@ -299,38 +299,13 @@ describe('buildWorkloadResource', () => {
       containerImage: 'nginx:latest',
     });
 
-    expect(result.apiVersion).toBe('openchoreo.dev/v1alpha1');
+    expect(result.apiVersion).toBe('openriti.dev/v1alpha1');
     expect(result.kind).toBe('Workload');
     expect(result.metadata.name).toBe('my-service-workload');
     expect(result.metadata.namespace).toBe('default');
     expect(result.spec.owner.projectName).toBe('my-project');
     expect(result.spec.owner.componentName).toBe('my-service');
     expect(result.spec.container?.image).toBe('nginx:latest');
-    expect(result.spec.endpoints).toBeUndefined();
-  });
-
-  it('should add endpoint when port is provided', () => {
-    const result = buildWorkloadResource({
-      componentName: 'my-service',
-      namespaceName: 'default',
-      projectName: 'my-project',
-      containerImage: 'nginx:latest',
-      port: 8080,
-    });
-
-    expect(result.spec.endpoints).toEqual({
-      http: { type: 'HTTP', port: 8080, visibility: ['external'] },
-    });
-  });
-
-  it('should not add endpoint when port is not provided', () => {
-    const result = buildWorkloadResource({
-      componentName: 'my-service',
-      namespaceName: 'default',
-      projectName: 'my-project',
-      containerImage: 'nginx:latest',
-    });
-
     expect(result.spec.endpoints).toBeUndefined();
   });
 
@@ -381,36 +356,6 @@ describe('buildWorkloadResource', () => {
     });
 
     expect(result.spec.container).toBeUndefined();
-  });
-
-  it('should use endpoints map over legacy port when both provided', () => {
-    const result = buildWorkloadResource({
-      componentName: 'my-service',
-      namespaceName: 'default',
-      projectName: 'my-project',
-      containerImage: 'nginx:latest',
-      port: 3000,
-      endpoints: {
-        grpc: { type: 'GRPC', port: 9090, visibility: ['internal'] } as any,
-      },
-    });
-
-    // Endpoints map takes precedence over port
-    expect(result.spec.endpoints).toEqual({
-      grpc: { type: 'GRPC', port: 9090, visibility: ['internal'] },
-    });
-  });
-
-  it('should not add empty endpoints map', () => {
-    const result = buildWorkloadResource({
-      componentName: 'my-service',
-      namespaceName: 'default',
-      projectName: 'my-project',
-      containerImage: 'nginx:latest',
-      endpoints: {},
-    });
-
-    expect(result.spec.endpoints).toBeUndefined();
   });
 
   it('should not include env vars or file mounts when empty arrays', () => {

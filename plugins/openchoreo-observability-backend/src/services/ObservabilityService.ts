@@ -149,7 +149,7 @@ export class ObservabilityService {
   }
 
   /**
-   * Fetches the `openchoreo.dev/networkpolicyprovider` annotation from a
+   * Fetches the `openriti.dev/networkpolicyprovider` annotation from a
    * DataPlane or ClusterDataPlane CR.
    */
   async fetchDataPlaneNetPolProvider(
@@ -186,7 +186,7 @@ export class ObservabilityService {
         );
         annotations = data?.metadata?.annotations;
       }
-      return annotations?.['openchoreo.dev/networkpolicyprovider'];
+      return annotations?.['openriti.dev/networkpolicyprovider'];
     } catch (err) {
       this.logger.error(
         `fetchDataPlaneNetPolProvider: failed to fetch annotation for ${dpKind}/${dpName} in namespace ${namespaceName}`,
@@ -211,7 +211,7 @@ export const observabilityServiceRef = createServiceRef<
       async factory(deps) {
         // Read configuration from app-config.yaml
         const baseUrl =
-          deps.config.getOptionalString('openchoreo.baseUrl') ||
+          deps.config.getOptionalString('openriti.baseUrl') ||
           'http://localhost:8080';
         return ObservabilityService.create(deps.logger, baseUrl);
       },

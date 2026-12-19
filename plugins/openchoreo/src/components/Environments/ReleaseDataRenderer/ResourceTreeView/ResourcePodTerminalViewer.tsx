@@ -113,7 +113,7 @@ export const ResourcePodTerminalViewer: FC<ResourcePodTerminalViewerProps> = ({
     });
   }, [onData]);
 
-  // Build and send a PTY resize frame (stream type 0x03). The OpenChoreo exec
+  // Build and send a PTY resize frame (stream type 0x03). The OpenRiti exec
   // handler requires this to allocate the PTY; without it the shell exits
   // immediately after the WebSocket opens.
   const sendResizeFrame = useCallback(

@@ -10,6 +10,7 @@
 # Re-run this after:
 #   - adding a new published package (it needs its own trusted publisher)
 #   - renaming .github/workflows/release.yml or the deployment environment
+#   - moving the repository to another GitHub org or name
 #   - transferring npm org ownership, to confirm the configs survived
 #
 # Prerequisites
@@ -35,7 +36,7 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 # sync with .github/workflows/release.yml — a mismatch surfaces as a misleading
 # 404 on publish, not an auth error, and npm does not validate the config when
 # it is saved.
-REPOSITORY="openchoreo/backstage-plugins"
+REPOSITORY="openriti-platform/backstage-plugins"
 WORKFLOW_FILE="release.yml"   # bare filename, not a path
 ENVIRONMENT="npm-publish"
 

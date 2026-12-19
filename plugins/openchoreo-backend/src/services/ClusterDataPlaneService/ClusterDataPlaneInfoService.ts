@@ -9,7 +9,7 @@ import { transformClusterDataPlane } from '../transformers';
 
 /**
  * Service for managing and retrieving cluster data plane information.
- * This service handles fetching cluster data plane details from the OpenChoreo API.
+ * This service handles fetching cluster data plane details from the OpenRiti API.
  */
 export class ClusterDataPlaneInfoService {
   private readonly logger: LoggerService;

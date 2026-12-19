@@ -42,7 +42,7 @@ const makeRevision = (
   } = {},
 ): ReleaseBindingRevision =>
   ({
-    apiVersion: 'openchoreo.dev/v1alpha1',
+    apiVersion: 'openriti.dev/v1alpha1',
     kind: 'ReleaseBindingRevision',
     metadata: {
       name: `frontend-development-r${n}`,
@@ -140,7 +140,7 @@ describe('RevisionBrowserDialog', () => {
 
     expect(screen.getByText('Manifest')).toBeInTheDocument();
     const doc = parsed('yaml-viewer');
-    expect(doc.apiVersion).toBe('openchoreo.dev/v1alpha1');
+    expect(doc.apiVersion).toBe('openriti.dev/v1alpha1');
     expect(doc.kind).toBe('ReleaseBindingRevision');
     expect(doc.metadata.name).toBe('frontend-development-r2');
     expect(doc.metadata).not.toHaveProperty('managedFields');

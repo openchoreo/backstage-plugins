@@ -19,7 +19,7 @@ export async function createServiceClient(
   context: FactRetrieverContext,
   tokenService: OpenChoreoTokenService,
 ): Promise<OpenChoreoApiClient> {
-  const baseUrl = context.config.getString('openchoreo.baseUrl');
+  const baseUrl = context.config.getString('openriti.baseUrl');
   const token = tokenService.hasServiceCredentials()
     ? await tokenService.getServiceToken()
     : undefined;
@@ -29,7 +29,7 @@ export async function createServiceClient(
 /**
  * Every fact in `schema` as null, with `resolvedFact` false. jsonfc skips a
  * check when a fact it uses is missing, so reporting nulls is what makes a
- * check fail an entity that has no matching OpenChoreo resource.
+ * check fail an entity that has no matching OpenRiti resource.
  */
 export function unresolvedFacts(
   schema: Record<string, unknown>,
@@ -39,6 +39,14 @@ export function unresolvedFacts(
     ...Object.fromEntries(Object.keys(schema).map(name => [name, null])),
     [resolvedFact]: false,
   };
+}
+
+/**
+ * Whether the entity is a ReleaseLine, whose facts describe that line. A
+ * Component's facts describe its main line.
+ */
+export function isReleaseLine(entity: Entity): boolean {
+  return entity.kind.toLocaleLowerCase('en-US') === 'releaseline';
 }
 
 /** How long `collect` gets for one entity, every request included. */

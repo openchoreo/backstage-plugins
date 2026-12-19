@@ -4,7 +4,7 @@
 # entity kinds (Domain, System, Component, API, Template) which require
 # an owner field that references an existing Group entity.
 #
-# OpenChoreo uses an entitlement-based RBAC model where authorization is
+# OpenRiti uses an entitlement-based RBAC model where authorization is
 # determined by user types and role-entitlement mappings, not entity ownership.
 # These placeholder groups are purely for Backstage compatibility.
 
@@ -12,8 +12,8 @@ apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
   name: openchoreo-users
-  title: OpenChoreo Users
-  description: Default owner group for OpenChoreo catalog entities. This is a placeholder group for Backstage compatibility.
+  title: OpenRiti Users
+  description: Default owner group for OpenRiti catalog entities. This is a placeholder group for Backstage compatibility.
 spec:
   type: team
   children: []
