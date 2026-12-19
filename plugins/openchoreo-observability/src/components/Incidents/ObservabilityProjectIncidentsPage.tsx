@@ -23,6 +23,8 @@ import { EnvironmentsStatusNotice, ReleaseLineFilter } from '../common';
 import { useRuntimeLogsStyles } from '../RuntimeLogs/styles';
 import type { IncidentSummary } from '../../types';
 
+const INCIDENTS_DEFAULT_TIME_RANGE = '7d';
+
 const ObservabilityProjectIncidentsContent = () => {
   const classes = useRuntimeLogsStyles();
   const { entity } = useEntity();
@@ -45,6 +47,7 @@ const ObservabilityProjectIncidentsContent = () => {
 
   const { filters, updateFilters } = useUrlFiltersForIncidents({
     environments,
+    defaultTimeRange: INCIDENTS_DEFAULT_TIME_RANGE,
   });
 
   const selectedEnvironment = environments.find(

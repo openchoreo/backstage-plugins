@@ -8,6 +8,8 @@ import { parseUrlTimeRange, writeUrlTimeRange } from '../utils/urlTimeRange';
 interface UseUrlFiltersOptions {
   /** Available environments to map names to objects */
   environments: Environment[];
+  /** Time range used when the URL has none (defaults to '10m') */
+  defaultTimeRange?: string;
 }
 
 /**
@@ -35,7 +37,10 @@ interface UseUrlFiltersOptions {
  * updateFilters({ timeRange: '24h' });
  * ```
  */
-export function useUrlFilters({ environments }: UseUrlFiltersOptions) {
+export function useUrlFilters({
+  environments,
+  defaultTimeRange,
+}: UseUrlFiltersOptions) {
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Parse filters from URL
@@ -62,12 +67,12 @@ export function useUrlFilters({ environments }: UseUrlFiltersOptions) {
 
     return {
       environment,
-      ...parseUrlTimeRange(searchParams),
+      ...parseUrlTimeRange(searchParams, defaultTimeRange),
       components,
       searchQuery,
       view,
     };
-  }, [searchParams, environments]);
+  }, [searchParams, environments, defaultTimeRange]);
 
   // Auto-select first environment if none selected or URL has a stale env name
   useAutoSelectFirstEnvironment(environments, searchParams, setSearchParams);
@@ -85,7 +90,7 @@ export function useUrlFilters({ environments }: UseUrlFiltersOptions) {
         }
       }
 
-      writeUrlTimeRange(newParams, newFilters);
+      writeUrlTimeRange(newParams, newFilters, defaultTimeRange);
 
       if (newFilters.components !== undefined) {
         if (newFilters.components.length > 0) {
@@ -109,7 +114,7 @@ export function useUrlFilters({ environments }: UseUrlFiltersOptions) {
 
       setSearchParams(newParams, { replace: true });
     },
-    [searchParams, setSearchParams],
+    [searchParams, setSearchParams, defaultTimeRange],
   );
 
   // Reset filters to defaults
