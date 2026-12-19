@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import {
   Box,
   Button,
@@ -24,6 +24,11 @@ import type { ProjectEnvironment } from '../../api/OpenChoreoClientApi';
 import { useProjectEnvironmentDetailPanelStyles } from './styles';
 import { useProjectEnvironmentsContext } from './ProjectEnvironmentsContext';
 import { deriveProjectEnvBadgeStatus } from './badgeStatus';
+import { ProjectRevisionHistoryProvider } from './ProjectRevisionHistoryProvider';
+import {
+  RevisionInfoRow,
+  RollbackAction,
+} from '../Environments/components/RevisionHistorySection';
 
 interface ProjectEnvironmentDetailPanelProps {
   env: ProjectEnvironment | null;
@@ -64,6 +69,8 @@ function ProjectEnvironmentDetailContent({ env, onClose }: ContentProps) {
   const notification = useNotification();
   const { environments, pendingAction, refetch, onPromote } =
     useProjectEnvironmentsContext();
+  // Bumped by Refresh so the revision list reloads with the environment.
+  const [revisionRefreshKey, setRevisionRefreshKey] = useState(0);
   const {
     canUpdate,
     loading: permLoading,
@@ -148,7 +155,10 @@ function ProjectEnvironmentDetailContent({ env, onClose }: ContentProps) {
           <Box>
             <IconButton
               size="small"
-              onClick={() => void refetch()}
+              onClick={() => {
+                void refetch();
+                setRevisionRefreshKey(k => k + 1);
+              }}
               aria-label="Refresh environment status"
             >
               <RefreshIcon fontSize="small" />
@@ -177,7 +187,10 @@ function ProjectEnvironmentDetailContent({ env, onClose }: ContentProps) {
             </Typography>
           </Box>
         ) : (
-          <>
+          <ProjectRevisionHistoryProvider
+            env={env}
+            refreshKey={revisionRefreshKey}
+          >
             <Box className={classes.section}>
               <Box className={classes.releaseNameRow}>
                 <Typography
@@ -211,6 +224,7 @@ function ProjectEnvironmentDetailContent({ env, onClose }: ContentProps) {
                   </Tooltip>
                 )}
               </Box>
+              <RevisionInfoRow />
               {env.lastDeployed && (
                 <Box className={classes.deployedRow}>
                   <Typography
@@ -268,6 +282,7 @@ function ProjectEnvironmentDetailContent({ env, onClose }: ContentProps) {
                   Actions
                 </Typography>
                 <Box className={classes.actionsRow}>
+                  <RollbackAction />
                   {showPromote &&
                     (allTargetsInSync ? (
                       <Button size="small" variant="contained" disabled>
@@ -320,7 +335,7 @@ function ProjectEnvironmentDetailContent({ env, onClose }: ContentProps) {
                 </Box>
               </Box>
             </Box>
-          </>
+          </ProjectRevisionHistoryProvider>
         )}
       </Box>
     </Box>

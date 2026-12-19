@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProjectEnvironmentDetailPanel } from './ProjectEnvironmentDetailPanel';
@@ -17,6 +18,25 @@ const mockUpdatePerm = jest.fn();
 jest.mock('@openchoreo/backstage-plugin-react', () => ({
   formatRelativeTime: () => 'just now',
   useProjectUpdatePermission: () => mockUpdatePerm(),
+}));
+
+// The revision history has its own tests (ProjectRevisionHistoryProvider).
+jest.mock('./ProjectRevisionHistoryProvider', () => ({
+  ProjectRevisionHistoryProvider: ({
+    env,
+    children,
+  }: {
+    env: { bindingName?: string };
+    children: ReactNode;
+  }) => (
+    <div data-testid="revision-history" data-binding={env.bindingName}>
+      {children}
+    </div>
+  ),
+}));
+jest.mock('../Environments/components/RevisionHistorySection', () => ({
+  RevisionInfoRow: () => <div data-testid="revision-info-row" />,
+  RollbackAction: () => <button>Roll back</button>,
 }));
 
 const mockNavigate = jest.fn();
@@ -102,6 +122,24 @@ describe('ProjectEnvironmentDetailPanel', () => {
       screen.getByRole('button', { name: /configure overrides/i }),
     );
     expect(mockNavigate).toHaveBeenCalledWith('overrides/development');
+  });
+
+  it('shows the revision row and Roll back action, like the Component panel', () => {
+    renderPanel({
+      name: 'dev',
+      resourceName: 'development',
+      bindingName: 'my-app-development',
+      projectRelease: 'my-app-abc',
+      status: 'Ready',
+      latestRelease: 'my-app-abc',
+    });
+
+    const history = screen.getByTestId('revision-history');
+    expect(history).toHaveAttribute('data-binding', 'my-app-development');
+    expect(screen.getByTestId('revision-info-row')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Roll back' }),
+    ).toBeInTheDocument();
   });
 
   it('URL-encodes the env segment when falling back to the display name', () => {

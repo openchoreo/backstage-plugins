@@ -4,6 +4,12 @@ import type {
   WorkloadResource,
   ComponentRelease,
   ReleaseBindingCondition,
+  ReleaseBindingRevision,
+  ProjectReleaseBindingRevision,
+  ResourceReleaseBindingRevision,
+  RollbackResponse,
+  DeleteBindingRevisionResponse,
+  BindingRevisionHistoryLimit,
   ReleaseLineSummary,
   ReleaseLineOverrides,
   ReleaseLineResource,
@@ -14,6 +20,7 @@ import type {
   EndpointTypeKind,
 } from '@openchoreo/backstage-plugin-common';
 import type { Environment } from '../components/RuntimeLogs/types';
+import type { BindingKind } from '../components/Environments/utils/revisionUtils';
 import type { EndpointURLDetails } from '../components/Environments/hooks/useEnvironmentData';
 
 // ============================================
@@ -1028,6 +1035,153 @@ export interface OpenChoreoClientApi {
     entity: Entity,
     releaseLine?: string,
   ): Promise<ComponentReleasesResponse>;
+
+  /**
+   * List the revisions of the component's release binding in one
+   * environment. Order is not guaranteed; callers sort. Pass bindingName to
+   * keep one binding's history: a component has one binding per release line
+   * in an environment, each numbered from r1.
+   */
+  listReleaseBindingRevisions(
+    entity: Entity,
+    environment: string,
+    bindingName?: string,
+  ): Promise<ReleaseBindingRevision[]>;
+
+  /**
+   * Roll a release binding back to an earlier revision. With dryRun, nothing
+   * is written and the response carries the changes and warnings.
+   */
+  rollbackReleaseBinding(
+    entity: Entity,
+    bindingName: string,
+    revision: number,
+    dryRun: boolean,
+    /** Optional reason for the rollback; only sent with an applied rollback. */
+    message?: string,
+    /**
+     * The bindingGeneration the confirmed preview returned: the rollback is
+     * then refused (409 BINDING_CHANGED) if the binding changed since.
+     */
+    expectedBindingGeneration?: number,
+  ): Promise<RollbackResponse>;
+
+  /**
+   * Delete one inactive revision from the Component's release binding
+   * history, or with dryRun only check that it may be deleted. The other
+   * revisions keep their numbers.
+   */
+  deleteReleaseBindingRevision(
+    entity: Entity,
+    bindingName: string,
+    revisionName: string,
+    dryRun: boolean,
+  ): Promise<DeleteBindingRevisionResponse>;
+
+  /**
+   * List the revisions of the Resource's release binding in one
+   * environment. Order is not guaranteed; callers sort. Pass bindingName to
+   * keep one binding's history.
+   */
+  listResourceReleaseBindingRevisions(
+    entity: Entity,
+    environment: string,
+    bindingName?: string,
+  ): Promise<ResourceReleaseBindingRevision[]>;
+
+  /**
+   * Roll a resource release binding back to an earlier revision. With
+   * dryRun, nothing is written and the response carries the changes and
+   * warnings.
+   */
+  rollbackResourceReleaseBinding(
+    entity: Entity,
+    bindingName: string,
+    revision: number,
+    dryRun: boolean,
+    /** Optional reason for the rollback; only sent with an applied rollback. */
+    message?: string,
+    /**
+     * The bindingGeneration the confirmed preview returned: the rollback is
+     * then refused (409 BINDING_CHANGED) if the binding changed since.
+     */
+    expectedBindingGeneration?: number,
+  ): Promise<RollbackResponse>;
+
+  /**
+   * Delete one inactive revision from the Resource's release binding
+   * history, or with dryRun only check that it may be deleted.
+   */
+  deleteResourceReleaseBindingRevision(
+    entity: Entity,
+    bindingName: string,
+    revisionName: string,
+    dryRun: boolean,
+  ): Promise<DeleteBindingRevisionResponse>;
+
+  /**
+   * List the revisions of the Project's release binding in one
+   * environment. Order is not guaranteed; callers sort. Pass bindingName to
+   * keep one binding's history.
+   */
+  listProjectReleaseBindingRevisions(
+    entity: Entity,
+    environment: string,
+    bindingName?: string,
+  ): Promise<ProjectReleaseBindingRevision[]>;
+
+  /**
+   * Roll a project release binding back to an earlier revision. With
+   * dryRun, nothing is written and the response carries the changes and
+   * warnings.
+   */
+  rollbackProjectReleaseBinding(
+    entity: Entity,
+    bindingName: string,
+    revision: number,
+    dryRun: boolean,
+    /** Optional reason for the rollback; only sent with an applied rollback. */
+    message?: string,
+    /**
+     * The bindingGeneration the confirmed preview returned: the rollback is
+     * then refused (409 BINDING_CHANGED) if the binding changed since.
+     */
+    expectedBindingGeneration?: number,
+  ): Promise<RollbackResponse>;
+
+  /**
+   * Delete one inactive revision from the Project's release binding
+   * history, or with dryRun only check that it may be deleted.
+   */
+  deleteProjectReleaseBindingRevision(
+    entity: Entity,
+    bindingName: string,
+    revisionName: string,
+    dryRun: boolean,
+  ): Promise<DeleteBindingRevisionResponse>;
+
+  /**
+   * The revision history limit of a Component's ('component'), a
+   * Resource's ('resource') or a Project's ('project') release binding: how many old revisions it keeps
+   * for rollback, with the Environment's limit it falls back to.
+   */
+  getBindingRevisionHistoryLimit(
+    entity: Entity,
+    kind: BindingKind,
+    bindingName: string,
+  ): Promise<BindingRevisionHistoryLimit>;
+
+  /**
+   * Set a binding's revision history limit, or clear it with null so the
+   * Environment's applies. Changing it records no revision; lowering it
+   * deletes the oldest revisions.
+   */
+  setBindingRevisionHistoryLimit(
+    entity: Entity,
+    kind: BindingKind,
+    bindingName: string,
+    limit: number | null,
+  ): Promise<BindingRevisionHistoryLimit>;
 
   /**
    * Deploys or promotes a component's release to an environment, creating or

@@ -22,6 +22,7 @@ import { ResourceReleaseInfoService } from './services/ResourceReleaseService/Re
 import { ComponentEndpointFollowService } from './services/EnvironmentService/ComponentEndpointFollowService';
 import { EndpointInfoService } from './services/EndpointService/EndpointInfoService';
 import { ProjectReleaseInfoService } from './services/ProjectReleaseService/ProjectReleaseInfoService';
+import { ReleaseBindingRevisionService } from './services/ReleaseBindingRevisionService/ReleaseBindingRevisionService';
 import { SecretReferencesService } from './services/SecretReferencesService/SecretReferencesService';
 import { SecretsService } from './services/SecretsService/SecretsService';
 import { AuthzService } from './services/AuthzService/AuthzService';
@@ -165,6 +166,11 @@ export const choreoPlugin = createBackendPlugin({
           baseUrl,
         );
 
+        const releaseBindingRevisionService = new ReleaseBindingRevisionService(
+          logger,
+          baseUrl,
+        );
+
         const secretReferencesInfoService = new SecretReferencesService(
           logger,
           baseUrl,
@@ -259,6 +265,7 @@ export const choreoPlugin = createBackendPlugin({
             endpointInfoService,
             componentEndpointFollowService,
             projectReleaseInfoService,
+            releaseBindingRevisionService,
             secretReferencesInfoService,
             secretsService,
             authzService,

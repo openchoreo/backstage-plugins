@@ -35,6 +35,11 @@ import { useResourceEnvironmentDetailPanelStyles } from './styles';
 import { useResourceEnvironmentsContext } from './ResourceEnvironmentsContext';
 import { ResourceOutputsDialog } from './ResourceOutputsDialog';
 import { ResourceRetainPolicySwitchDialog } from './ResourceRetainPolicySwitchDialog';
+import { ResourceRevisionHistoryProvider } from './ResourceRevisionHistoryProvider';
+import {
+  RevisionInfoRow,
+  RollbackAction,
+} from '../Environments/components/RevisionHistorySection';
 import {
   deriveResourceEnvBadgeLabel,
   deriveResourceEnvBadgeStatus,
@@ -89,6 +94,8 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
   } = useResourceEnvironmentsContext();
 
   const [outputsDialogOpen, setOutputsDialogOpen] = useState(false);
+  // Bumped by Refresh so the revision list reloads with the environment.
+  const [revisionRefreshKey, setRevisionRefreshKey] = useState(0);
   const [pendingRetainSwitchToDelete, setPendingRetainSwitchToDelete] =
     useState(false);
   const hasBinding = Boolean(env.bindingName);
@@ -181,7 +188,10 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
           <Box>
             <IconButton
               size="small"
-              onClick={() => void refetch()}
+              onClick={() => {
+                void refetch();
+                setRevisionRefreshKey(k => k + 1);
+              }}
               aria-label="Refresh environment status"
             >
               <RefreshIcon fontSize="small" />
@@ -210,7 +220,10 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
             </Typography>
           </Box>
         ) : (
-          <>
+          <ResourceRevisionHistoryProvider
+            env={env}
+            refreshKey={revisionRefreshKey}
+          >
             <Box className={classes.section}>
               <Box className={classes.releaseNameRow}>
                 <Typography
@@ -258,6 +271,7 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
                   </Tooltip>
                 )}
               </Box>
+              <RevisionInfoRow />
               {env.lastDeployed && (
                 <Box className={classes.deployedRow}>
                   <Typography
@@ -330,6 +344,7 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
                   Actions
                 </Typography>
                 <Box className={classes.actionsRow}>
+                  <RollbackAction />
                   {showPromote && (
                     <PromotePrimaryAction
                       allTargetsInSync={allTargetsInSync}
@@ -450,7 +465,7 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
                 </AccordionDetails>
               </Accordion>
             </Box>
-          </>
+          </ResourceRevisionHistoryProvider>
         )}
       </Box>
 
