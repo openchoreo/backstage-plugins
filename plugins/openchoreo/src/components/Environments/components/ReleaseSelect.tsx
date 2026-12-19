@@ -47,7 +47,7 @@ export const BottomPopper = (props: PopperProps) => (
   />
 );
 
-// Shared with RevisionSelect so both pickers look the same.
+// Styles of the release picker.
 export const useReleaseSelectStyles = makeStyles(theme => ({
   option: {
     display: 'flex',

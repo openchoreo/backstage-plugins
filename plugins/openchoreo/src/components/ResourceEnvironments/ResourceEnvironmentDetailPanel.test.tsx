@@ -1,4 +1,5 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ResourceEnvironmentDetailPanel } from './ResourceEnvironmentDetailPanel';
 import {
@@ -13,20 +14,28 @@ jest.mock('@openchoreo/backstage-design-system', () => ({
   ),
 }));
 
-// The revision history fetches on its own; ResourceRevisionHistorySection.test
+// The revision history fetches on its own; ResourceRevisionHistoryProvider.test
 // covers it. Here only its placement matters.
-jest.mock('./ResourceRevisionHistorySection', () => ({
-  ResourceRevisionHistorySection: ({
+jest.mock('./ResourceRevisionHistoryProvider', () => ({
+  ResourceRevisionHistoryProvider: ({
     env,
+    children,
   }: {
     env: { bindingName?: string; resourceName?: string };
+    children: ReactNode;
   }) => (
     <div
       data-testid="revision-history"
       data-binding={env.bindingName}
       data-env={env.resourceName}
-    />
+    >
+      {children}
+    </div>
   ),
+}));
+jest.mock('../Environments/components/RevisionHistorySection', () => ({
+  RevisionInfoRow: () => <div data-testid="revision-info-row" />,
+  RollbackAction: () => <button>Roll back</button>,
 }));
 
 const mockUpdatePerm = jest.fn();
@@ -330,7 +339,7 @@ describe('ResourceEnvironmentDetailPanel', () => {
     expect(screen.queryByRole('button', { name: /view all/i })).toBeNull();
   });
 
-  it('renders the revision history for an env with a binding', () => {
+  it('renders the revision row and Roll back action for an env with a binding', () => {
     renderPanel({
       name: 'Development',
       resourceName: 'development',
@@ -342,6 +351,12 @@ describe('ResourceEnvironmentDetailPanel', () => {
     const history = screen.getByTestId('revision-history');
     expect(history).toHaveAttribute('data-binding', 'b-dev');
     expect(history).toHaveAttribute('data-env', 'development');
+    // As in the Component panel: the active revision beside the release, and
+    // Roll back first among the actions.
+    expect(within(history).getByTestId('revision-info-row')).toBeVisible();
+    expect(
+      within(history).getByRole('button', { name: 'Roll back' }),
+    ).toBeVisible();
   });
 
   it('omits the revision history when the env has no binding', () => {

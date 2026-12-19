@@ -26,6 +26,7 @@ import { isActive, revisionName, revisionNumber } from '../utils/revisionUtils';
 import { getErrorMessage } from '../../../utils/errorUtils';
 import {
   type BindingRevisionHistory,
+  type UseBindingRevisionHistoryOptions,
   useBindingRevisionHistory,
 } from './useBindingRevisionHistory';
 import type { Environment } from '../hooks';
@@ -45,6 +46,30 @@ export interface RevisionHistoryProviderProps {
   releasesKnown: boolean;
   children: ReactNode;
 }
+
+export interface BindingRevisionHistoryProviderProps
+  extends UseBindingRevisionHistoryOptions {
+  children: ReactNode;
+}
+
+/**
+ * Provides the revision history of one binding, of any kind, to
+ * RevisionInfoRow and RollbackAction, and renders the Revision Browser,
+ * rollback and delete dialogs they open. The Component, Resource and Project
+ * deploy panels share it, so the three look and behave the same.
+ */
+export const BindingRevisionHistoryProvider = ({
+  children,
+  ...options
+}: BindingRevisionHistoryProviderProps) => {
+  const history = useBindingRevisionHistory(options);
+  return (
+    <RevisionHistoryContext.Provider value={history}>
+      {children}
+      {history.dialogs}
+    </RevisionHistoryContext.Provider>
+  );
+};
 
 const BoundRevisionHistoryProvider = ({
   environment,
@@ -74,26 +99,23 @@ const BoundRevisionHistoryProvider = ({
     [releases, releasesKnown],
   );
 
-  const history = useBindingRevisionHistory({
-    kind: 'component',
-    environmentName: environment.name,
-    envResourceName,
-    bindingName: environment.bindingName!,
-    releaseNames,
-    canRollback,
-    deniedTooltip,
-    canDeleteRevision,
-    deleteDeniedTooltip,
-    canUpdateBinding: canUpdate && !updateLoading,
-    updateDeniedTooltip,
-    onRolledBack: () => refetchEnvironments(),
-  });
-
   return (
-    <RevisionHistoryContext.Provider value={history}>
+    <BindingRevisionHistoryProvider
+      kind="component"
+      environmentName={environment.name}
+      envResourceName={envResourceName}
+      bindingName={environment.bindingName!}
+      releaseNames={releaseNames}
+      canRollback={canRollback}
+      deniedTooltip={deniedTooltip}
+      canDeleteRevision={canDeleteRevision}
+      deleteDeniedTooltip={deleteDeniedTooltip}
+      canUpdateBinding={canUpdate && !updateLoading}
+      updateDeniedTooltip={updateDeniedTooltip}
+      onRolledBack={() => refetchEnvironments()}
+    >
       {children}
-      {history.dialogs}
-    </RevisionHistoryContext.Provider>
+    </BindingRevisionHistoryProvider>
   );
 };
 
