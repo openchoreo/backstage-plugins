@@ -35,7 +35,11 @@ import { useResourceEnvironmentDetailPanelStyles } from './styles';
 import { useResourceEnvironmentsContext } from './ResourceEnvironmentsContext';
 import { ResourceOutputsDialog } from './ResourceOutputsDialog';
 import { ResourceRetainPolicySwitchDialog } from './ResourceRetainPolicySwitchDialog';
-import { ResourceRevisionHistorySection } from './ResourceRevisionHistorySection';
+import { ResourceRevisionHistoryProvider } from './ResourceRevisionHistoryProvider';
+import {
+  RevisionInfoRow,
+  RollbackAction,
+} from '../Environments/components/RevisionHistorySection';
 import { deriveResourceEnvBadgeStatus } from './badgeStatus';
 
 interface ResourceEnvironmentDetailPanelProps {
@@ -206,7 +210,7 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
             </Typography>
           </Box>
         ) : (
-          <>
+          <ResourceRevisionHistoryProvider env={env}>
             <Box className={classes.section}>
               <Box className={classes.releaseNameRow}>
                 <Typography
@@ -254,6 +258,7 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
                   </Tooltip>
                 )}
               </Box>
+              <RevisionInfoRow />
               {env.lastDeployed && (
                 <Box className={classes.deployedRow}>
                   <Typography
@@ -301,8 +306,6 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
               )}
             </Box>
 
-            <ResourceRevisionHistorySection env={env} />
-
             {hasOutputs && (
               <Box className={classes.section}>
                 <Box className={classes.sectionTitleRow}>
@@ -328,6 +331,7 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
                   Actions
                 </Typography>
                 <Box className={classes.actionsRow}>
+                  <RollbackAction />
                   {showPromote && (
                     <PromotePrimaryAction
                       allTargetsInSync={allTargetsInSync}
@@ -448,7 +452,7 @@ function ResourceEnvironmentDetailContent({ env, onClose }: ContentProps) {
                 </AccordionDetails>
               </Accordion>
             </Box>
-          </>
+          </ResourceRevisionHistoryProvider>
         )}
       </Box>
 

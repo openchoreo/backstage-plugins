@@ -1,30 +1,22 @@
+import type { ReactNode } from 'react';
 import {
   useResourceReleaseBindingDeleteRevisionPermission,
   useResourceReleaseBindingRollbackPermission,
   useResourceReleaseBindingUpdatePermission,
 } from '@openchoreo/backstage-plugin-react';
 import type { ResourceEnvironment } from '../../api/OpenChoreoClientApi';
-import { BindingRevisionHistory } from '../Environments/components/BindingRevisionHistory';
-import { useResourceEnvironmentDetailPanelStyles } from './styles';
+import { BindingRevisionHistoryProvider } from '../Environments/components/RevisionHistorySection';
 import { useResourceEnvironmentsContext } from './ResourceEnvironmentsContext';
 
-export interface ResourceRevisionHistorySectionProps {
+export interface ResourceRevisionHistoryProviderProps {
   env: ResourceEnvironment;
+  children: ReactNode;
 }
 
-/**
- * The revision history of the environment's ResourceReleaseBinding in the
- * Resource deploy view, sharing the Component view's picker, Revision
- * Browser and rollback confirmation.
- *
- * The resource's releases are not listed here, so a revision whose
- * ResourceRelease was deleted is not marked up front; the rollback preview
- * reports it (RELEASE_DELETED) instead.
- */
-export const ResourceRevisionHistorySection = ({
+const BoundResourceRevisionHistoryProvider = ({
   env,
-}: ResourceRevisionHistorySectionProps) => {
-  const classes = useResourceEnvironmentDetailPanelStyles();
+  children,
+}: ResourceRevisionHistoryProviderProps) => {
   const { refetch } = useResourceEnvironmentsContext();
   // ABAC env-aware perms key on the K8s resource name, as elsewhere here.
   const envResourceName = env.resourceName ?? env.name;
@@ -39,7 +31,7 @@ export const ResourceRevisionHistorySection = ({
   } = useResourceReleaseBindingUpdatePermission(envResourceName);
 
   return (
-    <BindingRevisionHistory
+    <BindingRevisionHistoryProvider
       kind="resource"
       environmentName={env.name}
       envResourceName={envResourceName}
@@ -52,7 +44,31 @@ export const ResourceRevisionHistorySection = ({
       canUpdateBinding={canUpdate && !updateLoading}
       updateDeniedTooltip={updateDeniedTooltip}
       onRolledBack={() => void refetch()}
-      className={classes.section}
-    />
+    >
+      {children}
+    </BindingRevisionHistoryProvider>
   );
 };
+
+/**
+ * Provides the revision history of the environment's ResourceReleaseBinding
+ * to the Resource deploy panel's Revision row and Roll back action, as the
+ * Component panel does. An environment without a binding has no history:
+ * children render without it.
+ *
+ * The resource's releases are not listed here, so a revision whose
+ * ResourceRelease was deleted is not marked up front; the rollback preview
+ * reports it (RELEASE_DELETED) instead.
+ */
+export const ResourceRevisionHistoryProvider = (
+  props: ResourceRevisionHistoryProviderProps,
+) =>
+  props.env.bindingName ? (
+    // Keyed by binding so another environment starts from fresh dialogs.
+    <BoundResourceRevisionHistoryProvider
+      key={props.env.bindingName}
+      {...props}
+    />
+  ) : (
+    <>{props.children}</>
+  );

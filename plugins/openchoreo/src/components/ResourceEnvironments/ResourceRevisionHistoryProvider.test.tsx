@@ -12,7 +12,11 @@ import {
   openChoreoClientApiRef,
   type ResourceEnvironment,
 } from '../../api/OpenChoreoClientApi';
-import { ResourceRevisionHistorySection } from './ResourceRevisionHistorySection';
+import { ResourceRevisionHistoryProvider } from './ResourceRevisionHistoryProvider';
+import {
+  RevisionInfoRow,
+  RollbackAction,
+} from '../Environments/components/RevisionHistorySection';
 
 const entity = {
   apiVersion: 'backstage.io/v1alpha1',
@@ -184,36 +188,47 @@ function setup(client: Record<string, jest.Mock>) {
     ],
     [alertApiRef, alertApi],
   ]);
-  render(<ResourceRevisionHistorySection env={env} />, { wrapper });
+  render(
+    <ResourceRevisionHistoryProvider env={env}>
+      <RevisionInfoRow />
+      <RollbackAction />
+    </ResourceRevisionHistoryProvider>,
+    { wrapper },
+  );
   return { alertApi };
 }
 
 type User = ReturnType<typeof userEvent.setup>;
 
-const rollbackButton = () => screen.getByRole('button', { name: /^Roll back/ });
-const pickerInput = () => screen.findByRole('textbox', { name: 'Revision' });
+// The panel's Roll back action, in the Actions section.
+const rollbackAction = () =>
+  screen.getByRole('button', { name: /^Roll back$/ });
 
-const expectPickerValue = async (name: string) => {
-  const input = await pickerInput();
-  await waitFor(() => expect(input).toHaveValue(name));
-};
-
-const openPicker = async (user: User) => {
-  await user.click(await pickerInput());
-  await screen.findByRole('listbox', { name: 'Revisions' });
-};
-
-const pick = async (user: User, n: number) => {
-  await openPicker(user);
-  await user.click(screen.getByTestId(`revision-row-${n}`));
-};
-
-const openConfirm = async (user: User, n: number) => {
-  await pick(user, n);
-  await user.click(
-    await screen.findByRole('button', { name: `Roll back to r${n}` }),
+// Waits for the revision row to show the active revision's name.
+const expectActiveRevision = async (name: string) => {
+  await waitFor(() =>
+    expect(screen.getByTestId('active-revision-name')).toHaveTextContent(name),
   );
-  return screen.findByRole('dialog');
+};
+
+// Opens the Revision Browser from Roll back once the revisions are loaded.
+const openBrowser = async (user: User) => {
+  await waitFor(() => expect(rollbackAction()).toBeEnabled());
+  await user.click(rollbackAction());
+  return screen.findByRole('dialog', { name: /Select revision/ });
+};
+
+// Opens the Revision Browser from Roll back and highlights revision n.
+const browseTo = async (user: User, n: number) => {
+  await openBrowser(user);
+  await user.click(await screen.findByTestId(`browser-revision-${n}`));
+};
+
+// Picks revision n in the browser and opens its rollback confirmation.
+const openConfirm = async (user: User, n: number) => {
+  await browseTo(user, n);
+  await user.click(screen.getByRole('button', { name: `Roll back to r${n}` }));
+  return screen.findByRole('dialog', { name: /^Roll back Development to/ });
 };
 
 const parsed = (testId: string) =>
@@ -223,24 +238,21 @@ const parsed = (testId: string) =>
 // run; the default 5s leaves no headroom.
 jest.setTimeout(15000);
 
-describe('ResourceRevisionHistorySection', () => {
+describe('ResourceRevisionHistoryProvider', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockPermission.canRollback = true;
     mockPermission.deniedTooltip = '';
   });
 
-  it('lists the resource binding revisions newest first, the active one selected', async () => {
+  it('shows the active revision beside the release and lists the history newest first', async () => {
     const user = userEvent.setup();
     const listResourceReleaseBindingRevisions = jest
       .fn()
       .mockResolvedValue(history());
     setup({ listResourceReleaseBindingRevisions });
 
-    await expectPickerValue('orders-db-r3');
-    expect(screen.getByTestId('revision-selected-meta')).toHaveTextContent(
-      '7h ago · Healthy · Override',
-    );
+    await expectActiveRevision('orders-db-r3');
     expect(listResourceReleaseBindingRevisions).toHaveBeenCalledWith(
       entity,
       'development',
@@ -251,33 +263,20 @@ describe('ResourceRevisionHistorySection', () => {
     expect(mockResourcePermissionEnv).toHaveBeenCalledWith('development');
     expect(mockComponentPermission).not.toHaveBeenCalled();
 
-    await openPicker(user);
-    const rows = screen.getAllByRole('option').map(row => ({
-      name: within(row).getByTestId('revision-name').textContent,
-      health: within(row).getByTestId('revision-health').textContent,
-      active: !!within(row).queryByTestId('revision-active'),
-      knownGood: !!within(row).queryByTestId('revision-known-good'),
-    }));
+    // Roll back opens the browser on the revision deployed now.
+    const browser = await openBrowser(user);
+    expect(within(browser).getByText('Showing 3 of 3')).toBeInTheDocument();
+    const rows = within(browser)
+      .getAllByTestId(/^browser-revision-\d+$/)
+      .map(row => row.getAttribute('data-testid'));
     expect(rows).toEqual([
-      {
-        name: 'orders-db-r3',
-        health: 'Healthy',
-        active: true,
-        knownGood: true,
-      },
-      {
-        name: 'orders-db-r2',
-        health: 'Healthy',
-        active: false,
-        knownGood: true,
-      },
-      {
-        name: 'orders-db-r1',
-        health: 'Degraded',
-        active: false,
-        knownGood: false,
-      },
+      'browser-revision-3',
+      'browser-revision-2',
+      'browser-revision-1',
     ]);
+    expect(screen.getByTestId('browser-revision-3')).toHaveClass(
+      'Mui-selected',
+    );
   });
 
   it('views a revision and compares it with the active one in the Revision Browser', async () => {
@@ -288,9 +287,7 @@ describe('ResourceRevisionHistorySection', () => {
         .mockResolvedValue(history()),
     });
 
-    await pick(user, 2);
-    await openPicker(user);
-    await user.click(screen.getByText('Open Revision Browser'));
+    await browseTo(user, 2);
 
     // View: the full ResourceReleaseBindingRevision object.
     const view = parsed('yaml-viewer');
@@ -300,7 +297,7 @@ describe('ResourceRevisionHistorySection', () => {
       revision: 2,
       bindingSpec: { resourceRelease: 'orders-db-v2' },
     });
-    const dialog = screen.getByRole('dialog');
+    const dialog = screen.getByRole('dialog', { name: /Select revision/ });
     expect(within(dialog).getAllByText('orders-db-v2').length).toBeGreaterThan(
       0,
     );
@@ -337,9 +334,9 @@ describe('ResourceRevisionHistorySection', () => {
       rollbackResourceReleaseBinding,
     });
 
-    await pick(user, 2);
-    expect(rollbackButton()).toBeDisabled();
-    await user.hover(rollbackButton().parentElement!);
+    await expectActiveRevision('orders-db-r3');
+    expect(rollbackAction()).toBeDisabled();
+    await user.hover(rollbackAction().parentElement!);
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
       'You do not have permission to roll back the resource in development',
     );
@@ -420,26 +417,21 @@ describe('ResourceRevisionHistorySection', () => {
     });
     expect(mockRefetch).toHaveBeenCalled();
 
-    // The list is fetched again without a reload and shows r2 active and
-    // Progressing; no revision is added.
     await waitFor(() =>
-      expect(screen.getByTestId('revision-selected-meta')).toHaveTextContent(
-        /Progressing · Deploy/,
-      ),
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
-    await expectPickerValue('orders-db-r2');
-    await openPicker(user);
+
+    // The list is fetched again without a reload and shows r2 active; no
+    // revision is added.
+    await expectActiveRevision('orders-db-r2');
+    const browser = await openBrowser(user);
+    expect(within(browser).getByText('Showing 3 of 3')).toBeInTheDocument();
+    expect(screen.getByTestId('browser-revision-2')).toHaveClass(
+      'Mui-selected',
+    );
     expect(
-      within(screen.getByTestId('revision-row-2')).getByTestId(
-        'revision-active',
-      ),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByTestId('revision-row-3')).queryByTestId(
-        'revision-active',
-      ),
-    ).not.toBeInTheDocument();
-    expect(screen.getAllByRole('option')).toHaveLength(3);
+      within(browser).getByRole('button', { name: 'Roll back to r2' }),
+    ).toBeDisabled();
   });
 
   it('explains a deleted ResourceRelease reported by the preview and blocks confirm', async () => {
@@ -544,11 +536,9 @@ describe('ResourceRevisionHistorySection', () => {
     });
 
     expect(
-      await screen.findByText('Could not load revisions: upstream unavailable'),
+      await screen.findByText('Could not load revisions'),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /^Roll back/ }),
-    ).not.toBeInTheDocument();
+    expect(rollbackAction()).toBeDisabled();
   });
 
   it('deletes an inactive revision through the resource API', async () => {
@@ -571,9 +561,7 @@ describe('ResourceRevisionHistorySection', () => {
       deleteResourceReleaseBindingRevision,
     });
 
-    await openPicker(user);
-    await user.click(screen.getByText('Open Revision Browser'));
-    await user.click(await screen.findByTestId('browser-revision-1'));
+    await browseTo(user, 1);
     await user.click(screen.getByRole('button', { name: 'Delete r1' }));
     const confirm = await screen.findByRole('button', {
       name: 'Delete revision',

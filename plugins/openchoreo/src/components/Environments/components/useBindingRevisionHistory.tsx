@@ -83,10 +83,10 @@ export interface BindingRevisionHistory {
 /**
  * The state behind an environment binding's revision history: the revisions,
  * the revision picked to roll back to, and the Revision Browser, rollback
- * confirmation and delete dialogs with their success toasts. Shared by the
- * revision picker (BindingRevisionHistory) and the Component deploy panel,
- * which shows the active revision beside the release and opens the browser
- * from its Actions.
+ * confirmation and delete dialogs with their success toasts. Behind
+ * BindingRevisionHistoryProvider, which the Component, Resource and Project
+ * deploy panels share: each shows the active revision beside the release and
+ * opens the browser from its Actions.
  */
 export const useBindingRevisionHistory = ({
   kind,
