@@ -86,6 +86,8 @@ export {
   openchoreoResourceReleaseBindingDeletePermission,
   openchoreoResourceReleaseBindingRollbackPermission,
   openchoreoResourceReleaseBindingDeleteRevisionPermission,
+  openchoreoProjectReleaseBindingRollbackPermission,
+  openchoreoProjectReleaseBindingDeleteRevisionPermission,
   openchoreoEndpointReleaseBindingUpdatePermission,
   openchoreoEndpointReleaseBindingCreatePermission,
   openchoreoEndpointReleaseBindingDeletePermission,
@@ -361,10 +363,18 @@ export type ReleaseBindingRevision =
  */
 export type ResourceReleaseBindingRevision =
   OpenChoreoComponents['schemas']['ResourceReleaseBindingRevision'];
-/** A revision of either binding kind */
+/**
+ * One recorded spec of a ProjectReleaseBinding: its recorded binding spec pins
+ * a ProjectRelease and the environment configs, and it shares the status and
+ * rollback models.
+ */
+export type ProjectReleaseBindingRevision =
+  OpenChoreoComponents['schemas']['ProjectReleaseBindingRevision'];
+/** A revision of any binding kind */
 export type BindingRevision =
   | ReleaseBindingRevision
-  | ResourceReleaseBindingRevision;
+  | ResourceReleaseBindingRevision
+  | ProjectReleaseBindingRevision;
 /** Health of a binding revision, e.g. Healthy or Progressing */
 export type BindingRevisionHealth = NonNullable<
   OpenChoreoComponents['schemas']['BindingRevisionStatus']['health']

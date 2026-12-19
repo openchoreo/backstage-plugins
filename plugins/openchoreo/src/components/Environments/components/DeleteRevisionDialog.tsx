@@ -113,20 +113,14 @@ export const DeleteRevisionDialog = ({
   const targetName = target?.metadata.name ?? '';
 
   const deleteRevision = useCallback(
-    (dryRun: boolean) =>
-      kind === 'resource'
-        ? client.deleteResourceReleaseBindingRevision(
-            entity,
-            bindingName,
-            targetName,
-            dryRun,
-          )
-        : client.deleteReleaseBindingRevision(
-            entity,
-            bindingName,
-            targetName,
-            dryRun,
-          ),
+    (dryRun: boolean) => {
+      const call = {
+        component: client.deleteReleaseBindingRevision,
+        resource: client.deleteResourceReleaseBindingRevision,
+        project: client.deleteProjectReleaseBindingRevision,
+      }[kind].bind(client);
+      return call(entity, bindingName, targetName, dryRun);
+    },
     [client, entity, kind, bindingName, targetName],
   );
 

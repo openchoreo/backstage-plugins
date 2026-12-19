@@ -8,6 +8,7 @@ import {
   type WorkloadResource,
   type ReleaseBindingCondition,
   type ReleaseBindingRevision,
+  type ProjectReleaseBindingRevision,
   type ResourceReleaseBindingRevision,
   type RollbackResponse,
   type DeleteBindingRevisionResponse,
@@ -61,6 +62,7 @@ import type {
   ResourceTypeOutput,
 } from './OpenChoreoClientApi';
 import type { Environment } from '../components/RuntimeLogs/types';
+import type { BindingKind } from '../components/Environments/utils/revisionUtils';
 
 // ============================================
 // API Endpoints
@@ -96,6 +98,10 @@ const API_ENDPOINTS = {
   DELETE_RELEASE_BINDING_REVISION: '/delete-release-binding-revision',
   RESOURCE_RELEASE_BINDING_REVISIONS: '/resource-release-binding-revisions',
   ROLLBACK_RESOURCE_RELEASE_BINDING: '/rollback-resource-release-binding',
+  PROJECT_RELEASE_BINDING_REVISIONS: '/project-release-binding-revisions',
+  ROLLBACK_PROJECT_RELEASE_BINDING: '/rollback-project-release-binding',
+  DELETE_PROJECT_RELEASE_BINDING_REVISION:
+    '/delete-project-release-binding-revision',
   DELETE_RESOURCE_RELEASE_BINDING_REVISION:
     '/delete-resource-release-binding-revision',
   BINDING_REVISION_HISTORY_LIMIT: '/binding-revision-history-limit',
@@ -959,19 +965,83 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
     );
   }
 
-  /** The namespace of the entity a binding of the given kind belongs to. */
-  private bindingNamespace(
+  async listProjectReleaseBindingRevisions(
     entity: Entity,
-    kind: 'component' | 'resource',
-  ): string {
-    return kind === 'resource'
-      ? extractResourceEntityMetadata(entity).namespaceName
-      : extractEntityMetadata(entity).namespace;
+    environment: string,
+    bindingName?: string,
+  ): Promise<ProjectReleaseBindingRevision[]> {
+    const { projectName, namespaceName } = extractProjectEntityMetadata(entity);
+
+    return this.apiFetch<ProjectReleaseBindingRevision[]>(
+      API_ENDPOINTS.PROJECT_RELEASE_BINDING_REVISIONS,
+      {
+        params: {
+          namespaceName,
+          projectName,
+          environment,
+          ...(bindingName ? { bindingName } : {}),
+        },
+      },
+    );
+  }
+
+  async rollbackProjectReleaseBinding(
+    entity: Entity,
+    bindingName: string,
+    revision: number,
+    dryRun: boolean,
+    message?: string,
+    expectedBindingGeneration?: number,
+  ): Promise<RollbackResponse> {
+    const { namespaceName } = extractProjectEntityMetadata(entity);
+
+    return this.apiFetch<RollbackResponse>(
+      API_ENDPOINTS.ROLLBACK_PROJECT_RELEASE_BINDING,
+      {
+        method: 'POST',
+        body: {
+          namespaceName,
+          bindingName,
+          revision,
+          dryRun,
+          ...(message ? { message } : {}),
+          ...(expectedBindingGeneration ? { expectedBindingGeneration } : {}),
+        },
+      },
+    );
+  }
+
+  async deleteProjectReleaseBindingRevision(
+    entity: Entity,
+    bindingName: string,
+    revisionName: string,
+    dryRun: boolean,
+  ): Promise<DeleteBindingRevisionResponse> {
+    const { namespaceName } = extractProjectEntityMetadata(entity);
+
+    return this.apiFetch<DeleteBindingRevisionResponse>(
+      API_ENDPOINTS.DELETE_PROJECT_RELEASE_BINDING_REVISION,
+      {
+        method: 'POST',
+        body: { namespaceName, bindingName, revisionName, dryRun },
+      },
+    );
+  }
+
+  /** The namespace of the entity a binding of the given kind belongs to. */
+  private bindingNamespace(entity: Entity, kind: BindingKind): string {
+    if (kind === 'resource') {
+      return extractResourceEntityMetadata(entity).namespaceName;
+    }
+    if (kind === 'project') {
+      return extractProjectEntityMetadata(entity).namespaceName;
+    }
+    return extractEntityMetadata(entity).namespace;
   }
 
   async getBindingRevisionHistoryLimit(
     entity: Entity,
-    kind: 'component' | 'resource',
+    kind: BindingKind,
     bindingName: string,
   ): Promise<BindingRevisionHistoryLimit> {
     return this.apiFetch<BindingRevisionHistoryLimit>(
@@ -988,7 +1058,7 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
 
   async setBindingRevisionHistoryLimit(
     entity: Entity,
-    kind: 'component' | 'resource',
+    kind: BindingKind,
     bindingName: string,
     limit: number | null,
   ): Promise<BindingRevisionHistoryLimit> {

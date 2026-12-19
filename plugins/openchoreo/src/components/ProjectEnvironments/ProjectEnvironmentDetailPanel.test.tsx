@@ -19,6 +19,11 @@ jest.mock('@openchoreo/backstage-plugin-react', () => ({
   useProjectUpdatePermission: () => mockUpdatePerm(),
 }));
 
+// The revision history has its own tests (ProjectRevisionHistorySection).
+jest.mock('./ProjectRevisionHistorySection', () => ({
+  ProjectRevisionHistorySection: () => <div data-testid="revision-history" />,
+}));
+
 const mockNavigate = jest.fn();
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),

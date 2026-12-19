@@ -29,8 +29,12 @@ describe('parseBindingKind', () => {
     expect(parseBindingKind('resource')).toBe('resource');
   });
 
+  it('accepts project', () => {
+    expect(parseBindingKind('project')).toBe('project');
+  });
+
   it('rejects any other kind', () => {
-    expect(() => parseBindingKind('project')).toThrow(InputError);
+    expect(() => parseBindingKind('endpoint')).toThrow(InputError);
   });
 });
 

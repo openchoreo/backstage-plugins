@@ -38,6 +38,7 @@ import {
   isActive,
   isKnownGood,
   isReleaseAvailable,
+  isProjectRevision,
   isResourceRevision,
   revisionAccessibleName,
   revisionName,
@@ -304,6 +305,13 @@ export const matchesRevision = (
  * apiVersion, kind, metadata, spec and status. Server-side bookkeeping
  * (managedFields) is left out.
  */
+/** The Kubernetes kind of a revision the API returned without one. */
+const revisionKind = (rev: BindingRevision): string => {
+  if (isResourceRevision(rev)) return 'ResourceReleaseBindingRevision';
+  if (isProjectRevision(rev)) return 'ProjectReleaseBindingRevision';
+  return 'ReleaseBindingRevision';
+};
+
 export const revisionYaml = (rev: BindingRevision): string => {
   const { managedFields: _managed, ...metadata } = rev.metadata as Record<
     string,
@@ -312,11 +320,7 @@ export const revisionYaml = (rev: BindingRevision): string => {
   return YAML.stringify({
     apiVersion:
       (rev as { apiVersion?: string }).apiVersion ?? 'openchoreo.dev/v1alpha1',
-    kind:
-      (rev as { kind?: string }).kind ??
-      (isResourceRevision(rev)
-        ? 'ResourceReleaseBindingRevision'
-        : 'ReleaseBindingRevision'),
+    kind: (rev as { kind?: string }).kind ?? revisionKind(rev),
     metadata,
     spec: rev.spec,
     ...(rev.status ? { status: rev.status } : {}),

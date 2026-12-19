@@ -503,6 +503,11 @@ export {
   type UseResourceReleaseBindingRollbackPermissionResult,
 } from './hooks/useResourceReleaseBindingRollbackPermission';
 export {
+  useProjectReleaseBindingRollbackPermission,
+  useProjectReleaseBindingDeleteRevisionPermission,
+  type UseProjectReleaseBindingRollbackPermissionResult,
+} from './hooks/useProjectReleaseBindingRevisionPermissions';
+export {
   useReleaseBindingDeleteRevisionPermission,
   useResourceReleaseBindingDeleteRevisionPermission,
   type UseBindingRevisionDeletePermissionResult,

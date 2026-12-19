@@ -24,6 +24,7 @@ import type { ProjectEnvironment } from '../../api/OpenChoreoClientApi';
 import { useProjectEnvironmentDetailPanelStyles } from './styles';
 import { useProjectEnvironmentsContext } from './ProjectEnvironmentsContext';
 import { deriveProjectEnvBadgeStatus } from './badgeStatus';
+import { ProjectRevisionHistorySection } from './ProjectRevisionHistorySection';
 
 interface ProjectEnvironmentDetailPanelProps {
   env: ProjectEnvironment | null;
@@ -261,6 +262,8 @@ function ProjectEnvironmentDetailContent({ env, onClose }: ContentProps) {
                 </Box>
               )}
             </Box>
+
+            {env.bindingName && <ProjectRevisionHistorySection env={env} />}
 
             <Box className={classes.section}>
               <Box className={classes.sectionTitleRow}>

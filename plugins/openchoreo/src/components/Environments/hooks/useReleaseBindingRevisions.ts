@@ -99,6 +99,13 @@ export interface UseReleaseBindingRevisionsResult {
  * per release line in an environment. The list refreshes on an interval while any revision is
  * Progressing, and while a revision passed to awaitRevision is missing.
  */
+/** The query key prefix of each binding kind's revision list. */
+const REVISIONS_QUERY_KEY: Record<BindingKind, string> = {
+  component: 'releaseBindingRevisions',
+  resource: 'resourceReleaseBindingRevisions',
+  project: 'projectReleaseBindingRevisions',
+};
+
 export function useReleaseBindingRevisions(
   entity: Entity,
   environment: string | undefined,
@@ -117,26 +124,18 @@ export function useReleaseBindingRevisions(
 
   const { data, loading, isRefetching, error, refetch } = useOpenChoreoQuery(
     [
-      kind === 'resource'
-        ? 'resourceReleaseBindingRevisions'
-        : 'releaseBindingRevisions',
+      REVISIONS_QUERY_KEY[kind],
       stringifyEntityRef(entity),
       environment ?? '',
       bindingName ?? '',
     ],
     async () =>
       sortNewestFirst(
-        kind === 'resource'
-          ? await client.listResourceReleaseBindingRevisions(
-              entity,
-              environment!,
-              bindingName,
-            )
-          : await client.listReleaseBindingRevisions(
-              entity,
-              environment!,
-              bindingName,
-            ),
+        await {
+          component: client.listReleaseBindingRevisions,
+          resource: client.listResourceReleaseBindingRevisions,
+          project: client.listProjectReleaseBindingRevisions,
+        }[kind].call(client, entity, environment!, bindingName),
       ),
     {
       enabled: !!environment,

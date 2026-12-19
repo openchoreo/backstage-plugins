@@ -3,17 +3,18 @@ import type { StatusType } from '@openchoreo/backstage-design-system';
 import type {
   BindingRevision,
   BindingRevisionHealth,
+  ProjectReleaseBindingRevision,
   ResourceReleaseBindingRevision,
 } from '@openchoreo/backstage-plugin-common';
 import { getErrorMessage } from '../../../utils/errorUtils';
 
 /**
- * The binding a revision history belongs to: a Component's ReleaseBinding
- * or a Resource's ResourceReleaseBinding. Both share the revision and
- * rollback models; only the API they are read and rolled back through
- * differs.
+ * The binding a revision history belongs to: a Component's ReleaseBinding,
+ * a Resource's ResourceReleaseBinding or a Project's ProjectReleaseBinding.
+ * All share the revision and rollback models; only the API they are read and
+ * rolled back through differs.
  */
-export type BindingKind = 'component' | 'resource';
+export type BindingKind = 'component' | 'resource' | 'project';
 
 /** How a revision's health is shown: the StatusBadge variant and its label. */
 export interface HealthPill {
@@ -52,22 +53,39 @@ export const isResourceRevision = (
 };
 
 /**
- * The release a revision bound, from the binding spec it recorded: its
- * ComponentRelease for a ReleaseBinding revision, its ResourceRelease for a
- * ResourceReleaseBinding revision.
+ * True for a ProjectReleaseBinding revision: its recorded binding spec is
+ * owned by a Project alone, with no Component or Resource.
  */
-export const revisionReleaseName = (rev: BindingRevision): string =>
-  (isResourceRevision(rev)
-    ? rev.spec.bindingSpec.resourceRelease
-    : rev.spec.bindingSpec.releaseName) ?? '';
+export const isProjectRevision = (
+  rev: BindingRevision,
+): rev is ProjectReleaseBindingRevision => {
+  // Used while rendering: a partial object must not throw.
+  const owner: object | undefined = rev.spec.bindingSpec?.owner;
+  return !!owner && !('resourceName' in owner) && !('componentName' in owner);
+};
 
 /**
- * The Component or Resource whose binding a revision records: the owner in
- * the binding spec the revision copied.
+ * The release a revision bound, from the binding spec it recorded: its
+ * ComponentRelease for a ReleaseBinding revision, its ResourceRelease for a
+ * ResourceReleaseBinding revision, its ProjectRelease for a
+ * ProjectReleaseBinding revision.
+ */
+export const revisionReleaseName = (rev: BindingRevision): string => {
+  if (isResourceRevision(rev))
+    return rev.spec.bindingSpec.resourceRelease ?? '';
+  if (isProjectRevision(rev)) return rev.spec.bindingSpec.projectRelease ?? '';
+  return rev.spec.bindingSpec.releaseName ?? '';
+};
+
+/**
+ * The Component, Resource or Project whose binding a revision records: the
+ * owner in the binding spec the revision copied.
  */
 export const revisionOwnerName = (rev: BindingRevision): string => {
   const owner = rev.spec.bindingSpec.owner;
-  return 'resourceName' in owner ? owner.resourceName : owner.componentName;
+  if ('resourceName' in owner) return owner.resourceName;
+  if ('componentName' in owner) return owner.componentName;
+  return owner.projectName;
 };
 
 /**

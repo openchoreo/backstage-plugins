@@ -1949,9 +1949,113 @@ export async function createRouter({
     },
   );
 
+  router.get('/project-release-binding-revisions', async (req, res) => {
+    const { namespaceName, projectName, environment, bindingName } = req.query;
+
+    if (!namespaceName || !projectName || !environment) {
+      throw new InputError(
+        'namespaceName, projectName and environment are required query parameters',
+      );
+    }
+
+    const userToken = getUserTokenFromRequest(req);
+
+    res.json(
+      await releaseBindingRevisionService.listProjectRevisions(
+        {
+          namespaceName: namespaceName as string,
+          projectName: projectName as string,
+          environment: environment as string,
+          ...(typeof bindingName === 'string' && bindingName
+            ? { bindingName }
+            : {}),
+        },
+        userToken,
+      ),
+    );
+  });
+
+  router.post(
+    '/rollback-project-release-binding',
+    requireAuth,
+    async (req, res) => {
+      const {
+        namespaceName,
+        bindingName,
+        revision,
+        dryRun,
+        message,
+        expectedBindingGeneration,
+      } = req.body;
+
+      if (!namespaceName || !bindingName) {
+        throw new InputError(
+          'namespaceName and bindingName are required in request body',
+        );
+      }
+      if (!Number.isInteger(revision) || revision < 1) {
+        throw new InputError('revision must be a positive integer');
+      }
+      if (dryRun !== undefined && typeof dryRun !== 'boolean') {
+        throw new InputError('dryRun must be a boolean');
+      }
+      const rollbackMessage = parseRollbackMessage(message);
+      const expectedGeneration = parseExpectedBindingGeneration(
+        expectedBindingGeneration,
+      );
+
+      const userToken = getUserTokenFromRequest(req);
+
+      res.json(
+        await releaseBindingRevisionService.rollbackProject(
+          {
+            namespaceName: namespaceName as string,
+            bindingName: bindingName as string,
+            revision,
+            dryRun: dryRun ?? false,
+            message: rollbackMessage,
+            expectedBindingGeneration: expectedGeneration,
+          },
+          userToken,
+        ),
+      );
+    },
+  );
+
+  router.post(
+    '/delete-project-release-binding-revision',
+    requireAuth,
+    async (req, res) => {
+      const { namespaceName, bindingName, revisionName, dryRun } = req.body;
+
+      if (!namespaceName || !bindingName || !revisionName) {
+        throw new InputError(
+          'namespaceName, bindingName and revisionName are required in request body',
+        );
+      }
+      if (dryRun !== undefined && typeof dryRun !== 'boolean') {
+        throw new InputError('dryRun must be a boolean');
+      }
+
+      const userToken = getUserTokenFromRequest(req);
+
+      res.json(
+        await releaseBindingRevisionService.deleteProjectRevision(
+          {
+            namespaceName: namespaceName as string,
+            bindingName: bindingName as string,
+            revisionName: revisionName as string,
+            dryRun: dryRun ?? false,
+          },
+          userToken,
+        ),
+      );
+    },
+  );
+
   // The revision history limit of a binding: how many old revisions it
   // keeps for rollback. kind selects a Component's ReleaseBinding (the
-  // default) or a Resource's.
+  // default), a Resource's or a Project's.
   router.get('/binding-revision-history-limit', async (req, res) => {
     const { namespaceName, bindingName, kind } = req.query;
 
@@ -1966,17 +2070,12 @@ export async function createRouter({
     };
     const userToken = getUserTokenFromRequest(req);
 
-    res.json(
-      parseBindingKind(kind) === 'resource'
-        ? await releaseBindingRevisionService.getResourceHistoryLimit(
-            request,
-            userToken,
-          )
-        : await releaseBindingRevisionService.getHistoryLimit(
-            request,
-            userToken,
-          ),
-    );
+    const get = {
+      component: releaseBindingRevisionService.getHistoryLimit,
+      resource: releaseBindingRevisionService.getResourceHistoryLimit,
+      project: releaseBindingRevisionService.getProjectHistoryLimit,
+    }[parseBindingKind(kind)];
+    res.json(await get.call(releaseBindingRevisionService, request, userToken));
   });
 
   router.put(
@@ -2002,16 +2101,13 @@ export async function createRouter({
       };
       const userToken = getUserTokenFromRequest(req);
 
+      const set = {
+        component: releaseBindingRevisionService.setHistoryLimit,
+        resource: releaseBindingRevisionService.setResourceHistoryLimit,
+        project: releaseBindingRevisionService.setProjectHistoryLimit,
+      }[parseBindingKind(kind)];
       res.json(
-        parseBindingKind(kind) === 'resource'
-          ? await releaseBindingRevisionService.setResourceHistoryLimit(
-              request,
-              userToken,
-            )
-          : await releaseBindingRevisionService.setHistoryLimit(
-              request,
-              userToken,
-            ),
+        await set.call(releaseBindingRevisionService, request, userToken),
       );
     },
   );

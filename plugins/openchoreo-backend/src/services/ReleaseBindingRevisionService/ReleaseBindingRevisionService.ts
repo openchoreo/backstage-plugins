@@ -9,6 +9,7 @@ import type {
   BindingRevisionHistoryLimit,
   DeleteBindingRevisionResponse,
   ReleaseBindingRevision,
+  ProjectReleaseBindingRevision,
   ResourceReleaseBindingRevision,
   RollbackResponse,
 } from '@openchoreo/backstage-plugin-common';
@@ -65,7 +66,8 @@ function conflictWithCode(
 }
 
 /**
- * BFF service for ReleaseBinding and ResourceReleaseBinding revision history,
+ * BFF service for ReleaseBinding, ResourceReleaseBinding and
+ * ProjectReleaseBinding revision history,
  * rollback and revision deletion. Revisions are recorded by the controller;
  * rollback restores the binding spec of an earlier revision, which the
  * controller makes active again; deleting a revision removes it from the
@@ -658,9 +660,298 @@ export class ReleaseBindingRevisionService {
   }
 
   /**
+   * Returns every revision of the project's binding in one environment,
+   * in the order the API returns them.
+   */
+  async listProjectRevisions(
+    request: {
+      namespaceName: string;
+      projectName: string;
+      environment: string;
+      /** Only this binding's revisions. */
+      bindingName?: string;
+    },
+    token?: string,
+  ): Promise<ProjectReleaseBindingRevision[]> {
+    this.logger.debug(
+      `Listing project release binding revisions for project: ${request.projectName}, environment: ${request.environment}`,
+    );
+
+    const client = createOpenChoreoApiClient({
+      baseUrl: this.baseUrl,
+      token,
+      logger: this.logger,
+    });
+
+    return readAllPages<ProjectReleaseBindingRevision>(async cursor =>
+      requireApiResponse(
+        await client.GET(
+          '/api/v1/namespaces/{namespaceName}/projectreleasebindingrevisions',
+          {
+            params: {
+              path: { namespaceName: request.namespaceName },
+              query: {
+                project: request.projectName,
+                environment: request.environment,
+                ...(request.bindingName
+                  ? { binding: request.bindingName }
+                  : {}),
+                limit: PAGE_LIMIT,
+                ...(cursor ? { cursor } : {}),
+              },
+            },
+          },
+        ),
+        'list project release binding revisions',
+      ),
+    );
+  }
+
+  /**
+   * Rolls a project binding back to an earlier revision, or previews it
+   * when dryRun is set. A 409 keeps the API's error code, as for rollback.
+   */
+  async rollbackProject(
+    request: {
+      namespaceName: string;
+      bindingName: string;
+      revision: number;
+      dryRun: boolean;
+      /** Optional reason for the rollback; only sent when given. */
+      message?: string;
+      /**
+       * The binding generation the confirmed preview returned: the API then
+       * refuses the rollback (409 BINDING_CHANGED) if the binding changed
+       * since. Only sent when given.
+       */
+      expectedBindingGeneration?: number;
+    },
+    token?: string,
+  ): Promise<RollbackResponse> {
+    this.logger.info(
+      `${
+        request.dryRun ? 'Previewing' : 'Applying'
+      } rollback of project release binding: ${
+        request.bindingName
+      } to revision ${request.revision}`,
+    );
+
+    const client = createOpenChoreoApiClient({
+      baseUrl: this.baseUrl,
+      token,
+      logger: this.logger,
+    });
+
+    const { data, error, response } = await client.POST(
+      '/api/v1/namespaces/{namespaceName}/projectreleasebindings/{projectReleaseBindingName}/rollback',
+      {
+        params: {
+          path: {
+            namespaceName: request.namespaceName,
+            projectReleaseBindingName: request.bindingName,
+          },
+        },
+        body: {
+          revision: request.revision,
+          dryRun: request.dryRun,
+          ...(request.message ? { message: request.message } : {}),
+          ...(request.expectedBindingGeneration
+            ? { expectedBindingGeneration: request.expectedBindingGeneration }
+            : {}),
+        },
+      },
+    );
+
+    const conflict = conflictWithCode(
+      response.status,
+      error,
+      'Rollback conflicts with the binding',
+    );
+    if (conflict) throw conflict;
+
+    return requireApiResponse(
+      { data, error, response },
+      'roll back project release binding',
+    );
+  }
+
+  /**
+   * Deletes one revision of a project release binding, or with dryRun only
+   * checks that it may be deleted. A 409 keeps the API's error code, as for
+   * deleteRevision.
+   */
+  async deleteProjectRevision(
+    request: {
+      namespaceName: string;
+      bindingName: string;
+      revisionName: string;
+      dryRun: boolean;
+    },
+    token?: string,
+  ): Promise<DeleteBindingRevisionResponse> {
+    this.logger.info(
+      `${
+        request.dryRun ? 'Checking deletion of' : 'Deleting'
+      } project release binding revision: ${request.revisionName}`,
+    );
+
+    const client = createOpenChoreoApiClient({
+      baseUrl: this.baseUrl,
+      token,
+      logger: this.logger,
+    });
+
+    const { data, error, response } = await client.DELETE(
+      '/api/v1/namespaces/{namespaceName}/projectreleasebindingrevisions/{projectReleaseBindingRevisionName}',
+      {
+        params: {
+          path: {
+            namespaceName: request.namespaceName,
+            projectReleaseBindingRevisionName: request.revisionName,
+          },
+          query: { binding: request.bindingName, dryRun: request.dryRun },
+        },
+      },
+    );
+
+    const conflict = conflictWithCode(
+      response.status,
+      error,
+      'The revision cannot be deleted',
+    );
+    if (conflict) throw conflict;
+
+    return requireApiResponse(
+      { data, error, response },
+      'delete project release binding revision',
+    );
+  }
+
+  /**
+   * Reads the revision history limit of a project release binding, as
+   * getHistoryLimit does for a release binding.
+   */
+  async getProjectHistoryLimit(
+    request: { namespaceName: string; bindingName: string },
+    token?: string,
+  ): Promise<BindingRevisionHistoryLimit> {
+    const client = createOpenChoreoApiClient({
+      baseUrl: this.baseUrl,
+      token,
+      logger: this.logger,
+    });
+
+    const { data, error, response } = await client.GET(
+      '/api/v1/namespaces/{namespaceName}/projectreleasebindings/{projectReleaseBindingName}',
+      {
+        params: {
+          path: {
+            namespaceName: request.namespaceName,
+            projectReleaseBindingName: request.bindingName,
+          },
+        },
+      },
+    );
+    const binding = requireApiResponse(
+      { data, error, response },
+      'fetch project release binding',
+    );
+
+    return {
+      bindingLimit: binding.spec?.revisionHistoryLimit ?? null,
+      ...(await this.environmentHistoryLimit(
+        request.namespaceName,
+        binding.spec?.environment,
+        token,
+        'project',
+      )),
+    };
+  }
+
+  /**
+   * Sets or clears the revision history limit of a project release binding,
+   * as setHistoryLimit does for a release binding.
+   */
+  async setProjectHistoryLimit(
+    request: {
+      namespaceName: string;
+      bindingName: string;
+      limit: number | null;
+    },
+    token?: string,
+  ): Promise<BindingRevisionHistoryLimit> {
+    this.logger.info(
+      `Setting revision history limit of project release binding ${
+        request.bindingName
+      } to ${request.limit ?? 'unset'}`,
+    );
+
+    const client = createOpenChoreoApiClient({
+      baseUrl: this.baseUrl,
+      token,
+      logger: this.logger,
+    });
+    const params = {
+      path: {
+        namespaceName: request.namespaceName,
+        projectReleaseBindingName: request.bindingName,
+      },
+    };
+
+    const existing = await client.GET(
+      '/api/v1/namespaces/{namespaceName}/projectreleasebindings/{projectReleaseBindingName}',
+      { params },
+    );
+    const binding = requireApiResponse(
+      existing,
+      'fetch project release binding',
+    );
+    if (!binding.spec) {
+      throw new ConflictError(
+        `Project release binding ${request.bindingName} has no spec to update`,
+      );
+    }
+
+    const { revisionHistoryLimit: _previous, ...spec } = binding.spec;
+    const updated = await client.PUT(
+      '/api/v1/namespaces/{namespaceName}/projectreleasebindings/{projectReleaseBindingName}',
+      {
+        params,
+        body: {
+          ...binding,
+          spec: {
+            ...spec,
+            ...(request.limit === null
+              ? {}
+              : { revisionHistoryLimit: request.limit }),
+          },
+        },
+      },
+    );
+    const conflict = conflictWithCode(
+      updated.response.status,
+      updated.error,
+      'The binding changed while the history limit was being saved',
+    );
+    if (conflict) throw conflict;
+    requireApiResponse(updated, 'update project release binding');
+
+    return {
+      bindingLimit: request.limit,
+      ...(await this.environmentHistoryLimit(
+        request.namespaceName,
+        binding.spec.environment,
+        token,
+        'project',
+      )),
+    };
+  }
+
+  /**
    * The Environment's limit for the binding's kind, null when it sets none:
    * spec.componentRevisionHistoryLimit for a Component's binding,
-   * spec.resourceRevisionHistoryLimit for a Resource's. It is
+   * spec.resourceRevisionHistoryLimit for a Resource's and
+   * spec.projectRevisionHistoryLimit for a Project's. It is
    * only shown as the value a binding inherits, so an Environment that cannot
    * be read does not fail the request: it is reported as unreadable instead,
    * so the portal does not mistake it for one that sets no limit.
@@ -669,7 +960,7 @@ export class ReleaseBindingRevisionService {
     namespaceName: string,
     environment: string | undefined,
     token: string | undefined,
-    kind: 'component' | 'resource',
+    kind: 'component' | 'resource' | 'project',
   ): Promise<
     Pick<
       BindingRevisionHistoryLimit,
@@ -694,9 +985,11 @@ export class ReleaseBindingRevisionService {
       if (!response.ok) return unreadable;
       return {
         environmentLimit:
-          (kind === 'resource'
-            ? data?.spec?.resourceRevisionHistoryLimit
-            : data?.spec?.componentRevisionHistoryLimit) ?? null,
+          {
+            component: data?.spec?.componentRevisionHistoryLimit,
+            resource: data?.spec?.resourceRevisionHistoryLimit,
+            project: data?.spec?.projectRevisionHistoryLimit,
+          }[kind] ?? null,
       };
     } catch (err) {
       this.logger.debug(

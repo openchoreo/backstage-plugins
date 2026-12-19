@@ -107,6 +107,11 @@ function createMockServices() {
       rollbackResource: jest.fn(),
       deleteRevision: jest.fn(),
       deleteResourceRevision: jest.fn(),
+      listProjectRevisions: jest.fn(),
+      rollbackProject: jest.fn(),
+      deleteProjectRevision: jest.fn(),
+      getProjectHistoryLimit: jest.fn(),
+      setProjectHistoryLimit: jest.fn(),
       getHistoryLimit: jest.fn(),
       setHistoryLimit: jest.fn(),
       getResourceHistoryLimit: jest.fn(),
@@ -1011,7 +1016,7 @@ describe('createRouter', () => {
 
       const unknown = await request(app)
         .get('/binding-revision-history-limit')
-        .query({ namespaceName: 'ns', bindingName: 'b', kind: 'project' });
+        .query({ namespaceName: 'ns', bindingName: 'b', kind: 'endpoint' });
       expect(unknown.status).toBe(400);
       expect(unknown.body.error.message).toContain('kind');
     });
@@ -1073,6 +1078,7 @@ describe('createRouter', () => {
   describe.each([
     ['/delete-release-binding-revision', 'deleteRevision'],
     ['/delete-resource-release-binding-revision', 'deleteResourceRevision'],
+    ['/delete-project-release-binding-revision', 'deleteProjectRevision'],
   ] as const)('POST %s', (path, method) => {
     it('checks or deletes the named revision', async () => {
       const result = { revisionName: 'api-dev-r2', revision: 2, dryRun: true };
@@ -1294,6 +1300,102 @@ describe('createRouter', () => {
       expect(response.status).toBe(400);
       expect(
         services.releaseBindingRevisionService.listResourceRevisions,
+      ).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('GET /project-release-binding-revisions', () => {
+    it('lists the revisions of a project binding', async () => {
+      const revisions = [{ metadata: { name: 'shop-dev-r1' } }];
+      services.releaseBindingRevisionService.listProjectRevisions.mockResolvedValue(
+        revisions,
+      );
+
+      const response = await request(app)
+        .get('/project-release-binding-revisions')
+        .query({
+          namespaceName: 'my-namespace',
+          projectName: 'shop',
+          environment: 'development',
+          bindingName: 'shop-development',
+        });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual(revisions);
+      expect(
+        services.releaseBindingRevisionService.listProjectRevisions,
+      ).toHaveBeenCalledWith(
+        {
+          namespaceName: 'my-namespace',
+          projectName: 'shop',
+          environment: 'development',
+          bindingName: 'shop-development',
+        },
+        'mock-user-token',
+      );
+    });
+
+    it('returns 400 without a projectName', async () => {
+      const response = await request(app)
+        .get('/project-release-binding-revisions')
+        .query({ namespaceName: 'my-namespace', environment: 'development' });
+
+      expect(response.status).toBe(400);
+      expect(
+        services.releaseBindingRevisionService.listProjectRevisions,
+      ).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('POST /rollback-project-release-binding', () => {
+    it('applies a project rollback with its message and expected generation', async () => {
+      const result = { dryRun: false, revision: 1, warnings: [], changes: [] };
+      services.releaseBindingRevisionService.rollbackProject.mockResolvedValue(
+        result,
+      );
+
+      const response = await request(app)
+        .post('/rollback-project-release-binding')
+        .send({
+          namespaceName: 'my-namespace',
+          bindingName: 'shop-development',
+          revision: 1,
+          dryRun: false,
+          message: 'r4 broke the cache',
+          expectedBindingGeneration: 7,
+        });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual(result);
+      expect(
+        services.releaseBindingRevisionService.rollbackProject,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          namespaceName: 'my-namespace',
+          bindingName: 'shop-development',
+          revision: 1,
+          dryRun: false,
+          message: 'r4 broke the cache',
+          expectedBindingGeneration: 7,
+        }),
+        'mock-user-token',
+      );
+      expect(
+        services.releaseBindingRevisionService.rollback,
+      ).not.toHaveBeenCalled();
+      expect(
+        services.releaseBindingRevisionService.rollbackResource,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 for a non-integer revision', async () => {
+      const response = await request(app)
+        .post('/rollback-project-release-binding')
+        .send({ namespaceName: 'ns', bindingName: 'b', revision: 1.5 });
+
+      expect(response.status).toBe(400);
+      expect(
+        services.releaseBindingRevisionService.rollbackProject,
       ).not.toHaveBeenCalled();
     });
   });

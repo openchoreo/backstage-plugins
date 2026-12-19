@@ -175,10 +175,11 @@ export const RollbackConfirmDialog = ({
 
   const rollback = useCallback(
     (dryRun: boolean, reason?: string, expectedGeneration?: number) => {
-      const call =
-        kind === 'resource'
-          ? client.rollbackResourceReleaseBinding.bind(client)
-          : client.rollbackReleaseBinding.bind(client);
+      const call = {
+        component: client.rollbackReleaseBinding,
+        resource: client.rollbackResourceReleaseBinding,
+        project: client.rollbackProjectReleaseBinding,
+      }[kind].bind(client);
       // The reason and the expected generation are only sent when given.
       if (expectedGeneration) {
         return call(

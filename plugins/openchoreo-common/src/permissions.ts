@@ -902,6 +902,29 @@ export const openchoreoResourceReleaseBindingDeleteRevisionPermission =
   });
 
 /**
+ * Permission to roll a ProjectReleaseBinding back to an earlier revision.
+ * Project-scoped on the System (project) entity: gates the Roll back action in
+ * the project's revision history.
+ */
+export const openchoreoProjectReleaseBindingRollbackPermission =
+  createPermission({
+    name: 'openchoreo.projectreleasebinding.rollback',
+    attributes: { action: 'update' },
+    resourceType: OPENCHOREO_RESOURCE_TYPE_PROJECT,
+  });
+
+/**
+ * Permission to delete one inactive revision from a ProjectReleaseBinding's
+ * history. Project-scoped on the System (project) entity.
+ */
+export const openchoreoProjectReleaseBindingDeleteRevisionPermission =
+  createPermission({
+    name: 'openchoreo.projectreleasebinding.deleterevision',
+    attributes: { action: 'delete' },
+    resourceType: OPENCHOREO_RESOURCE_TYPE_PROJECT,
+  });
+
+/**
  * Permission to create a ResourceReleaseBinding (i.e., deploy a Resource to
  * an environment for the first time). Resource-scoped on the consuming
  * Resource entity.
@@ -1301,6 +1324,8 @@ export const openchoreoPermissions = [
   openchoreoResourceReleaseBindingUpdatePermission,
   openchoreoResourceReleaseBindingRollbackPermission,
   openchoreoResourceReleaseBindingDeleteRevisionPermission,
+  openchoreoProjectReleaseBindingRollbackPermission,
+  openchoreoProjectReleaseBindingDeleteRevisionPermission,
   openchoreoResourceReleaseBindingCreatePermission,
   openchoreoResourceReleaseBindingDeletePermission,
   openchoreoEndpointReleaseBindingUpdatePermission,
@@ -1445,6 +1470,9 @@ export const OPENCHOREO_PERMISSION_TO_ACTION: Record<string, string> = {
     'resourcereleasebinding:rollback',
   'openchoreo.resourcereleasebinding.deleterevision':
     'resourcereleasebinding:delete-revision',
+  'openchoreo.projectreleasebinding.rollback': 'projectreleasebinding:rollback',
+  'openchoreo.projectreleasebinding.deleterevision':
+    'projectreleasebinding:delete-revision',
   'openchoreo.resourcereleasebinding.create': 'resourcereleasebinding:create',
   'openchoreo.resourcereleasebinding.delete': 'resourcereleasebinding:delete',
   'openchoreo.endpointreleasebinding.update': 'endpointreleasebinding:update',

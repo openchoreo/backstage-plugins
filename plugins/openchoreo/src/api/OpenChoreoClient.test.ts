@@ -671,6 +671,87 @@ describe('OpenChoreoClient — platform version', () => {
   });
 });
 
+describe('OpenChoreoClient — project release binding revisions', () => {
+  const fetchMock = jest.fn();
+  const discovery = { getBaseUrl: jest.fn().mockResolvedValue(BASE_URL) };
+  const fetchApi = { fetch: fetchMock };
+  let client: OpenChoreoClient;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    discovery.getBaseUrl.mockResolvedValue(BASE_URL);
+    client = new OpenChoreoClient(discovery as any, fetchApi as any);
+  });
+
+  it('GETs /project-release-binding-revisions for the project and environment', async () => {
+    const revisions = [{ metadata: { name: 'shop-dev-r1' } }];
+    fetchMock.mockResolvedValueOnce(makeJsonResponse(revisions));
+
+    const result = await client.listProjectReleaseBindingRevisions(
+      PROJECT_ENTITY as any,
+      'dev',
+      'shop-dev',
+    );
+
+    expect(result).toEqual(revisions);
+    const [calledUrl, opts] = fetchMock.mock.calls[0];
+    expect(calledUrl).toContain('/project-release-binding-revisions');
+    expect(calledUrl).toContain('projectName=shop');
+    expect(calledUrl).toContain('namespaceName=test-ns');
+    expect(calledUrl).toContain('environment=dev');
+    expect(calledUrl).toContain('bindingName=shop-dev');
+    expect(opts.method ?? 'GET').toBe('GET');
+  });
+
+  it('POSTs /rollback-project-release-binding with the message and expected generation', async () => {
+    const result = { revision: 1, dryRun: false, changes: [], warnings: [] };
+    fetchMock.mockResolvedValueOnce(makeJsonResponse(result));
+
+    await client.rollbackProjectReleaseBinding(
+      PROJECT_ENTITY as any,
+      'shop-dev',
+      1,
+      false,
+      'r4 broke the cache',
+      7,
+    );
+
+    const [calledUrl, opts] = fetchMock.mock.calls[0];
+    expect(calledUrl).toContain('/rollback-project-release-binding');
+    expect(opts.method).toBe('POST');
+    expect(JSON.parse(opts.body)).toEqual({
+      namespaceName: 'test-ns',
+      bindingName: 'shop-dev',
+      revision: 1,
+      dryRun: false,
+      message: 'r4 broke the cache',
+      expectedBindingGeneration: 7,
+    });
+  });
+
+  it('POSTs /delete-project-release-binding-revision with the binding and revision name', async () => {
+    fetchMock.mockResolvedValueOnce(
+      makeJsonResponse({ revisionName: 'shop-dev-r2', revision: 2 }),
+    );
+
+    await client.deleteProjectReleaseBindingRevision(
+      PROJECT_ENTITY as any,
+      'shop-dev',
+      'shop-dev-r2',
+      true,
+    );
+
+    const [calledUrl, opts] = fetchMock.mock.calls[0];
+    expect(calledUrl).toContain('/delete-project-release-binding-revision');
+    expect(JSON.parse(opts.body)).toEqual({
+      namespaceName: 'test-ns',
+      bindingName: 'shop-dev',
+      revisionName: 'shop-dev-r2',
+      dryRun: true,
+    });
+  });
+});
+
 describe('OpenChoreoClient — resource release binding revisions', () => {
   const fetchMock = jest.fn();
   const discovery = { getBaseUrl: jest.fn().mockResolvedValue(BASE_URL) };

@@ -25,13 +25,15 @@ export function parseHistoryLimit(limit: unknown): number | null {
   return limit;
 }
 
-/** Which binding a request is about; a Component's unless it says resource. */
-export function parseBindingKind(kind: unknown): 'component' | 'resource' {
+/** Which binding a request is about; a Component's unless it says otherwise. */
+export function parseBindingKind(
+  kind: unknown,
+): 'component' | 'resource' | 'project' {
   if (kind === undefined || kind === null || kind === 'component') {
     return 'component';
   }
-  if (kind === 'resource') return 'resource';
-  throw new InputError('kind must be component or resource');
+  if (kind === 'resource' || kind === 'project') return kind;
+  throw new InputError('kind must be component, resource or project');
 }
 
 /**

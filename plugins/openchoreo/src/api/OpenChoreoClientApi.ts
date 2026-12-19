@@ -5,6 +5,7 @@ import type {
   ComponentRelease,
   ReleaseBindingCondition,
   ReleaseBindingRevision,
+  ProjectReleaseBindingRevision,
   ResourceReleaseBindingRevision,
   RollbackResponse,
   DeleteBindingRevisionResponse,
@@ -15,6 +16,7 @@ import type {
   ResolvedEndpointBackend,
 } from '@openchoreo/backstage-plugin-common';
 import type { Environment } from '../components/RuntimeLogs/types';
+import type { BindingKind } from '../components/Environments/utils/revisionUtils';
 import type { EndpointURLDetails } from '../components/Environments/hooks/useEnvironmentData';
 
 // ============================================
@@ -1028,13 +1030,54 @@ export interface OpenChoreoClientApi {
   ): Promise<DeleteBindingRevisionResponse>;
 
   /**
-   * The revision history limit of a Component's ('component') or a
-   * Resource's ('resource') release binding: how many old revisions it keeps
+   * List the revisions of the Project's release binding in one
+   * environment. Order is not guaranteed; callers sort. Pass bindingName to
+   * keep one binding's history.
+   */
+  listProjectReleaseBindingRevisions(
+    entity: Entity,
+    environment: string,
+    bindingName?: string,
+  ): Promise<ProjectReleaseBindingRevision[]>;
+
+  /**
+   * Roll a project release binding back to an earlier revision. With
+   * dryRun, nothing is written and the response carries the changes and
+   * warnings.
+   */
+  rollbackProjectReleaseBinding(
+    entity: Entity,
+    bindingName: string,
+    revision: number,
+    dryRun: boolean,
+    /** Optional reason for the rollback; only sent with an applied rollback. */
+    message?: string,
+    /**
+     * The bindingGeneration the confirmed preview returned: the rollback is
+     * then refused (409 BINDING_CHANGED) if the binding changed since.
+     */
+    expectedBindingGeneration?: number,
+  ): Promise<RollbackResponse>;
+
+  /**
+   * Delete one inactive revision from the Project's release binding
+   * history, or with dryRun only check that it may be deleted.
+   */
+  deleteProjectReleaseBindingRevision(
+    entity: Entity,
+    bindingName: string,
+    revisionName: string,
+    dryRun: boolean,
+  ): Promise<DeleteBindingRevisionResponse>;
+
+  /**
+   * The revision history limit of a Component's ('component'), a
+   * Resource's ('resource') or a Project's ('project') release binding: how many old revisions it keeps
    * for rollback, with the Environment's limit it falls back to.
    */
   getBindingRevisionHistoryLimit(
     entity: Entity,
-    kind: 'component' | 'resource',
+    kind: BindingKind,
     bindingName: string,
   ): Promise<BindingRevisionHistoryLimit>;
 
@@ -1045,7 +1088,7 @@ export interface OpenChoreoClientApi {
    */
   setBindingRevisionHistoryLimit(
     entity: Entity,
-    kind: 'component' | 'resource',
+    kind: BindingKind,
     bindingName: string,
     limit: number | null,
   ): Promise<BindingRevisionHistoryLimit>;
