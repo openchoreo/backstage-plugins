@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TestApiProvider } from '@backstage/test-utils';
 import type { BindingRevisionHistoryLimit } from '@openchoreo/backstage-plugin-common';
@@ -159,6 +165,44 @@ describe('RevisionHistoryLimitControl', () => {
     expect(
       within(popover).getByRole('button', { name: 'Save' }),
     ).toBeDisabled();
+  });
+
+  it('fills the input once a read still pending at opening completes', async () => {
+    const user = userEvent.setup();
+    let resolveRead: (v: BindingRevisionHistoryLimit) => void = () => {};
+    const { client } = setup(limit(5, 10));
+    client.getBindingRevisionHistoryLimit.mockReset();
+    client.getBindingRevisionHistoryLimit.mockReturnValue(
+      new Promise(resolve => {
+        resolveRead = resolve;
+      }),
+    );
+    // A fresh render, so the read is the pending one.
+    cleanup();
+    render(
+      <TestApiProvider apis={[[openChoreoClientApiRef, client]]}>
+        <RevisionHistoryLimitControl
+          kind="component"
+          bindingName="frontend-development"
+          environmentName="Development"
+          oldRevisionCount={5}
+          canUpdate
+          deniedTooltip=""
+          onChanged={jest.fn()}
+        />
+      </TestApiProvider>,
+    );
+
+    const popover = await openPopover(user);
+    expect(within(popover).getByRole('progressbar')).toBeInTheDocument();
+
+    resolveRead(limit(5, 10));
+    await waitFor(() => expect(field(popover)).toHaveValue(5));
+
+    // What the user types is kept when the limit changes afterwards.
+    await user.clear(field(popover));
+    await user.type(field(popover), '7');
+    expect(field(popover)).toHaveValue(7);
   });
 
   it('saves a new limit and reports it', async () => {

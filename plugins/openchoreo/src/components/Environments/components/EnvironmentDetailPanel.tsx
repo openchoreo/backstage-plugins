@@ -125,6 +125,8 @@ export const EnvironmentDetailPanel = ({
 }: EnvironmentDetailPanelProps) => {
   const classes = useEnvironmentDetailPanelStyles();
   const theme = useTheme();
+  // Bumped by Refresh so the revision list reloads with the environment.
+  const [revisionRefreshKey, setRevisionRefreshKey] = useState(0);
   const environment = selection?.kind === 'env' ? selection.environment : null;
   // ABAC env-aware permission checks. Resource name (not display name) is
   // what the cluster's CEL expressions match against.
@@ -340,7 +342,10 @@ export const EnvironmentDetailPanel = ({
           <Box>
             <IconButton
               size="small"
-              onClick={onRefresh}
+              onClick={() => {
+                onRefresh();
+                setRevisionRefreshKey(k => k + 1);
+              }}
               aria-label="Refresh environment"
             >
               <RefreshIcon fontSize="small" />
@@ -402,6 +407,7 @@ export const EnvironmentDetailPanel = ({
             environment={environment}
             releases={releases}
             releasesKnown={!releasesLoading && !releasesError}
+            refreshKey={revisionRefreshKey}
           >
             {failureBanner && (
               <Box className={classes.section}>

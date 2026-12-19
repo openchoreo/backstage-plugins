@@ -90,6 +90,42 @@ describe('useEnvScopedPermission', () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
+  it('ignores an answer for the previous environment that arrives after the switch', async () => {
+    mockUsePermission.mockReturnValue({ allowed: true, loading: false });
+    // The first environment's body is read only after the switch: its
+    // denial must not overwrite the second environment's approval.
+    let releaseFirstBody: (v: { allowed: boolean }) => void = () => {};
+    const firstBody = new Promise<{ allowed: boolean }>(resolve => {
+      releaseFirstBody = resolve;
+    });
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, json: () => firstBody })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ allowed: true }),
+      });
+
+    const { result, rerender } = renderHook(
+      ({ environment }: { environment: string }) =>
+        useEnvScopedPermission({
+          permission: basicPermission,
+          resourceRef: 'component:team-shop/snip-api-service',
+          environment,
+        }),
+      { initialProps: { environment: 'production' } },
+    );
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
+
+    rerender({ environment: 'development' });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.allowed).toBe(true);
+
+    releaseFirstBody({ allowed: false });
+    await firstBody;
+    await new Promise(r => setTimeout(r, 0));
+    expect(result.current.allowed).toBe(true);
+  });
+
   // Regression test for the bug fixed alongside this test file: when
   // openchoreo.features.authz.enabled = false the policy backend installs
   // AllowAllPolicy and does NOT mount /evaluate-with-context. Firing the

@@ -165,6 +165,9 @@ export const RevisionHistoryLimitControl = ({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [text, setText] = useState('');
+  // Whether the user typed in the open popover: until then the input follows
+  // the limit, so one opened before the read completes shows it once it does.
+  const [edited, setEdited] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -192,11 +195,16 @@ export const RevisionHistoryLimitControl = ({
     };
   }, [client, entity, kind, bindingName]);
 
-  const open = (event: MouseEvent<HTMLElement>) => {
-    setAnchor(event.currentTarget);
+  useEffect(() => {
+    if (!anchor || edited) return;
     setText(
       limit && limit.bindingLimit !== null ? String(limit.bindingLimit) : '',
     );
+  }, [anchor, edited, limit]);
+
+  const open = (event: MouseEvent<HTMLElement>) => {
+    setAnchor(event.currentTarget);
+    setEdited(false);
     setSaveError(null);
     if (loadError) void load();
   };
@@ -296,7 +304,10 @@ export const RevisionHistoryLimitControl = ({
                 variant="outlined"
                 type="number"
                 value={text}
-                onChange={e => setText(e.target.value)}
+                onChange={e => {
+                  setEdited(true);
+                  setText(e.target.value);
+                }}
                 disabled={saving}
                 error={invalid}
                 placeholder={(() => {

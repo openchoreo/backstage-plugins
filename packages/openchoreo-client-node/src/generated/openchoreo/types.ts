@@ -8688,7 +8688,7 @@ export interface components {
     RevisionBindingQueryParam: string;
     /** @description Run every check without deleting the revision */
     RevisionDeleteDryRunQueryParam: boolean;
-    /** @description Release binding revision name ({releaseBinding}-r{N}) */
+    /** @description Release binding revision object name, as metadata.name in a list or get response. Usually {releaseBinding}-r{N}, but a long name is shortened and given a hash, so use the returned name rather than building it. */
     ReleaseBindingRevisionNameParam: string;
     /** @description Component whose release binding revisions to list */
     RevisionComponentQueryParam: string;
@@ -8714,7 +8714,7 @@ export interface components {
     ResourceQueryParam: string;
     /** @description Resource release binding name */
     ResourceReleaseBindingNameParam: string;
-    /** @description Resource release binding revision name ({resourceReleaseBinding}-r{N}) */
+    /** @description Resource release binding revision object name, as metadata.name in a list or get response. Usually {resourceReleaseBinding}-r{N}, but a long name is shortened and given a hash, so use the returned name rather than building it. */
     ResourceReleaseBindingRevisionNameParam: string;
     /** @description Resource whose release binding revisions to list */
     RevisionResourceQueryParam: string;
@@ -13721,7 +13721,7 @@ export interface operations {
       path: {
         /** @description Namespace name */
         namespaceName: components['parameters']['NamespaceNameParam'];
-        /** @description Release binding revision name ({releaseBinding}-r{N}) */
+        /** @description Release binding revision object name, as metadata.name in a list or get response. Usually {releaseBinding}-r{N}, but a long name is shortened and given a hash, so use the returned name rather than building it. */
         releaseBindingRevisionName: components['parameters']['ReleaseBindingRevisionNameParam'];
       };
       cookie?: never;
@@ -13755,7 +13755,7 @@ export interface operations {
       path: {
         /** @description Namespace name */
         namespaceName: components['parameters']['NamespaceNameParam'];
-        /** @description Release binding revision name ({releaseBinding}-r{N}) */
+        /** @description Release binding revision object name, as metadata.name in a list or get response. Usually {releaseBinding}-r{N}, but a long name is shortened and given a hash, so use the returned name rather than building it. */
         releaseBindingRevisionName: components['parameters']['ReleaseBindingRevisionNameParam'];
       };
       cookie?: never;
@@ -15704,7 +15704,7 @@ export interface operations {
       path: {
         /** @description Namespace name */
         namespaceName: components['parameters']['NamespaceNameParam'];
-        /** @description Resource release binding revision name ({resourceReleaseBinding}-r{N}) */
+        /** @description Resource release binding revision object name, as metadata.name in a list or get response. Usually {resourceReleaseBinding}-r{N}, but a long name is shortened and given a hash, so use the returned name rather than building it. */
         resourceReleaseBindingRevisionName: components['parameters']['ResourceReleaseBindingRevisionNameParam'];
       };
       cookie?: never;
@@ -15738,7 +15738,7 @@ export interface operations {
       path: {
         /** @description Namespace name */
         namespaceName: components['parameters']['NamespaceNameParam'];
-        /** @description Resource release binding revision name ({resourceReleaseBinding}-r{N}) */
+        /** @description Resource release binding revision object name, as metadata.name in a list or get response. Usually {resourceReleaseBinding}-r{N}, but a long name is shortened and given a hash, so use the returned name rather than building it. */
         resourceReleaseBindingRevisionName: components['parameters']['ResourceReleaseBindingRevisionNameParam'];
       };
       cookie?: never;
