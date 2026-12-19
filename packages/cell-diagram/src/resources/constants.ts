@@ -64,6 +64,8 @@ export const DOT_WIDTH = 20;
 
 export const COMPONENT_CIRCLE_WIDTH = 80;
 export const COMPONENT_LINE_MIN_WIDTH = 3;
+export const COMPONENT_HEAD_BORDER_WIDTH = 5;
+export const COMPONENT_ICON_SIZE = 46;
 export const COMPONENT_LINE_PREVIEW_WIDTH = 2;
 
 export const LINE_MIN_WIDTH = 2;

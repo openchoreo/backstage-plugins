@@ -15,6 +15,7 @@ interface ControlProps {
   engine: DiagramEngine;
   animation?: boolean;
   refreshDiagram?: () => void;
+  refreshTooltip?: string;
 }
 
 export const ControlPanel: FC<any> = styled.div`
@@ -30,7 +31,12 @@ export const ControlPanel: FC<any> = styled.div`
 `;
 
 export function DiagramControls(props: ControlProps) {
-  const { engine, animation = true, refreshDiagram } = props;
+  const {
+    engine,
+    animation = true,
+    refreshDiagram,
+    refreshTooltip = 'Refresh',
+  } = props;
 
   const onZoom = (zoomIn: boolean) => {
     const delta: number = zoomIn ? +5 : -5;
@@ -50,7 +56,10 @@ export function DiagramControls(props: ControlProps) {
   return (
     <ControlPanel className={animation ? PANEL_REVEAL_CLASS : undefined}>
       {refreshDiagram && (
-        <CanvasControlButton onClick={refreshDiagram} tooltipTitle="Refresh">
+        <CanvasControlButton
+          onClick={refreshDiagram}
+          tooltipTitle={refreshTooltip}
+        >
           <RefreshIcon />
         </CanvasControlButton>
       )}

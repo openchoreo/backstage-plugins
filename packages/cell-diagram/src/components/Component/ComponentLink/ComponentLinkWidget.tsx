@@ -208,6 +208,11 @@ export function ComponentLinkWidget(props: WidgetProps) {
           fill="none"
           stroke={strokeColor()}
           strokeWidth={strokeWidth()}
+          vectorEffect={
+            !previewMode && strokeWidth() === LINK_WIDTH.DEFAULT
+              ? 'non-scaling-stroke'
+              : undefined
+          }
           strokeDasharray={strokeDash()}
           markerEnd={
             !hasObservabilityLayer ? `url(#${link.getLinkArrowId()})` : ''

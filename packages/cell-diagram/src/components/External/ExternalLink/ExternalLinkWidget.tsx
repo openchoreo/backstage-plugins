@@ -69,6 +69,7 @@ export function ExternalLinkWidget(props: WidgetProps) {
         fill="none"
         stroke={isSelected ? colors.SECONDARY : colors.OUTLINE}
         strokeWidth={previewMode ? LINK_WIDTH.PREVIEW : LINK_WIDTH.DEFAULT}
+        vectorEffect={previewMode ? undefined : 'non-scaling-stroke'}
         markerEnd={`url(#${link.getLinkArrowId()})`}
       />
     </g>

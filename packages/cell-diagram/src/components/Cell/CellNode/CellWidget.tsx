@@ -17,7 +17,11 @@ import {
 } from './styles';
 import { CellPortWidget } from '../CellPort/CellPortWidget';
 import { CellPortModel } from '../CellPort/CellPortModel';
-import { getCellPortId, getRoundedOctagonSVG } from '../cell-util';
+import {
+  getCellPortId,
+  getRoundedOctagonSVG,
+  minCellWidthForConnectors,
+} from '../cell-util';
 import {
   CELL_LINE_MIN_WIDTH,
   CELL_LINE_PREVIEW_WIDTH,
@@ -69,8 +73,9 @@ export function CellWidget(props: CellWidgetProps) {
   }, [node.width]);
 
   const resizeCellHeight = () => {
-    const conCount = node.connectorNodes?.length || 0;
-    const connectorRowWidth = ((conCount * 100 + 40) * 100) / 40;
+    const connectorRowWidth = minCellWidthForConnectors(
+      node.connectorNodes?.length || 0,
+    );
     setCellHeight(Math.max(connectorRowWidth, node.width));
     engine.repaintCanvas();
   };

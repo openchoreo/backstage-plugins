@@ -2,6 +2,8 @@ import { Container } from './utils/CanvasStyles';
 import {
   CustomTooltips,
   DiagramLayer,
+  DiagramLayout,
+  LinkStyle,
   MoreVertMenuItem,
   Organization,
   Project,
@@ -36,6 +38,16 @@ export interface CellDiagramProps {
   modelVersion?: string;
   previewMode?: boolean;
   onComponentDoubleClick?: (componentId: string) => void;
+  /**
+   * How a project diagram places components and draws connections.
+   * Defaults to `'elk'`; `'classic'` keeps the earlier layout.
+   */
+  layout?: DiagramLayout;
+  /**
+   * In the `'elk'` layout, whether every connection gets its own line
+   * (`'separate'`, the default) or connections share a line (`'shared'`).
+   */
+  linkStyle?: LinkStyle;
   /**
    * Color scheme to render the diagram in. Defaults to `'light'` so
    * existing callers see no visual change.

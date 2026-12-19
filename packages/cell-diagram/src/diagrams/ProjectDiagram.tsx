@@ -5,7 +5,11 @@ import {
   useRef,
   useState,
 } from 'react';
-import { DiagramEngine, DiagramModel } from '@projectstorm/react-diagrams';
+import {
+  DiagramEngine,
+  DiagramModel,
+  NodeModel,
+} from '@projectstorm/react-diagrams';
 import { CanvasWidget } from '@projectstorm/react-canvas-core';
 import {
   generateEngine,
@@ -25,6 +29,7 @@ import {
 } from '../components';
 import {
   Colors,
+  COMPONENT_LINK,
   DIAGRAM_END,
   MAIN_CELL,
   MARGIN,
@@ -34,14 +39,23 @@ import { Container, DiagramContainer, useStyles } from '../utils/CanvasStyles';
 import {
   CustomTooltips,
   DiagramLayer,
+  DiagramLayout,
+  LinkStyle,
   MoreVertMenuItem,
   ObservationSummary,
   Project,
 } from '../types';
 import { CellModel } from '../components/Cell/CellNode/CellModel';
+import { minCellWidthForConnectors } from '../components/Cell/cell-util';
 import { DiagramLayers } from '../components/Controls/DiagramLayers';
 import { DiagramLegend } from '../components/Controls/DiagramLegend';
 import CircularProgress from '@mui/material/CircularProgress';
+import {
+  elkLayoutProject,
+  fitOctagonToContent,
+  OctagonFit,
+} from '../resources/Elk/ElkLayout';
+import { SharedLinkModel } from '../components/SharedLink/SharedLink';
 
 export { DiagramLayer } from '../types';
 export type { MoreVertMenuItem, Project } from '../types';
@@ -56,6 +70,8 @@ export interface ProjectDiagramProps {
   modelVersion?: string;
   onComponentDoubleClick?: (componentId: string) => void;
   previewMode?: boolean;
+  layout?: DiagramLayout;
+  linkStyle?: LinkStyle;
 }
 
 export function ProjectDiagram(props: ProjectDiagramProps) {
@@ -69,6 +85,8 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
     modelVersion,
     onComponentDoubleClick,
     previewMode = false,
+    layout = 'elk',
+    linkStyle = 'separate',
   } = props;
 
   const [diagramEngine] = useState<DiagramEngine>(generateEngine(previewMode));
@@ -82,6 +100,8 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
   const [isDiagramLoaded, setIsDiagramLoaded] = useState(false);
 
   const cellNodeWidth = useRef<number>(0); // INFO: use this reference to check if cell node width should change
+  const drawRun = useRef<number>(0); // the ELK layout is async; drop stale runs
+  const elkActive = useRef<boolean>(false); // the current drawing uses ELK
   const observationSummary = useRef<ObservationSummary | null>(null);
 
   const styles = useStyles();
@@ -121,7 +141,8 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
     return () => {
       diagramEngine.getModel()?.deregisterListener(listener);
     };
-  }, [diagramEngine]);
+    // the model is replaced on every draw, so listen on the current one
+  }, [diagramEngine, diagramModel]);
 
   useEffect(() => {
     if (diagramEngine.getCanvas()) {
@@ -140,13 +161,49 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
   }
 
   // draw diagram
-  const drawDiagram = () => {
+  const drawDiagram = async () => {
+    const run = ++drawRun.current;
     // get diagram data (nodes, links, gateways) from project
     const diagramData = getDiagramDataFromProject(project);
-    // auto distribute component nodes, component links, empty nodes and cell links
-    // get component diagram boundaries
-    // calculate component diagram width
-    const componentDiagramWidth = getComponentDiagramWidth(diagramData);
+    // place the nodes, route the links and size the cell
+    let componentDiagramWidth: number | undefined;
+    let cellCenter: { x: number; y: number } | undefined;
+    elkActive.current = false;
+    if (layout === 'elk') {
+      try {
+        const elkLayout = await elkLayoutProject(diagramData, { linkStyle });
+        if (run !== drawRun.current) {
+          return;
+        }
+        // the cell widget never draws narrower than its connector row
+        componentDiagramWidth = Math.max(
+          elkLayout.cellWidth,
+          minCellWidthForConnectors(diagramData.nodes.connectorNodes.size),
+        );
+        cellCenter = elkLayout.cellCenter;
+        const routes = elkLayout.routes;
+        [
+          ...diagramData.links.componentLinks.values(),
+          ...diagramData.links.cellLinks.values(),
+        ].forEach(link => {
+          (link as unknown as SharedLinkModel).route = routes.get(link.getID());
+        });
+        elkActive.current = true;
+      } catch (error) {
+        if (run !== drawRun.current) {
+          return;
+        }
+        // e.g. the elkjs chunk could not be loaded: draw the classic layout
+        // eslint-disable-next-line no-console
+        console.warn(
+          'Cell diagram: ELK layout failed, using the classic layout',
+          error,
+        );
+      }
+    }
+    if (componentDiagramWidth === undefined) {
+      componentDiagramWidth = getComponentDiagramWidth(diagramData);
+    }
     cellNodeWidth.current = componentDiagramWidth;
     // get cell node
     const cellNode = new CellModel(
@@ -164,6 +221,7 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
         ).values(),
       ),
     );
+    cellNode.center = cellCenter;
     // create diagram model
     const model = new DiagramModel();
     // add preloader overlay layer
@@ -190,6 +248,16 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
       if (isRenderInsideCell(item)) {
         item.registerListener({
           positionChanged: () => {
+            // a moved node no longer matches the routes of its links, so
+            // those links fall back to plain curves
+            model.getLinks().forEach(link => {
+              if (
+                link.getSourcePort()?.getNode() === item ||
+                link.getTargetPort()?.getNode() === item
+              ) {
+                (link as unknown as SharedLinkModel).route = undefined;
+              }
+            });
             // eslint-disable-next-line @typescript-eslint/no-use-before-define
             refreshDiagram();
           },
@@ -242,15 +310,22 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
   const refreshDiagram = () => {
     // calculate component diagram width
     const model = diagramEngine.getModel();
-    const cellWidth = calculateCellWidth(model);
     // TODO: check if cell node width should change
-    const cellNode = model.getNode(MAIN_CELL);
+    const cellNode = model.getNode(MAIN_CELL) as CellModel | undefined;
     // change cell node width
     if (!cellNode) {
       setUserMessage(NO_CELL_NODE); // TODO: handle error properly
       return;
     }
+    const elkFit = elkActive.current ? fitElkCell(model) : undefined;
+    const cellWidth = elkFit
+      ? Math.max(
+          elkFit.width,
+          minCellWidthForConnectors(cellNode.connectorNodes?.length ?? 0),
+        )
+      : calculateCellWidth(model);
     cellNode.width = cellWidth;
+    cellNode.center = elkFit?.center;
     cellNode.updateDimensions({ width: cellWidth, height: cellWidth });
 
     setTimeout(() => {
@@ -307,7 +382,13 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
           className={`${styles.canvas} cell-diagram-canvas`}
         />
         {showControls && !previewMode && (
-          <DiagramControls engine={diagramEngine} animation={animation} />
+          <DiagramControls
+            engine={diagramEngine}
+            animation={animation}
+            // lay the diagram out again, e.g. after nodes were dragged
+            refreshDiagram={() => drawDiagram()}
+            refreshTooltip="Reset layout"
+          />
         )}
         {showDiagramLayers && (
           <DiagramLayers
@@ -336,4 +417,21 @@ export function ProjectDiagram(props: ProjectDiagramProps) {
       </CellDiagramContext>
     </Container>
   );
+}
+
+// Cell size and centre for the ELK layout after a node moved: the octagon
+// that holds the nodes and the routes that are still in use.
+function fitElkCell(model: DiagramModel): OctagonFit {
+  const nodes = model
+    .getNodes()
+    .filter(node => isRenderInsideCell(node)) as NodeModel[];
+  // lines to the cell gateways and dots are curves; only component-to-
+  // component lines follow their route
+  const bends = model
+    .getLinks()
+    .filter(link => link.getType() === COMPONENT_LINK)
+    .flatMap(
+      link => (link as unknown as SharedLinkModel).route?.slice(1, -1) ?? [],
+    );
+  return fitOctagonToContent(nodes, bends);
 }

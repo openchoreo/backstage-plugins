@@ -22,7 +22,7 @@ import { MoreVertMenu } from '../../../MoreVertMenu/MoreVertMenu';
 import { MoreVertMenuItem } from '../../../../types';
 import { DiagramContext } from '../../../DiagramContext/DiagramContext';
 import {
-  COMPONENT_LINE_MIN_WIDTH,
+  COMPONENT_HEAD_BORDER_WIDTH,
   COMPONENT_LINE_PREVIEW_WIDTH,
 } from '../../../../resources';
 
@@ -80,7 +80,7 @@ export function ComponentHeadWidget(props: ServiceHeadProps) {
       borderWidth={
         previewMode
           ? COMPONENT_LINE_PREVIEW_WIDTH
-          : node.getDynamicLineWidth(zoomLevel, COMPONENT_LINE_MIN_WIDTH)
+          : node.getDynamicLineWidth(zoomLevel, COMPONENT_HEAD_BORDER_WIDTH)
       }
       disabled={isDisabled}
     >

@@ -2,6 +2,7 @@ import styled from '@emotion/styled';
 import { Theme } from '@emotion/react';
 import {
   COMPONENT_CIRCLE_WIDTH,
+  COMPONENT_ICON_SIZE,
   ICON_SCALE,
   LABEL_FONT_SIZE,
   LABEL_MAX_WIDTH,
@@ -62,6 +63,7 @@ export const ComponentHead = styled.div<ComponentHeadStyleProps>`
       isSelected,
     })}`};
   border-radius: 50%;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
   height: ${COMPONENT_CIRCLE_WIDTH}px;
   width: ${COMPONENT_CIRCLE_WIDTH}px;
 
@@ -98,6 +100,7 @@ interface ComponentNameStyleProps {
 }
 export const ComponentName = styled.span<ComponentNameStyleProps>`
   font-size: ${LABEL_FONT_SIZE}px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -134,6 +137,9 @@ export const ComponentBadge = styled.span<ComponentNameStyleProps>`
     disabled ? theme.colors.SURFACE_DIM : theme.colors.PRIMARY};
 `;
 
+// the preview scales icons up itself, so it keeps the smaller base size
+const PREVIEW_ICON_SIZE = 32;
+
 interface IconWrapperStyleProps {
   previewMode: boolean;
   disabled: boolean;
@@ -147,13 +153,16 @@ export const IconWrapper = styled.div<IconWrapperStyleProps>`
 
   color: ${({ theme, disabled }) =>
     disabled ? theme.colors.SURFACE_DIM : theme.colors.PRIMARY};
-  font-size: 32px;
+  font-size: ${({ previewMode }) =>
+    previewMode ? PREVIEW_ICON_SIZE : COMPONENT_ICON_SIZE}px;
 
   svg {
     fill: ${({ theme, disabled }) =>
       disabled ? theme.colors.SURFACE_DIM : theme.colors.PRIMARY};
-    height: 32px;
-    width: 32px;
+    height: ${({ previewMode }) =>
+      previewMode ? PREVIEW_ICON_SIZE : COMPONENT_ICON_SIZE}px;
+    width: ${({ previewMode }) =>
+      previewMode ? PREVIEW_ICON_SIZE : COMPONENT_ICON_SIZE}px;
     transform: ${({ previewMode }) =>
       previewMode ? `scale(${ICON_SCALE.PREVIEW})` : 'none'};
   }

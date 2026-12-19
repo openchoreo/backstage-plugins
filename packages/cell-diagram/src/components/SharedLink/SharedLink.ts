@@ -14,12 +14,26 @@ import { CellBounds } from '../Cell/CellNode/CellModel';
 import { getCellPortMetadata } from '../Cell/cell-util';
 import { getEmptyNodeName } from '../Cell/cell-util';
 import { Observations } from '../../types';
+import {
+  isCircleNode,
+  nodeBox,
+  nodeCircle,
+} from '../../resources/Elk/nodeGeometry';
+import {
+  gatewayCurvePath,
+  outboundCurvePath,
+  roundedPolylinePath,
+  snapToCircle,
+  XY,
+} from './linkPaths';
 
 export class SharedLinkModel extends DefaultLinkModel {
   diagramEngine!: DiagramEngine;
   observations!: Observations[];
   observationOnly!: boolean;
   tooltip!: string;
+  /** Points routed by the ELK layout, in model coordinates. */
+  route?: Point[];
 
   constructor(id: string, type: string) {
     super({
@@ -86,7 +100,80 @@ export class SharedLinkModel extends DefaultLinkModel {
     this.fireEventTroughLink('UNSELECT');
   };
 
+  /** Path for a link laid out by ELK, or undefined to draw a plain curve. */
+  getRoutedPath = (): string | undefined => {
+    if (!this.route || this.route.length < 2) return undefined;
+    const source = this.getSourcePort()?.getNode();
+    const target = this.getTargetPort()?.getNode();
+    if (!source || !target) return undefined;
+
+    // lines from the ingress gateways into the cell
+    const gateway = source as EmptyModel;
+    if (
+      gateway.getType() === EMPTY_NODE &&
+      isCircleNode(target) &&
+      (gateway.bound === CellBounds.NorthBound ||
+        gateway.bound === CellBounds.WestBound)
+    ) {
+      const start = this.getSourcePort().getPosition();
+      const circle = nodeCircle(target);
+      const siblings = Object.values(
+        (target.getParent() as any)?.getModels?.() ?? {},
+      ) as NodeModel[];
+      const blockedFromAbove = siblings.some(n => {
+        if (n === target || !isCircleNode(n)) return false;
+        const other = nodeCircle(n);
+        return (
+          Math.abs(other.x - circle.x) < other.r + circle.r &&
+          other.y < circle.y &&
+          other.y > start.y + other.r
+        );
+      });
+      return gatewayCurvePath(
+        start,
+        circle,
+        gateway.bound === CellBounds.NorthBound,
+        blockedFromAbove,
+      );
+    }
+
+    // lines from a component to the cell dots (other projects, connectors)
+    const dot = target as EmptyModel;
+    if (
+      dot.getType() === EMPTY_NODE &&
+      isCircleNode(source) &&
+      (dot.bound === CellBounds.EastBound ||
+        dot.bound === CellBounds.SouthBound)
+    ) {
+      return outboundCurvePath(
+        nodeCircle(source),
+        source.getY() + nodeBox(source).height,
+        this.getTargetPort().getPosition(),
+        dot.bound === CellBounds.EastBound,
+      );
+    }
+
+    // lines between components follow their route; the ends move onto the
+    // circle borders
+    const points: XY[] = [...this.route];
+    if (isCircleNode(source)) {
+      points[0] = snapToCircle(points[0], nodeCircle(source), 1);
+    }
+    if (isCircleNode(target)) {
+      points[points.length - 1] = snapToCircle(
+        points[points.length - 1],
+        nodeCircle(target),
+        -1,
+      );
+    }
+    return roundedPolylinePath(points);
+  };
+
   getCurvePath = (): string => {
+    const routed = this.getRoutedPath();
+    if (routed) {
+      return routed;
+    }
     const lineCurve = new BezierCurve();
 
     if (this.getSourcePort() && this.getTargetPort()) {

@@ -11506,6 +11506,7 @@ __metadata:
     "@types/react": "npm:^18.0.0"
     "@types/react-dom": "npm:^18.0.0"
     dagre: "npm:^0.8.5"
+    elkjs: "npm:^0.12.2"
     lodash: "npm:^4.17.11"
     react: "npm:^18.0.0"
     react-dom: "npm:^18.0.0"
@@ -21819,6 +21820,13 @@ __metadata:
   version: 1.5.362
   resolution: "electron-to-chromium@npm:1.5.362"
   checksum: 10c0/a4193c8ede79c1fae3524797e3a752090192b4a913c158906524ab9f710ea07c4c5a2def508faff8573957aa1f701de39565112d92c8f7c8399fb9a0ade53b48
+  languageName: node
+  linkType: hard
+
+"elkjs@npm:^0.12.2":
+  version: 0.12.2
+  resolution: "elkjs@npm:0.12.2"
+  checksum: 10c0/0b825f8c70a3a2248f11964cf7b680de8226d32732c5eb8932370e8faebcf37a4349a70d7de185d17e8054ca8e01ace35360eccac6e09eef9b37c34323313e0f
   languageName: node
   linkType: hard
 
